@@ -134,6 +134,7 @@ export const NAV_MENU: NavMenuEntry[] = [
   { label: "Beranda", href: "/" },
   ...NAV_ITEMS,
   { label: "Informasi Kamar Hotel", href: "/informasi-kamar-hotel" },
+  { label: "Peraturan Acara", href: "/peraturan-acara" },
   { label: "Publikasi", children: PUBLIKASI_MENU },
 ];
 

@@ -7,16 +7,17 @@ const root = path.join(__dirname, "..");
 const read = (...p: string[]) => fs.readFileSync(path.join(root, ...p), "utf-8");
 
 describe("Navbar halaman publik", () => {
-  it("urutan menu: Beranda, Rundown Acara, Dress Code, Informasi Kamar Hotel, Publikasi", () => {
+  it("urutan menu: Beranda, Rundown Acara, Dress Code, Informasi Kamar Hotel, Peraturan Acara, Publikasi", () => {
     expect(NAV_MENU.map((e) => e.label)).toEqual([
       "Beranda",
       "Rundown Acara",
       "Dress Code",
       "Informasi Kamar Hotel",
+      "Peraturan Acara",
       "Publikasi",
     ]);
     const hrefs = NAV_MENU.map((e) => e.href);
-    expect(hrefs).toEqual(["/", "#rundown", "#dresscode", "/informasi-kamar-hotel", undefined]);
+    expect(hrefs).toEqual(["/", "#rundown", "#dresscode", "/informasi-kamar-hotel", "/peraturan-acara", undefined]);
   });
 
   it("Publikasi memiliki tiga submenu ke halaman baru", () => {

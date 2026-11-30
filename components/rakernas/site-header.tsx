@@ -31,6 +31,7 @@ import {
   Shirt,
   UserRound,
   X,
+  ScrollText,
   type LucideIcon,
 } from "lucide-react";
 import { motion, useReducedMotion, type Variants } from "motion/react";
@@ -427,6 +428,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   "#rundown": CalendarClock,
   "#dresscode": Shirt,
   "/informasi-kamar-hotel": BedDouble,
+  "/peraturan-acara": ScrollText,
   "/profile": UserRound,
   "/publikasi/foto-galeri-kegiatan": Images,
   "/publikasi/materi-presentasi-rakernas": Presentation,
