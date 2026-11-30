@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { nextParticipantEmail } from "./participant-email";
+import type { UserRole } from "./user-schema";
 
 /** Kolom peserta pada tabel profiles (bekas tabel guests). */
 export interface ParticipantFields {
@@ -53,7 +54,7 @@ export function participantRow(fields: ParticipantFields) {
  */
 export async function createParticipantAccount(
   db: SupabaseClient,
-  input: { fields: ParticipantFields; password: string; email?: string }
+  input: { fields: ParticipantFields; password: string; email?: string; role?: UserRole }
 ): Promise<CreateParticipantResult> {
   const taken = new Set<string>();
   let email = (input.email ?? nextParticipantEmail(input.fields.nama, taken)).toLowerCase();
@@ -79,7 +80,7 @@ export async function createParticipantAccount(
   // Trigger database sudah membuat baris profil (role peserta); lengkapi dengan data peserta.
   const { error: profileError } = await db
     .from("profiles")
-    .upsert({ id: created.id, email, role: "peserta", ...participantRow(input.fields) }, { onConflict: "id" });
+    .upsert({ id: created.id, email, role: input.role ?? "peserta", ...participantRow(input.fields) }, { onConflict: "id" });
   if (profileError) {
     await db.auth.admin.deleteUser(created.id);
     return profileError.code === "23505"

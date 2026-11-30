@@ -18,7 +18,7 @@ describe("ExcelJS dependency compatibility", () => {
     expect(sheet.getCell("I2").value).toBe("081234567890");
     expect(sheet.getCell("C2").dataValidation).toMatchObject({
       type: "list",
-      formulae: ['"admin,direktur,pengurus,peserta,user"'],
+      formulae: ['"admin,direktur,pengurus,tamu_undangan,pengisi_acara,peserta,user"'],
     });
     expect(await parseUserImportWorkbook(buffer)).toMatchObject({
       ok: true,

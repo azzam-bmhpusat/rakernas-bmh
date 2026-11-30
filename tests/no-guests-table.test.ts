@@ -48,6 +48,11 @@ describe("tabel guests sudah dihapus: semua kode memakai profiles", () => {
       // /form: baca/ubah satu peserta (difilter id + role peserta); reset kata sandi semua akun peserta.
       "app/(site)/form/actions.ts",
       "scripts/reset-peserta-passwords.ts",
+      // Satu profil per id (scan QR / profil sendiri), bukan daftar peserta.
+      "app/(admin)/scan-absen/actions.ts",
+      "app/(site)/khusus-peserta/page.tsx",
+      "lib/my-qr-token.ts",
+      "scripts/seed-guest-accounts.ts",
     ]);
     const bad: string[] = [];
     for (const f of sources) {

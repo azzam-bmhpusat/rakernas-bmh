@@ -8,7 +8,7 @@ import { hasSiteWideAccess, toUserRole } from "@/lib/user-schema";
 import { CompleteProfileDialog } from "@/components/rakernas/complete-profile-dialog";
 
 /**
- * Batasi konten untuk admin, direktur, pengurus, dan peserta yang profilnya sudah lengkap.
+ * Batasi konten untuk admin, direktur, pengurus, tamu undangan, pengisi acara, dan peserta yang profilnya sudah lengkap.
  * Belum login -> /login;
  * profil belum lengkap -> dialog lengkapi profil (children tidak dirender).
  */

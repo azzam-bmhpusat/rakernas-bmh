@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Sama dengan enum public.app_role. Role default akun baru adalah 'peserta'; 'user' dipertahankan (lama). */
-export const USER_ROLES = ["admin", "direktur", "pengurus", "peserta", "user"] as const;
+export const USER_ROLES = ["admin", "direktur", "pengurus", "tamu_undangan", "pengisi_acara", "peserta", "user"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 export const DEFAULT_ROLE: UserRole = "peserta";
 
@@ -9,13 +9,15 @@ export const ROLE_LABEL: Record<UserRole, string> = {
   admin: "Admin",
   direktur: "Direktur",
   pengurus: "Pengurus",
+  tamu_undangan: "Tamu Undangan",
+  pengisi_acara: "Pengisi Acara",
   peserta: "Peserta",
   user: "User",
 };
 
-/** Direktur & Pengurus: boleh membuka semua halaman situs tanpa syarat profil (bukan dashboard admin). */
+/** Direktur, Pengurus, Tamu Undangan & Pengisi Acara: semua halaman situs tanpa syarat profil (bukan dashboard admin). */
 export function hasSiteWideAccess(role: UserRole): boolean {
-  return role === "direktur" || role === "pengurus";
+  return role === "direktur" || role === "pengurus" || role === "tamu_undangan" || role === "pengisi_acara";
 }
 
 /** Nilai role dari database -> UserRole (nilai tak dikenal dianggap role default). */
