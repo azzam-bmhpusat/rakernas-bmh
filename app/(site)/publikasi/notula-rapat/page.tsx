@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { NotebookPen } from "lucide-react";
-import { NotulaRapat } from "@/components/rakernas/notula-rapat";
-import { PageHero } from "@/components/rakernas/page-hero";
+import { NotulaHero, NotulaRapat } from "@/components/rakernas/notula-rapat";
+import { NotulaSkeleton } from "@/components/rakernas/publikasi-skeleton";
 import { ProfileGate } from "@/components/rakernas/profile-gate";
 import { PublicPage } from "@/components/rakernas/public-page";
 import { buildSocialMetadata } from "@/lib/og-metadata";
@@ -20,17 +19,9 @@ export default function NotulaRapatPage() {
   return (
     <PublicPage
       title={TITLE}
-      hero={
-        <PageHero
-          fullHeight={false}
-          title={TITLE}
-          badge={{ icon: NotebookPen, label: "Hasil Rapat" }}
-          description="Notula dan ringkasan keputusan rapat Rakernas BMH sebagai acuan tindak lanjut."
-          image="/galeri-fasilitas-hotel/belakang-gedung.jpg"
-        />
-      }
+      hero={<NotulaHero title={TITLE} />}
     >
-      <Suspense fallback={null}>
+      <Suspense fallback={<NotulaSkeleton />}>
         <ProfileGate path="/publikasi/notula-rapat">
           <NotulaRapat />
         </ProfileGate>

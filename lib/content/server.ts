@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   CONTENT_TAGS, albumToView, materiToView, notulaToView, roomToKamar,
-  type AlbumKegiatan, type AlbumRow, type InfoPenting, type InfoRow, type Kamar, type KontakPanitia,
+  type AlbumKegiatan, type AlbumRow, type InfoPenting, type InfoRow, type KeputusanKunci, type Kamar, type KontakPanitia,
   type MateriPresentasi, type MateriRow, type NotulaRapat, type NotulaRow, type RoomRow,
 } from "@/lib/content/schema";
 
@@ -55,6 +55,14 @@ export async function getNotulaRapat(): Promise<NotulaRapat[]> {
   cacheTag(CONTENT_TAGS.notula);
   cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
   return (await rows<NotulaRow>("meeting_minutes")).map(notulaToView);
+}
+
+export async function getKeputusanKunci(): Promise<KeputusanKunci[]> {
+  "use cache";
+  cacheTag(CONTENT_TAGS.notula);
+  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+  return (await rows<KeputusanKunci & { id: number }>("meeting_highlights", "id, nilai, label, urutan"))
+    .map(({ nilai, label }) => ({ nilai, label }));
 }
 
 /** Untuk halaman admin (tanpa cache). */

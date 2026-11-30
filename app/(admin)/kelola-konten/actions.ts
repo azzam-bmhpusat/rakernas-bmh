@@ -9,7 +9,7 @@ import { getAdminUser } from "@/lib/auth/admin";
 import { toSnake, type ContentKind } from "@/lib/content/admin-config";
 import {
   CONTENT_BUCKET, CONTENT_TAGS, albumSchema, contactSchema, contentImageError, fieldErrorsOf, idSchema,
-  infoSchema, materiSchema, notulaSchema, occupantsSchema, roomSchema, type ContentResult,
+  highlightSchema, infoSchema, materiSchema, notulaSchema, occupantsSchema, roomSchema, type ContentResult,
 } from "@/lib/content/schema";
 
 const DENIED: ContentResult = { success: false, error: "Sesi admin berakhir. Silakan login ulang sebagai admin." };
@@ -20,6 +20,7 @@ const KINDS: Record<ContentKind, { table: string; schema: z.ZodType<Record<strin
   album: { table: "gallery_albums", schema: albumSchema, tag: CONTENT_TAGS.galeri, paths: ["/publikasi/foto-galeri-kegiatan", "/kelola-konten/foto-galeri"] },
   materi: { table: "presentation_materials", schema: materiSchema, tag: CONTENT_TAGS.materi, paths: ["/publikasi/materi-presentasi-rakernas", "/kelola-konten/materi-presentasi"] },
   notula: { table: "meeting_minutes", schema: notulaSchema, tag: CONTENT_TAGS.notula, paths: ["/publikasi/notula-rapat", "/kelola-konten/notula-rapat"] },
+  highlight: { table: "meeting_highlights", schema: highlightSchema, tag: CONTENT_TAGS.notula, paths: ["/publikasi/notula-rapat", "/kelola-konten/notula-rapat"] },
 };
 
 async function requireAdmin() {

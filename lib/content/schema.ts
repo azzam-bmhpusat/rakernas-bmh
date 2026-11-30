@@ -20,15 +20,16 @@ export type Kamar = { nomor: string; lantai: number; penghuni: Penghuni[] };
 export type InfoPenting = { judul: string; isi: string };
 export type KontakPanitia = { nama: string; whatsapp: string };
 export type AlbumKegiatan = {
-  judul: string; tanggal: string; lokasi: string; jumlahFoto: number;
+  judul: string; tanggal: string; tanggalIso: string; lokasi: string; jumlahFoto: number;
   cover: string; deskripsi: string; driveUrl: string | null;
 };
 export type MateriPresentasi = {
-  judul: string; pemateri: string; jabatan: string; sesi: string; tanggal: string;
+  judul: string; pemateri: string; jabatan: string; sesi: string; tanggal: string; tanggalIso: string; waktu: string;
   format: "PDF" | "PPTX"; ukuran: string; deskripsi: string; driveUrl: string | null;
 };
+export type KeputusanKunci = { nilai: string; label: string };
 export type NotulaRapat = {
-  judul: string; tanggal: string; waktu: string; tempat: string; pimpinan: string; notulis: string;
+  judul: string; tanggal: string; tanggalIso: string; waktu: string; tempat: string; pimpinan: string; notulis: string;
   jumlahPeserta: number; keputusan: string[]; status: "Final" | "Draf"; driveUrl: string | null;
 };
 
@@ -46,7 +47,7 @@ export type AlbumRow = {
   deskripsi: string; drive_url: string | null; urutan: number;
 };
 export type MateriRow = {
-  id: number; judul: string; pemateri: string; jabatan: string; sesi: string; tanggal: string;
+  id: number; judul: string; pemateri: string; jabatan: string; sesi: string; tanggal: string; waktu: string;
   format: "PDF" | "PPTX"; ukuran: string; deskripsi: string; drive_url: string | null; urutan: number;
 };
 export type NotulaRow = {
@@ -89,15 +90,15 @@ export const roomToKamar = (r: RoomRow): Kamar => ({
     .sort((a, b) => a.nama.localeCompare(b.nama, "id")),
 });
 export const albumToView = (r: AlbumRow): AlbumKegiatan => ({
-  judul: r.judul, tanggal: formatTanggal(r.tanggal), lokasi: r.lokasi, jumlahFoto: r.jumlah_foto,
+  judul: r.judul, tanggal: formatTanggal(r.tanggal), tanggalIso: r.tanggal, lokasi: r.lokasi, jumlahFoto: r.jumlah_foto,
   cover: contentImageUrl(r.cover_path), deskripsi: r.deskripsi, driveUrl: r.drive_url,
 });
 export const materiToView = (r: MateriRow): MateriPresentasi => ({
-  judul: r.judul, pemateri: r.pemateri, jabatan: r.jabatan, sesi: r.sesi, tanggal: formatTanggal(r.tanggal),
+  judul: r.judul, pemateri: r.pemateri, jabatan: r.jabatan, sesi: r.sesi, tanggal: formatTanggal(r.tanggal), tanggalIso: r.tanggal, waktu: r.waktu ?? "",
   format: r.format, ukuran: r.ukuran, deskripsi: r.deskripsi, driveUrl: r.drive_url,
 });
 export const notulaToView = (r: NotulaRow): NotulaRapat => ({
-  judul: r.judul, tanggal: formatTanggal(r.tanggal), waktu: r.waktu, tempat: r.tempat, pimpinan: r.pimpinan,
+  judul: r.judul, tanggal: formatTanggal(r.tanggal), tanggalIso: r.tanggal, waktu: r.waktu, tempat: r.tempat, pimpinan: r.pimpinan,
   notulis: r.notulis, jumlahPeserta: r.jumlah_peserta, keputusan: r.keputusan ?? [], status: r.status, driveUrl: r.drive_url,
 });
 
@@ -139,7 +140,7 @@ export const albumSchema = z.object({
   deskripsi: optText(2000), driveUrl: optionalLink, urutan,
 });
 export const materiSchema = z.object({
-  judul: text("Judul"), pemateri: text("Pemateri"), jabatan: optText(200), sesi: text("Sesi", 100), tanggal: isoDate,
+  judul: text("Judul"), pemateri: text("Pemateri"), jabatan: optText(200), sesi: text("Sesi", 100), tanggal: isoDate, waktu: optText(20),
   format: z.enum(["PDF", "PPTX"], { error: "Pilih format." }), ukuran: optText(20), deskripsi: optText(2000),
   driveUrl: optionalLink, urutan,
 });
@@ -150,6 +151,8 @@ export const notulaSchema = z.object({
     .pipe(z.array(z.string().max(500, "Satu poin keputusan maksimal 500 karakter.")).max(50)),
   status: z.enum(["Final", "Draf"], { error: "Pilih status." }), driveUrl: optionalLink, urutan,
 });
+
+export const highlightSchema = z.object({ nilai: text("Nilai", 20), label: text("Keterangan"), urutan });
 
 export type FieldErrors = Record<string, string>;
 export type ContentResult = { success: true } | { success: false; error: string; fieldErrors?: FieldErrors };

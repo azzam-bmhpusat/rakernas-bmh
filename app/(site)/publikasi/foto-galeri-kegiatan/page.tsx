@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Images } from "lucide-react";
-import { GaleriKegiatan } from "@/components/rakernas/galeri-kegiatan";
-import { PageHero } from "@/components/rakernas/page-hero";
+import { GaleriHero, GaleriKegiatan } from "@/components/rakernas/galeri-kegiatan";
+import { GaleriSkeleton } from "@/components/rakernas/publikasi-skeleton";
 import { ProfileGate } from "@/components/rakernas/profile-gate";
 import { PublicPage } from "@/components/rakernas/public-page";
 import { buildSocialMetadata } from "@/lib/og-metadata";
@@ -20,17 +19,9 @@ export default function FotoGaleriKegiatanPage() {
   return (
     <PublicPage
       title={TITLE}
-      hero={
-        <PageHero
-          fullHeight={false}
-          title={TITLE}
-          badge={{ icon: Images, label: "Dokumentasi" }}
-          description="Kumpulan foto dokumentasi kegiatan Rakernas BMH dari setiap sesi dan agenda."
-          image="/galeri-fasilitas-hotel/ruang-acara.jpg"
-        />
-      }
+      hero={<GaleriHero title={TITLE} />}
     >
-      <Suspense fallback={null}>
+      <Suspense fallback={<GaleriSkeleton />}>
         <ProfileGate path="/publikasi/foto-galeri-kegiatan">
           <GaleriKegiatan />
         </ProfileGate>

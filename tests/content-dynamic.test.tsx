@@ -92,7 +92,7 @@ describe("konten dinamis: validasi input admin", () => {
   it("nama field form = camelCase kolom DB", () => {
     expect(toSnake("jumlahPeserta")).toBe("jumlah_peserta");
     expect(rowToFormValues({ drive_url: "u", keputusan: ["a", "b"] })).toEqual({ driveUrl: "u", keputusan: "a\nb" });
-    expect(Object.keys(CONTENT_KINDS)).toEqual(["room", "info", "album", "materi", "notula"]);
+    expect(Object.keys(CONTENT_KINDS)).toEqual(["room", "info", "album", "materi", "notula", "highlight"]);
   });
 });
 

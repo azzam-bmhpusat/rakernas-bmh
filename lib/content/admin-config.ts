@@ -1,6 +1,6 @@
 /** Konfigurasi form CRUD "Kelola Konten" (client-safe). Nama field = camelCase dari kolom DB. */
 
-export type ContentKind = "room" | "info" | "album" | "materi" | "notula";
+export type ContentKind = "room" | "info" | "album" | "materi" | "notula" | "highlight";
 
 export type FieldType = "text" | "textarea" | "number" | "date" | "url" | "lines" | "select" | "image";
 export type FieldConfig = {
@@ -70,6 +70,7 @@ export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
       { name: "jabatan", label: "Jabatan / instansi", type: "text" },
       { name: "sesi", label: "Sesi", type: "text", required: true },
       { name: "tanggal", label: "Tanggal", type: "date", required: true },
+      { name: "waktu", label: "Jam mulai", type: "text", placeholder: "08.30" },
       { name: "format", label: "Format", type: "select", options: ["PDF", "PPTX"], required: true },
       { name: "ukuran", label: "Ukuran file", type: "text", placeholder: "3,2 MB" },
       { name: "deskripsi", label: "Deskripsi", type: "textarea" },
@@ -92,6 +93,16 @@ export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
       { name: "keputusan", label: "Keputusan", type: "lines", hint: "Satu baris satu poin keputusan." },
       { name: "status", label: "Status", type: "select", options: ["Final", "Draf"], required: true },
       { name: "driveUrl", label: "Link (Google Drive atau lainnya)", type: "url", placeholder: "https://drive.google.com/…", hint: "Kosongkan bila belum ada; tombol di halaman publik nonaktif." },
+      urutan,
+    ],
+  },
+  highlight: {
+    title: "Keputusan Kunci",
+    singular: "poin keputusan kunci",
+    columns: [{ name: "nilai", label: "Nilai" }, { name: "label", label: "Keterangan" }, { name: "urutan", label: "Urutan" }],
+    fields: [
+      { name: "nilai", label: "Nilai", type: "text", required: true, placeholder: "18%", hint: "Angka singkat yang ditonjolkan, maks. 20 karakter." },
+      { name: "label", label: "Keterangan", type: "text", required: true, placeholder: "Kenaikan target penghimpunan 2027" },
       urutan,
     ],
   },

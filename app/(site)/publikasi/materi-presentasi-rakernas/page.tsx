@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Presentation } from "lucide-react";
-import { MateriPresentasi } from "@/components/rakernas/materi-presentasi";
-import { PageHero } from "@/components/rakernas/page-hero";
+import { MateriHero, MateriPresentasi } from "@/components/rakernas/materi-presentasi";
+import { MateriSkeleton } from "@/components/rakernas/publikasi-skeleton";
 import { ProfileGate } from "@/components/rakernas/profile-gate";
 import { PublicPage } from "@/components/rakernas/public-page";
 import { buildSocialMetadata } from "@/lib/og-metadata";
 
 export const instant = false;
 
-const TITLE = "Materi Rakernas";
+const TITLE = "Materi Presentasi Rakernas";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -20,17 +19,9 @@ export default function MateriPresentasiRakernasPage() {
   return (
     <PublicPage
       title={TITLE}
-      hero={
-        <PageHero
-          fullHeight={false}
-          title={TITLE}
-          badge={{ icon: Presentation, label: "Materi Sesi" }}
-          description="Unduh materi presentasi para pemateri dari setiap sesi Rakernas BMH."
-          image="/galeri-fasilitas-hotel/gedung.jpg"
-        />
-      }
+      hero={<MateriHero title={TITLE} />}
     >
-      <Suspense fallback={null}>
+      <Suspense fallback={<MateriSkeleton />}>
         <ProfileGate path="/publikasi/materi-presentasi-rakernas">
           <MateriPresentasi />
         </ProfileGate>

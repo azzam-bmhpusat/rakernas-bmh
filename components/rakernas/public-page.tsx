@@ -23,7 +23,7 @@ export async function PublicPage({
 }) {
   return (
     <>
-      <main className="bg-background flex-1 pt-[calc(72px+env(safe-area-inset-top)+2.5rem)] pb-10 md:pt-[calc(72px+env(safe-area-inset-top)+4rem)] md:pb-16">
+      <main className="bg-background flex-1 overflow-x-clip pt-[calc(72px+env(safe-area-inset-top)+2.5rem)] pb-10 md:pt-[calc(72px+env(safe-area-inset-top)+4rem)] md:pb-16">
         <div className="site-container">
           {hero ?? (
             <h1 className="font-heading text-2xl font-semibold tracking-tight text-primary md:text-4xl">

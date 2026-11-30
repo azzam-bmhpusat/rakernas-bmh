@@ -6,11 +6,15 @@ export const instant = false;
 
 export default async function KelolaNotulaRapatPage() {
   await requireAdminPage();
-  const rows = await readAdminRows<ContentRowData>("meeting_minutes");
+  const [rows, highlights] = await Promise.all([
+    readAdminRows<ContentRowData>("meeting_minutes"),
+    readAdminRows<ContentRowData>("meeting_highlights"),
+  ]);
   return (
     <>
-      <KontenHeader title="Notula Rapat" description="Notula dan keputusan rapat Rakernas." publicHref="/publikasi/notula-rapat" />
+      <KontenHeader title="Notula Rapat" description="Notula, keputusan rapat, dan poin Keputusan Kunci Rakernas." publicHref="/publikasi/notula-rapat" />
       <ContentManager kind="notula" rows={rows} />
+      <ContentManager kind="highlight" rows={highlights} />
     </>
   );
 }
