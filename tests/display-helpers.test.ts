@@ -83,11 +83,16 @@ describe("display-helpers", () => {
       },
     ];
 
-    it("menghitung hadir dan mengurutkan terbaru di atas", () => {
-      const res = deriveAttendanceData(guests, attendances, 1);
-      expect(res.hadir.length).toBe(2);
-      expect(res.hadir[0].nama).toBe("Eko Walk-in"); // 08:30 lebih baru dari 08:00
-      expect(res.hadir[1].nama).toBe("Ahmad");
+    it("Sudah Hadir hanya memuat peserta terdaftar, terbaru di atas", () => {
+      const extra: AttendanceData[] = [
+        ...attendances,
+        { id: "att-4", session_id: 1, guest_id: "g-3", nama: "Cahyo", perwakilan_daerah: "Surabaya", is_walk_in: false, checked_in_at: "2026-11-14T09:00:00Z" },
+        { id: "att-5", session_id: 1, guest_id: "admin-1", nama: "Admin", perwakilan_daerah: "Pusat", is_walk_in: false, checked_in_at: "2026-11-14T09:30:00Z" },
+      ];
+      const res = deriveAttendanceData(guests, extra, 1);
+      // walk-in (guest_id null) & akun non-peserta tidak tampil
+      expect(res.hadir.map((h) => h.nama)).toEqual(["Cahyo", "Ahmad"]);
+      expect(res.hadir.length).toBe(res.hadirCount);
     });
 
     it("menghitung belumHadir secara benar dan mengurutkannya berdasarkan daerah lalu nama", () => {
@@ -100,11 +105,11 @@ describe("display-helpers", () => {
       expect(res.belumHadir[2].nama).toBe("Cahyo"); // Surabaya
     });
 
-    it("memastikan total tamu bersumber dari guests dan walk-in dihitung di Hadir", () => {
+    it("total & progress hanya menghitung peserta terdaftar (walk-in tidak dihitung)", () => {
       const res = deriveAttendanceData(guests, attendances, 1);
       expect(res.totalGuests).toBe(4);
-      expect(res.hadirCount).toBe(2);
-      expect(res.percentage).toBe(50); // 2/4 * 100 = 50%
+      expect(res.hadirCount).toBe(1);
+      expect(res.percentage).toBe(25); // 1/4 * 100 = 25%
     });
 
     it("tetap berupa daftar rata terurut daerah → nama meski belumHadir > 40", () => {

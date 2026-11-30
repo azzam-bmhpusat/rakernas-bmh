@@ -44,9 +44,8 @@ async function DisplayLoader({ searchParams }: { searchParams: Promise<{ [key: s
         .select("id, slug, nama, tanggal, hari, is_active")
         .order("id", { ascending: true }),
       supabase
-        .from("profiles")
+        .from("display_peserta")
         .select("id, nama, perwakilan_daerah, jabatan, kategori")
-        .not("nama", "is", null)
         .order("perwakilan_daerah", { ascending: true })
         .order("nama", { ascending: true }),
     ]);

@@ -79,7 +79,7 @@ export function GuestChip({
 
       {status === "walk-in" && (
         <span className="text-xs xl:text-sm font-semibold px-2.5 py-1 rounded-full bg-brand-gold-soft text-[#0A3A30] shrink-0 shadow-sm whitespace-nowrap">
-          Tamu baru
+          Peserta baru
         </span>
       )}
     </div>

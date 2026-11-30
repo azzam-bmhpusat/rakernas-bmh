@@ -189,9 +189,8 @@ export function AttendanceBoard({
             .eq("session_id", currentSession.id)
             .order("checked_in_at", { ascending: false }),
           supabase
-            .from("profiles")
+            .from("display_peserta")
             .select("id, nama, perwakilan_daerah, jabatan, kategori")
-            .not("nama", "is", null)
             .order("perwakilan_daerah", { ascending: true })
             .order("nama", { ascending: true }),
         ]);
@@ -350,7 +349,7 @@ export function AttendanceBoard({
             itemMotion={BELUM_MOTION}
             empty={
               <div className="h-48 flex items-center justify-center text-xl text-brand-gold-soft font-semibold">
-                Semua tamu undangan telah hadir!
+                Semua peserta telah hadir!
               </div>
             }
             renderItem={(guest) => (

@@ -20,7 +20,7 @@ export function DisplayCounter({ hadir, total, percentage }: DisplayCounterProps
             {hadir}
           </span>
           <span className="text-lg xl:text-2xl text-muted-foreground font-semibold">
-            / {total} Tamu
+            / {total} Peserta
           </span>
         </div>
 

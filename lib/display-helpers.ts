@@ -123,9 +123,11 @@ export function deriveAttendanceData(
   attendances: AttendanceData[],
   activeSessionId: number
 ): DerivedAttendance {
+  // Hanya peserta terdaftar (view display_peserta); admin/role lain & walk-in tidak ditampilkan.
+  const guestIds = new Set(guests.map((g) => g.id));
   // Filter hadir untuk sesi aktif, urutkan terbaru di atas (checked_in_at desc)
   const hadir = attendances
-    .filter((a) => a.session_id === activeSessionId)
+    .filter((a) => a.session_id === activeSessionId && a.guest_id != null && guestIds.has(a.guest_id))
     .sort((a, b) => {
       const timeA = new Date(a.checked_in_at).getTime();
       const timeB = new Date(b.checked_in_at).getTime();
@@ -150,7 +152,7 @@ export function deriveAttendanceData(
     });
 
   const totalGuests = guests.length;
-  const hadirCount = hadir.length;
+  const hadirCount = checkedInGuestIds.size;
   const percentage =
     totalGuests > 0 ? Math.round((hadirCount / totalGuests) * 100) : 0;
 
