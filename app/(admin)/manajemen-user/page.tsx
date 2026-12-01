@@ -30,8 +30,8 @@ async function UsersContent() {
   const users = await loadUsers();
 
   return (
-    <Card className="rounded-3xl border-line bg-white/95 shadow-sm">
-      <CardContent className="p-5 sm:p-6">
+    <Card className="rounded-2xl border-line bg-white/95 shadow-sm sm:rounded-3xl">
+      <CardContent className="p-4 sm:p-6">
         {users ? <UserManagement users={users} currentUserId={me.id} /> : <p className="text-sm text-danger">{LOAD_ERROR}</p>}
       </CardContent>
     </Card>

@@ -52,6 +52,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   createUserAction,
   deleteUserAction,
@@ -131,6 +132,141 @@ function ProfileStatusBadge({ profile }: { profile: UserProfile }) {
       {PROFILE_STATUS_LABEL[status]}
       {status === "progress" && <span className="ml-1 tabular-nums">{filled}/{total}</span>}
     </span>
+  );
+}
+
+const EMPTY_RESULT = "Tidak ada pengguna yang cocok.";
+
+/** Avatar + nama (fallback nama Google) + penanda akun sendiri. Dipakai tabel dan kartu mobile. */
+function UserName({ user, isSelf }: { user: UserRow; isSelf: boolean }) {
+  const { nama, nama_google, avatar_url } = user.profile;
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <UserAvatar src={avatarPublicUrl(avatar_url)} name={nama ?? user.email} />
+      <span className={cn("min-w-0 break-words", nama ? "text-ink" : "text-ink-muted")}>
+        {nama ?? (nama_google ? `${nama_google} (Google)` : "—")}
+      </span>
+      {isSelf && (
+        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-primary">Anda</span>
+      )}
+    </span>
+  );
+}
+
+function KehadiranBadge({ profile, hideEmpty }: { profile: UserProfile; hideEmpty?: boolean }) {
+  const mode = profile.keterangan_kehadiran;
+  if (mode !== "offline" && mode !== "online") return hideEmpty ? null : <span className="text-xs text-ink-muted">—</span>;
+  return (
+    <span className={cn("inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold", MODE_BADGE[mode].className)}>
+      {MODE_BADGE[mode].label}
+    </span>
+  );
+}
+
+/** Menu aksi per pengguna (lihat, edit, aktif/nonaktif, hapus). */
+function UserActionsMenu({
+  user,
+  isSelf,
+  busy,
+  onView,
+  onEdit,
+  onToggleActive,
+  onDelete,
+}: {
+  user: UserRow;
+  isSelf: boolean;
+  busy: boolean;
+  onView: () => void;
+  onEdit: () => void;
+  onToggleActive: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        disabled={busy}
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-11 shrink-0 rounded-lg text-primary hover:bg-secondary"
+            aria-label={`Aksi untuk ${user.email}`}
+          />
+        }
+      >
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <MoreHorizontal className="h-4 w-4" aria-hidden="true" />}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        sideOffset={4}
+        className="w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-popover p-1.5 shadow-lg [&_[data-slot=dropdown-menu-item]]:whitespace-nowrap"
+      >
+        <DropdownMenuItem className={menuItemClassName} onClick={onView}>
+          <UserRound className="size-4" aria-hidden="true" />
+          Lihat Detail Profil
+        </DropdownMenuItem>
+        <DropdownMenuItem className={menuItemClassName} onClick={onEdit}>
+          <Pencil className="size-4" aria-hidden="true" />
+          Edit
+        </DropdownMenuItem>
+        <DropdownMenuItem className={menuItemClassName} disabled={isSelf && !user.banned} onClick={onToggleActive}>
+          <Power className="size-4" aria-hidden="true" />
+          {user.banned ? "Aktifkan akun" : "Nonaktifkan akun"}
+          {isSelf && !user.banned && <span className="ml-auto text-[11px] text-ink-muted">akun Anda</span>}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          variant="destructive"
+          className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium"
+          disabled={isSelf}
+          onClick={onDelete}
+        >
+          <Trash2 className="size-4" aria-hidden="true" />
+          Hapus akun
+          {isSelf && <span className="ml-auto text-[11px] text-ink-muted">akun Anda</span>}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Dropdown filter (shadcn Select) dengan jumlah per opsi. */
+function FilterSelect<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: { value: T; label: string; count: number }[];
+}) {
+  return (
+    <Select items={options} value={value} onValueChange={(val) => val && onChange(val as T)}>
+      <SelectTrigger aria-label={label} className="h-10 w-full min-w-0 gap-2 rounded-xl border-line bg-white text-xs lg:w-48 data-[size=default]:h-10 *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        alignItemWithTrigger={false}
+        className="w-(--anchor-width) min-w-0 rounded-xl border border-line bg-popover p-1.5 shadow-lg ring-0"
+      >
+        {options.map((o) => (
+          <SelectItem
+            key={o.value}
+            value={o.value}
+            className="min-h-10 rounded-lg py-2 pr-9 pl-3 text-sm text-ink focus:bg-secondary focus:text-primary data-highlighted:bg-secondary data-highlighted:text-primary data-[selected]:font-semibold data-[selected]:text-primary [&_svg]:text-brand-green-text"
+          >
+            {o.label}
+            <span className="ml-auto tabular-nums text-ink-muted">{o.count}</span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -223,8 +359,17 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
     });
   };
 
+  const rowActions = (u: UserRow) => ({
+    isSelf: u.id === currentUserId,
+    busy: busyId === u.id && isPending,
+    onView: () => setViewing(u),
+    onEdit: () => setEditing(u),
+    onToggleActive: () => toggleActive(u),
+    onDelete: () => setToDelete(u),
+  });
+
   const filters: { value: Filter; label: string }[] = [
-    { value: "all", label: "Semua" },
+    { value: "all", label: "Semua peran" },
     ...USER_ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] })),
     { value: "inactive", label: "Nonaktif" },
   ];
@@ -238,20 +383,15 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col items-stretch justify-between gap-3 lg:flex-row lg:items-center">
-        <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative max-w-sm flex-1">
-            <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama, email, daerah, jabatan, no. WA..."
-              aria-label="Cari pengguna"
-              className="h-10 rounded-xl border-line pl-9 text-xs focus-visible:ring-ring"
-            />
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:justify-end">
+          <Button
+            type="button"
+            onClick={() => setCreating(true)}
+            className="col-span-3 h-11 gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-brand-green-night sm:order-last"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Tambah User
+          </Button>
           {(["xlsx", "pdf"] as const).map((format) => (
             <DropdownMenu key={format}>
               <DropdownMenuTrigger
@@ -260,7 +400,8 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 gap-2 rounded-xl border-line bg-white px-4 text-sm font-semibold text-primary hover:bg-secondary data-popup-open:bg-secondary"
+                    aria-label={`Export ${format === "pdf" ? "PDF" : "Excel"}`}
+                    className="h-11 min-w-0 gap-1.5 rounded-xl border-line bg-white px-3 text-sm font-semibold text-primary hover:bg-secondary data-popup-open:bg-secondary sm:gap-2 sm:px-4"
                   />
                 }
               >
@@ -271,8 +412,11 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
                 ) : (
                   <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
                 )}
-                Export {format === "pdf" ? "PDF" : "Excel"}
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                <span className="truncate">
+                  <span className="hidden sm:inline">Export </span>
+                  {format === "pdf" ? "PDF" : "Excel"}
+                </span>
+                <ChevronDown className="hidden h-4 w-4 sm:block" aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
@@ -300,75 +444,46 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
             type="button"
             variant="outline"
             onClick={() => setImporting(true)}
-            className="h-11 gap-2 rounded-xl border-line bg-white px-4 text-sm font-semibold text-primary hover:bg-secondary"
+            aria-label="Import Excel"
+            className="h-11 min-w-0 gap-1.5 rounded-xl border-line bg-white px-3 text-sm font-semibold text-primary hover:bg-secondary sm:gap-2 sm:px-4"
           >
             <Upload className="h-4 w-4" aria-hidden="true" />
-            Import Excel
+            <span className="truncate">
+              Import<span className="hidden sm:inline"> Excel</span>
+            </span>
           </Button>
-          <Button
-            type="button"
-            onClick={() => setCreating(true)}
-            className="h-11 gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-brand-green-night"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Tambah User
-          </Button>
+      </div>
+
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+        <div className="relative min-w-0 flex-1">
+          <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari nama, email, daerah…"
+            title="Cari nama, email, daerah, jabatan, no. WA"
+            aria-label="Cari pengguna"
+            className="h-10 rounded-xl border-line pl-9 text-base focus-visible:ring-ring lg:text-xs"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2 lg:flex">
+          <FilterSelect
+            label="Filter peran dan status"
+            value={filter}
+            onChange={setFilter}
+            options={filters.map((f) => ({ ...f, count: counts[f.value] }))}
+          />
+          <FilterSelect
+            label="Filter keterangan kehadiran"
+            value={kehadiran}
+            onChange={setKehadiran}
+            options={kehadiranFilters.map((f) => ({ ...f, count: kehadiranCounts[f.value] }))}
+          />
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter pengguna">
-        {filters.map((f) => {
-          const active = filter === f.value;
-          return (
-            <button
-              key={f.value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setFilter(f.value)}
-              className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
-                active
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-line bg-white text-ink-muted hover:border-ring"
-              )}
-            >
-              {f.label}
-              <span className={cn("tabular-nums", active ? "text-primary-foreground/80" : "text-ink-muted")}>
-                {counts[f.value]}
-              </span>
-            </button>
-          );
-        })}
-      </div>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter keterangan kehadiran">
-        {kehadiranFilters.map((f) => {
-          const active = kehadiran === f.value;
-          return (
-            <button
-              key={f.value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setKehadiran(f.value)}
-              className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
-                active
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-line bg-white text-ink-muted hover:border-ring"
-              )}
-            >
-              {f.label}
-              <span className={cn("tabular-nums", active ? "text-primary-foreground/80" : "text-ink-muted")}>
-                {kehadiranCounts[f.value]}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="overflow-x-auto rounded-lg border border-line">
+      <div className="hidden overflow-x-auto rounded-lg border border-line lg:block">
         <Table>
           <TableHeader>
             <TableRow className="bg-surface hover:bg-surface">
@@ -384,112 +499,60 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
             {visible.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="py-10 text-center text-sm text-ink-muted">
-                  Tidak ada pengguna yang cocok.
+                  {EMPTY_RESULT}
                 </TableCell>
               </TableRow>
             ) : (
-              visible.map((u, index) => {
-                const isSelf = u.id === currentUserId;
-                const busy = busyId === u.id && isPending;
-                return (
-                  <TableRow key={u.id}>
-                    <TableCell className="text-xs tabular-nums text-ink-muted">{index + 1}</TableCell>
-                    <TableCell className={cn("min-w-48 text-sm", u.profile.nama ? "text-ink" : "text-ink-muted")}>
-                      <span className="flex items-center gap-2.5">
-                        <UserAvatar src={avatarPublicUrl(u.profile.avatar_url)} name={u.profile.nama ?? u.email} />
-                        {u.profile.nama ?? (u.profile.nama_google ? `${u.profile.nama_google} (Google)` : "—")}
-                        {isSelf && (
-                          <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-primary">
-                            Anda
-                          </span>
-                        )}
-                      </span>
-                    </TableCell>
-                    <TableCell className={cn("min-w-32 text-xs", u.profile.perwakilan_daerah ? "text-ink" : "text-ink-muted")}>
-                      {u.profile.perwakilan_daerah ?? "—"}
-                    </TableCell>
-                    <TableCell>
-                      {u.profile.keterangan_kehadiran === "offline" || u.profile.keterangan_kehadiran === "online" ? (
-                        <span
-                          className={cn(
-                            "inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
-                            MODE_BADGE[u.profile.keterangan_kehadiran].className
-                          )}
-                        >
-                          {MODE_BADGE[u.profile.keterangan_kehadiran].label}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-ink-muted">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <ProfileStatusBadge profile={u.profile} />
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center justify-end">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            disabled={busy}
-                            render={
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="size-11 rounded-lg text-primary hover:bg-secondary"
-                                aria-label={`Aksi untuk ${u.email}`}
-                              />
-                            }
-                          >
-                            {busy ? (
-                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                            ) : (
-                              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                            )}
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent
-                            align="end"
-                            sideOffset={4}
-                            className="w-64 rounded-xl border border-line bg-popover p-1.5 shadow-lg [&_[data-slot=dropdown-menu-item]]:whitespace-nowrap"
-                          >
-                            <DropdownMenuItem className={menuItemClassName} onClick={() => setViewing(u)}>
-                              <UserRound className="size-4" aria-hidden="true" />
-                              Lihat Detail Profil
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className={menuItemClassName} onClick={() => setEditing(u)}>
-                              <Pencil className="size-4" aria-hidden="true" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className={menuItemClassName}
-                              disabled={isSelf && !u.banned}
-                              onClick={() => toggleActive(u)}
-                            >
-                              <Power className="size-4" aria-hidden="true" />
-                              {u.banned ? "Aktifkan akun" : "Nonaktifkan akun"}
-                              {isSelf && !u.banned && <span className="ml-auto text-[11px] text-ink-muted">akun Anda</span>}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              variant="destructive"
-                              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium"
-                              disabled={isSelf}
-                              onClick={() => setToDelete(u)}
-                            >
-                              <Trash2 className="size-4" aria-hidden="true" />
-                              Hapus akun
-                              {isSelf && <span className="ml-auto text-[11px] text-ink-muted">akun Anda</span>}
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
+              visible.map((u, index) => (
+                <TableRow key={u.id}>
+                  <TableCell className="text-xs tabular-nums text-ink-muted">{index + 1}</TableCell>
+                  <TableCell className="min-w-40 text-sm whitespace-normal">
+                    <UserName user={u} isSelf={u.id === currentUserId} />
+                  </TableCell>
+                  <TableCell className={cn("min-w-28 text-xs whitespace-normal", u.profile.perwakilan_daerah ? "text-ink" : "text-ink-muted")}>
+                    {u.profile.perwakilan_daerah ?? "—"}
+                  </TableCell>
+                  <TableCell>
+                    <KehadiranBadge profile={u.profile} />
+                  </TableCell>
+                  <TableCell>
+                    <ProfileStatusBadge profile={u.profile} />
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-end">
+                      <UserActionsMenu user={u} {...rowActions(u)} />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
             )}
           </TableBody>
         </Table>
       </div>
+
+      <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line lg:hidden" aria-label="Daftar pengguna">
+        {visible.length === 0 ? (
+          <li className="px-4 py-10 text-center text-sm text-ink-muted">{EMPTY_RESULT}</li>
+        ) : (
+          visible.map((u) => (
+            <li key={u.id} className="flex items-start gap-2 py-3 pr-1 pl-3">
+              <div className="min-w-0 flex-1 space-y-2 pt-1.5">
+                <div className="text-sm">
+                  <UserName user={u} isSelf={u.id === currentUserId} />
+                </div>
+                <p className={cn("pl-[2.625rem] text-xs", u.profile.perwakilan_daerah ? "text-ink" : "text-ink-muted")}>
+                  {u.profile.perwakilan_daerah ?? "Daerah belum diisi"}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5 pl-[2.625rem]">
+                  <KehadiranBadge profile={u.profile} hideEmpty />
+                  <ProfileStatusBadge profile={u.profile} />
+                </div>
+              </div>
+              <UserActionsMenu user={u} {...rowActions(u)} />
+            </li>
+          ))
+        )}
+      </ul>
 
       <CreateUserDialog open={creating} onClose={() => setCreating(false)} finish={finish} />
       <EditUserDialog
@@ -514,7 +577,7 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
       />
 
       <Dialog open={Boolean(toDelete)} onOpenChange={(open) => !open && setToDelete(null)}>
-        <DialogContent className="max-w-md rounded-3xl p-6">
+        <DialogContent className="max-w-md rounded-2xl p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 font-heading text-lg font-bold text-danger">
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />
@@ -525,7 +588,7 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
               Tindakan ini tidak dapat dibatalkan.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="mt-4 flex items-center justify-end gap-2">
+          <DialogFooter className={dialogFooterClassName}>
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={() => setToDelete(null)}>
               Batal
             </Button>
@@ -557,7 +620,7 @@ function RoleChoice({
   disabled?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label="Peran" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <div role="radiogroup" aria-label="Peran" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {USER_ROLES.map((r) => (
         <button
           key={r}
@@ -567,7 +630,7 @@ function RoleChoice({
           disabled={disabled}
           onClick={() => onChange(r)}
           className={cn(
-            "h-11 rounded-xl border text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+            "min-h-11 rounded-xl border px-2 py-1.5 text-sm leading-tight font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
             value === r ? "border-primary bg-primary text-primary-foreground" : "border-line bg-white text-ink hover:border-ring"
           )}
         >
@@ -652,7 +715,9 @@ function profileChanges(draft: ProfileDraft, base: ProfileDraft): Partial<AdminP
 }
 
 const EMPTY_DRAFT = profileToDraft(null);
-const dialogClassName = "max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:max-w-2xl";
+const dialogClassName = "max-h-[90svh] overflow-y-auto rounded-2xl p-4 sm:max-w-2xl sm:p-6";
+/** Footer menyatu dengan isi dialog; tombol penuh di mobile (Simpan di atas), lebar alami mulai sm. */
+const dialogFooterClassName = "mx-0 mb-0 rounded-none border-0 bg-transparent p-0 pt-2 *:[button]:w-full sm:*:[button]:w-auto";
 const fieldInputClassName = "h-11 rounded-xl border-line focus-visible:ring-ring";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -786,7 +851,7 @@ function CreateUserDialog({ open, onClose, finish }: { open: boolean; onClose: (
             </DialogDescription>
           </DialogHeader>
           <SectionTitle>Akun</SectionTitle>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="new-user-email" className="text-xs font-semibold text-primary">Email</Label>
               <Input
@@ -808,7 +873,7 @@ function CreateUserDialog({ open, onClose, finish }: { open: boolean; onClose: (
           <PasswordField id="new-user-password" value={password} onChange={setPassword} />
           <SectionTitle>Data Profil</SectionTitle>
           <ProfileFields idPrefix="new-user" value={profile} onChange={setProfile} disabled={isPending} />
-          <DialogFooter className="flex items-center justify-end gap-2">
+          <DialogFooter className={dialogFooterClassName}>
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={close}>Batal</Button>
             <Button type="submit" className="h-11 gap-2 rounded-xl bg-primary text-primary-foreground hover:bg-brand-green-night" disabled={isPending}>
               {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
@@ -868,7 +933,7 @@ function EditUserDialog({
             </DialogDescription>
           </DialogHeader>
           <SectionTitle>Akun</SectionTitle>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="edit-user-email" className="text-xs font-semibold text-primary">Email</Label>
               <Input
@@ -889,7 +954,7 @@ function EditUserDialog({
           <PasswordField id="edit-user-password" value={password} onChange={setPassword} optional />
           <SectionTitle>Data Profil</SectionTitle>
           <ProfileFields idPrefix="edit-user" value={profile} onChange={setProfile} disabled={isPending} />
-          <DialogFooter className="flex items-center justify-end gap-2">
+          <DialogFooter className={dialogFooterClassName}>
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onClose}>Batal</Button>
             <Button type="submit" className="h-11 gap-2 rounded-xl bg-primary text-primary-foreground hover:bg-brand-green-night" disabled={isPending}>
               {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
@@ -991,7 +1056,7 @@ function ProfileDetailDialog({
             </section>
           </div>
         )}
-        <DialogFooter className="flex items-center justify-end gap-2">
+        <DialogFooter className={dialogFooterClassName}>
           <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onClose}>Tutup</Button>
           {user && (
             <Button
@@ -1118,7 +1183,7 @@ function ImportUsersDialog({ open, onClose, onImported }: { open: boolean; onClo
               )}
             </div>
           )}
-          <DialogFooter className="flex items-center justify-end gap-2">
+          <DialogFooter className={dialogFooterClassName}>
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={close} disabled={isPending}>Tutup</Button>
             <Button type="submit" className="h-11 gap-2 rounded-xl bg-primary text-primary-foreground hover:bg-brand-green-night" disabled={!file || isPending}>
               {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
