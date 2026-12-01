@@ -163,7 +163,7 @@ export const RUNDOWN_DATA: Record<"hari1" | "hari2" | "hari3", RundownItem[]> = 
     { section: "B. Pembukaan", time: "12.30 - 12.45", title: "Ruang Zoom untuk peserta online dibuka", pic: PANITIA },
     { section: "B. Pembukaan", time: "12.45 - 13.00", title: "Penampilan Tim Hadroh dari Santri Binaan BMH", pic: HADROH },
     { section: "B. Pembukaan", time: "13.00 - 13.10", title: "B. Pembukaan oleh MC", pic: [{ role: "MC", name: "Mr. Hadi dan Dian (memakai pakaian adat nusantara)" }] },
-    { section: "B. Pembukaan", time: "13.10 - 13.20", title: "Tilawah", pic: [{ role: "Qari", name: "Taufik (Amil)" }] },
+    { section: "B. Pembukaan", time: "13.10 - 13.20", title: "Tilawah", pic: [{ role: "Qari", name: "Ruhul Muhammad" }] },
     { section: "B. Pembukaan", time: "13.20 - 13.30", title: "Menyanyikan Indonesia Raya & Mars BMH", pic: [{ role: "Dirigen", name: "Firman (Panitia)" }] },
     { section: "B. Pembukaan", time: "13.30 - 13.40", title: "Penampilan Tim Hadroh", pic: HADROH },
     { section: "B. Pembukaan", time: "13.40 - 13.50", title: "Sambutan Ketua Panitia Rakernas BMH", pic: [{ role: "Sambutan", name: "Bati, S.Psi M.M" }] },
