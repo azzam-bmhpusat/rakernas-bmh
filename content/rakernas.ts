@@ -166,7 +166,7 @@ export const RUNDOWN_DATA: Record<"hari1" | "hari2" | "hari3", RundownItem[]> = 
     { section: "B. Pembukaan", time: "13.10 - 13.20", title: "Tilawah", pic: [{ role: "Qari", name: "Taufik (Amil)" }] },
     { section: "B. Pembukaan", time: "13.20 - 13.30", title: "Menyanyikan Indonesia Raya & Mars BMH", pic: [{ role: "Dirigen", name: "Firman (Panitia)" }] },
     { section: "B. Pembukaan", time: "13.30 - 13.40", title: "Penampilan Tim Hadroh", pic: HADROH },
-    { section: "B. Pembukaan", time: "13.40 - 13.50", title: "Sambutan Ketua Panitia Rakernas BMH", pic: [{ role: "Sambutan", name: "Bati, M.M" }] },
+    { section: "B. Pembukaan", time: "13.40 - 13.50", title: "Sambutan Ketua Panitia Rakernas BMH", pic: [{ role: "Sambutan", name: "Bati, S.Psi M.M" }] },
     { section: "B. Pembukaan", time: "13.50 - 14.00", title: "Sambutan Ketua Pengurus BMH", pic: [{ role: "Sambutan", name: "Supendi, M.M." }] },
     { section: "B. Pembukaan", time: "14.00 - 14.10", title: "Sambutan Ketua Pembina BMH", pic: [{ role: "Sambutan", name: "Dr. Suwito Fatah, M.M" }] },
     { section: "B. Pembukaan", time: "14.10 - 14.25", title: "Sambutan Dirzawa Kemenag RI dan pembukaan acara secara resmi", pic: [{ role: "Sambutan", name: "Prof. Dr. Waryono Abdul Ghofar" }] },
