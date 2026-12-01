@@ -2,17 +2,29 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  Activity,
   ArrowRight,
+  BedDouble,
+  CalendarCheck,
   ChevronRight,
   Clock,
+  DoorOpen,
   FileText,
+  HeartPulse,
   IdCard,
   Images,
+  ListChecks,
+  MessagesSquare,
   PhoneOff,
+  Pill,
+  PowerOff,
   Presentation,
-  QrCode,
   ScrollText,
+  Shirt,
   Sparkles,
+  Stethoscope,
+  Users,
+  Utensils,
   type LucideIcon,
 } from "lucide-react";
 import { SiteFooter } from "@/components/rakernas/site-footer";
@@ -30,36 +42,109 @@ export const metadata: Metadata = {
   ...buildSocialMetadata({ title: TITLE, path: "/peraturan-acara" }),
 };
 
-const RULES: { icon: LucideIcon; title: string; description: string }[] = [
+const RULES: { icon: LucideIcon; title: string; description: string; items?: string[] }[] = [
   {
-    icon: Clock,
-    title: "Hadir tepat waktu",
-    description: "Masuki ruang acara sebelum sesi dimulai sesuai rundown. Keterlambatan mengganggu jalannya acara dan peserta lain.",
+    icon: CalendarCheck,
+    title: "Check-in hotel",
+    description:
+      "Peserta wajib melakukan check-in di hotel pada hari Selasa, 8 Desember 2026, pukul 10.00-12.00 WIB. Bagi peserta yang tiba lebih awal (H-1), panitia menyediakan tempat transit di Wisma DPP Hidayatullah.",
   },
   {
-    icon: PhoneOff,
-    title: "Tidak menggunakan handphone",
-    description: "Aktifkan mode senyap dan simpan handphone selama sesi berlangsung. Gunakan hanya saat jeda atau di luar ruangan.",
+    icon: ListChecks,
+    title: "Ikuti seluruh rangkaian acara",
+    description:
+      "Peserta wajib mengikuti seluruh rangkaian acara Rakernas, mulai dari pembukaan hingga penutupan, dan memanfaatkan fasilitas yang telah disediakan oleh panitia.",
   },
   {
-    icon: Presentation,
-    title: "Fokus memerhatikan pemateri",
-    description: "Dengarkan pemateri dengan saksama, tidak mengobrol, dan tidak keluar-masuk ruangan tanpa keperluan mendesak.",
+    icon: MessagesSquare,
+    title: "Aktif berdiskusi",
+    description:
+      "Peserta diharapkan aktif dalam sesi diskusi serta menyimak dan memperhatikan penyampaian materi dengan saksama.",
   },
   {
     icon: IdCard,
-    title: "Berpakaian rapi & memakai ID card",
-    description: "Kenakan pakaian sesuai dress code hari itu dan pakai ID card peserta selama berada di area acara.",
+    title: "Bersepatu, rapi & memakai ID card",
+    description:
+      "Peserta wajib memakai sepatu, mengenakan pakaian rapi sesuai ketentuan, dan menggunakan ID Card Rakernas setiap saat selama berada di area acara.",
   },
   {
-    icon: QrCode,
-    title: "Melakukan presensi",
-    description: "Pindai kode QR presensi di lokasi pada setiap sesi agar kehadiran Anda tercatat.",
+    icon: PhoneOff,
+    title: "Tanpa alat komunikasi",
+    description: "Peserta tidak diperkenankan menggunakan alat komunikasi selama mengikuti kegiatan di ruang acara.",
+  },
+  {
+    icon: Shirt,
+    title: "Ketentuan pakaian",
+    description: "Ketentuan pakaian selama acara:",
+    items: [
+      "Hari 1 (Selasa, 8 Desember 2026): kemeja lengan panjang + jas + songkok nasional.",
+      "Hari 2 (Rabu, 9 Desember 2026): baju koko + songkok nasional.",
+      "Hari 3 (Kamis, 10 Desember 2026): batik lengan panjang + songkok nasional.",
+      "Sholat Subuh: baju koko + peci.",
+      "Olahraga: celana training atau celana olahraga dan kaos.",
+    ],
+  },
+  {
+    icon: Clock,
+    title: "Tepat waktu & absensi",
+    description:
+      "Peserta wajib hadir tepat waktu atau lebih awal dan melakukan absensi kehadiran sebelum memasuki ruangan acara.",
+  },
+  {
+    icon: HeartPulse,
+    title: "Menjaga kesehatan",
+    description:
+      "Peserta wajib menjaga kesehatan dengan cukup istirahat, asupan gizi seimbang, dan melaksanakan kegiatan GNH (Gerakan Nawafil Hidayatullah).",
+  },
+  {
+    icon: Pill,
+    title: "Membawa obat pribadi",
+    description: "Peserta membawa obat-obatan pribadi.",
+  },
+  {
+    icon: Activity,
+    title: "Hindari aktivitas berlebihan",
+    description: "Peserta harus menghindari aktivitas berlebihan yang dapat menurunkan kondisi kesehatan (drop).",
+  },
+  {
+    icon: Stethoscope,
+    title: "Lapor jika sakit",
+    description: "Jika merasa sakit atau membutuhkan obat, peserta wajib segera melapor kepada panitia.",
+  },
+  {
+    icon: BedDouble,
+    title: "Menempati kamar sesuai pembagian",
+    description: "Peserta wajib menempati kamar sesuai pembagian yang telah ditentukan oleh panitia.",
+  },
+  {
+    icon: DoorOpen,
+    title: "Izin meninggalkan area",
+    description:
+      "Jika ada keperluan mendesak yang mengharuskan peserta meninggalkan area Rakernas, peserta wajib memberitahu dan meminta izin kepada panitia.",
+  },
+  {
+    icon: Users,
+    title: "Sholat berjama’ah",
+    description:
+      "Peserta wajib sholat berjama’ah di tempat yang telah ditentukan oleh panitia dan mengikuti kegiatan setelah sholat.",
   },
   {
     icon: Sparkles,
-    title: "Menjaga kebersihan & ketertiban",
-    description: "Buang sampah pada tempatnya, jaga fasilitas hotel, dan ikuti arahan panitia selama acara.",
+    title: "Menjaga kebersihan",
+    description:
+      "Peserta wajib menjaga kebersihan di area Rakernas, termasuk ruang rapat, kamar, dan lingkungan sekitar.",
+  },
+  {
+    icon: PowerOff,
+    title: "Hemat sumber daya",
+    description:
+      "Peserta wajib berhemat dalam menggunakan sumber daya dan memastikan air, listrik, AC, serta perangkat elektronik lainnya dalam keadaan OFF ketika tidak digunakan.",
+  },
+  {
+    icon: Utensils,
+    title: "Makan secukupnya",
+    description:
+      "Saat makan, peserta wajib mengambil secukupnya sesuai kebutuhan untuk menghindari kemubaziran dan menjaga efisiensi.",
   },
 ];
 
@@ -98,10 +183,13 @@ export default async function PeraturanAcaraPage() {
 
         <div className="site-container space-y-8 pt-5 pb-12 lg:space-y-12 lg:pt-10 lg:pb-[104px]">
           <section aria-labelledby="peraturan-title" className="rounded-[20px] border border-line bg-white p-5 lg:rounded-[28px] lg:p-8 xl:p-12">
-            <h2 id="peraturan-title" className="font-heading text-[17px]/[1.4] font-bold text-primary lg:text-xl">Peraturan Peserta</h2>
+            <h2 id="peraturan-title" className="font-heading text-[17px]/[1.4] font-bold text-primary lg:text-xl">Tata Tertib Peserta</h2>
             <ol className="mt-5 grid gap-3 md:grid-cols-2 lg:mt-7 lg:gap-4 xl:grid-cols-3">
-              {RULES.map(({ icon: Icon, title, description }, index) => (
-                <li key={title} className="flex min-w-0 flex-col items-start gap-2.5 rounded-[14px] border border-line bg-surface p-4 lg:p-5">
+              {RULES.map(({ icon: Icon, title, description, items }, index) => (
+                <li
+                  key={title}
+                  className={`flex min-w-0 flex-col items-start gap-2.5 rounded-[14px] border border-line bg-surface p-4 lg:p-5${items ? " md:col-span-2 xl:col-span-3" : ""}`}
+                >
                   <div className="flex w-full items-center justify-between">
                     <span className="flex size-9 items-center justify-center rounded-[10px] border border-line bg-white text-brand-green-text">
                       <Icon aria-hidden="true" className="size-[17px]" />
@@ -110,6 +198,13 @@ export default async function PeraturanAcaraPage() {
                   </div>
                   <h3 className="text-sm font-bold text-ink lg:text-[15px]">{title}</h3>
                   <p className="text-[13px]/[1.6] text-ink-muted lg:text-sm/[1.6]">{description}</p>
+                  {items && (
+                    <ol className="list-[lower-alpha] space-y-1 pl-5 text-[13px]/[1.6] text-ink-muted marker:font-semibold marker:text-primary lg:text-sm/[1.6]">
+                      {items.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ol>
+                  )}
                 </li>
               ))}
             </ol>
