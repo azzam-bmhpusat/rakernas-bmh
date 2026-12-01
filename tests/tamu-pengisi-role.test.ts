@@ -11,7 +11,7 @@ describe("role tamu undangan & pengisi acara", () => {
     expect(ROLE_LABEL.pengisi_acara).toBe("Pengisi Acara");
   });
 
-  it("punya akses situs seperti direktur", () => {
+  it("punya akses situs seperti direksi & pengurus", () => {
     expect(hasSiteWideAccess("tamu_undangan")).toBe(true);
     expect(hasSiteWideAccess("pengisi_acara")).toBe(true);
   });

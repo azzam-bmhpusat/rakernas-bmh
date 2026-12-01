@@ -27,9 +27,9 @@ const FIELDS = [
 
 const idSchema = z.uuid();
 
-/** Role yang boleh mengisi data lewat formulir publik (/form: peserta, /form-data-direksi: direktur). */
-export type FormRole = "peserta" | "direktur";
-const roleSchema = z.enum(["peserta", "direktur"]);
+/** Role yang boleh mengisi data lewat formulir publik (/form: peserta, /form-data-direksi: direksi_pengurus). */
+export type FormRole = "peserta" | "direksi_pengurus";
+const roleSchema = z.enum(["peserta", "direksi_pengurus"]);
 
 /** Profil yang sudah lengkap dikunci dari /form; perubahan lewat halaman Profil setelah login. */
 const ALREADY_FILLED = "Data peserta ini sudah diisi lengkap. Untuk mengubahnya, masuk lalu buka halaman Profil.";

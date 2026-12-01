@@ -1,23 +1,23 @@
 import { z } from "zod";
 
 /** Sama dengan enum public.app_role. Role default akun baru adalah 'peserta'; 'user' dipertahankan (lama). */
-export const USER_ROLES = ["admin", "direktur", "pengurus", "tamu_undangan", "pengisi_acara", "peserta", "user"] as const;
+export const USER_ROLES = ["admin", "direksi_pengurus", "pengawas_pembina", "tamu_undangan", "pengisi_acara", "peserta", "user"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 export const DEFAULT_ROLE: UserRole = "peserta";
 
 export const ROLE_LABEL: Record<UserRole, string> = {
   admin: "Admin",
-  direktur: "Direktur",
-  pengurus: "Pengurus",
+  direksi_pengurus: "Direksi & Pengurus",
+  pengawas_pembina: "Pengawas & Pembina",
   tamu_undangan: "Tamu Undangan",
   pengisi_acara: "Pengisi Acara",
   peserta: "Peserta",
   user: "User",
 };
 
-/** Direktur, Pengurus, Tamu Undangan & Pengisi Acara: semua halaman situs tanpa syarat profil (bukan dashboard admin). */
+/** Direksi & Pengurus, Pengawas & Pembina, Tamu Undangan & Pengisi Acara: semua halaman situs tanpa syarat profil (bukan dashboard admin). */
 export function hasSiteWideAccess(role: UserRole): boolean {
-  return role === "direktur" || role === "pengurus" || role === "tamu_undangan" || role === "pengisi_acara";
+  return role === "direksi_pengurus" || role === "pengawas_pembina" || role === "tamu_undangan" || role === "pengisi_acara";
 }
 
 /** Nilai role dari database -> UserRole (nilai tak dikenal dianggap role default). */
@@ -38,7 +38,7 @@ export const passwordSchema = z
   .min(8, "Kata sandi minimal 8 karakter")
   .max(72, "Kata sandi maksimal 72 karakter");
 
-export const roleSchema = z.enum(USER_ROLES, { error: "Peran harus Admin, Direktur, Pengurus, Peserta, atau User" });
+export const roleSchema = z.enum(USER_ROLES, { error: "Peran tidak valid" });
 
 export const userIdSchema = z.string().uuid("ID pengguna tidak valid");
 

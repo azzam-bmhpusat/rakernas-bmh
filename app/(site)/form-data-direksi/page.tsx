@@ -20,7 +20,7 @@ async function FormContent() {
   const { data } = await createAdminClient()
     .from("profiles")
     .select(`id, email, ${PROFILE_COMPLETE_COLUMNS}`)
-    .eq("role", "direktur")
+    .eq("role", "direksi_pengurus")
     .not("nama", "is", null)
     .order("nama", { ascending: true });
   const participants: ParticipantOption[] = (data ?? []).map((p) => ({
@@ -31,7 +31,7 @@ async function FormContent() {
     email: p.email,
   }));
 
-  return <ParticipantForm participants={participants} loginPassword={DIREKSI_PASSWORD} role="direktur" />;
+  return <ParticipantForm participants={participants} loginPassword={DIREKSI_PASSWORD} role="direksi_pengurus" />;
 }
 
 export default function FormDataDireksiPage() {

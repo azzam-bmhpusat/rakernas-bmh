@@ -286,7 +286,7 @@ export function ParticipantForm({
   loginPassword: string;
   role: FormRole;
 }) {
-  const browse = role === "direktur";
+  const browse = role === "direksi_pengurus";
   const [readyEmail, setReadyEmail] = useState<string | null>(null);
   const [selected, setSelected] = useState<ParticipantOption | null>(null);
   const [initial, setInitial] = useState<ProfileInitial | null>(null);
@@ -394,7 +394,7 @@ export function ParticipantForm({
 
       {readyEmail !== null && <ReadyDialog email={readyEmail} password={loginPassword} />}
       {state?.success &&
-        (role === "direktur" ? (
+        (role === "direksi_pengurus" ? (
           <ReadyDialog email={state.email ?? ""} password={loginPassword} />
         ) : (
           state.email && <SuccessDialog email={state.email} password={loginPassword} />
