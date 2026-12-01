@@ -112,16 +112,39 @@ export function cookieBaseOptions() {
 
 // ---------- QR pribadi per user (di-scan admin) ----------
 
-const USER_QR_PREFIX = "bmh";
+/** Tanda tangan QR pribadi: HMAC 128-bit dalam hex huruf besar (masuk set alfanumerik QR). */
+function userQrSignature(profileId: string): string {
+  return createHmac("sha256", getSecret())
+    .update(`user-qr:${profileId}`)
+    .digest("hex")
+    .slice(0, 32)
+    .toUpperCase();
+}
 
-/** QR pribadi permanen: diturunkan dari id profil, jadi setiap user langsung punya tanpa disimpan. */
+/**
+ * QR pribadi permanen: diturunkan dari id profil, jadi setiap user langsung punya tanpa disimpan.
+ * Seluruh karakter huruf besar/angka/":"/"."/"-" agar QR memakai mode alfanumerik
+ * (versi 4, 33×33 modul pada ECC M) — jauh lebih renggang dan mudah di-scan kamera.
+ */
 export function createUserQrToken(profileId: string): string {
-  return `${USER_QR_PREFIX}:${profileId}.${sign("user-qr", profileId)}`;
+  const id = profileId.toLowerCase();
+  return `BMH:${id.toUpperCase()}.${userQrSignature(id)}`;
 }
 
 export function verifyUserQrToken(raw: string | null | undefined): string | null {
   if (!raw) return null;
-  const match = /^bmh:([0-9a-f-]{36})\.([A-Za-z0-9_-]+)$/i.exec(raw.trim());
-  if (!match || !UUID_RE.test(match[1])) return null;
-  return safeEqual(match[2], sign("user-qr", match[1])) ? match[1] : null;
+  const value = raw.trim();
+
+  // Format baru: BMH:<UUID>.<HEX32> (tidak peka huruf besar/kecil)
+  const short = /^bmh:([0-9a-f-]{36})\.([0-9a-f]{32})$/i.exec(value);
+  if (short) {
+    const id = short[1].toLowerCase();
+    if (!UUID_RE.test(id)) return null;
+    return safeEqual(short[2].toUpperCase(), userQrSignature(id)) ? id : null;
+  }
+
+  // Format lama: bmh:<uuid>.<base64url> — tetap diterima agar QR yang sudah tersimpan masih valid.
+  const legacy = /^bmh:([0-9a-f-]{36})\.([A-Za-z0-9_-]+)$/.exec(value);
+  if (!legacy || !UUID_RE.test(legacy[1])) return null;
+  return safeEqual(legacy[2], sign("user-qr", legacy[1])) ? legacy[1] : null;
 }

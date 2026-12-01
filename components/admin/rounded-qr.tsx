@@ -79,12 +79,13 @@ export function RoundedQr({
   const totalSize = matrixSize + margin * 2;
   const finderPatterns = getFinderPatterns(matrixSize);
 
-  // Modul reguler gelap (di luar 3 finder pattern)
-  const regularModules: { r: number; c: number }[] = [];
+  // Modul data gelap (di luar 3 finder pattern) sebagai satu path kotak penuh:
+  // modul bertetangga menyatu tanpa celah sehingga kamera mudah membinarisasi QR.
+  let modulesPath = "";
   for (let r = 0; r < matrixSize; r++) {
     for (let c = 0; c < matrixSize; c++) {
       if (Boolean(qr.modules.get(r, c)) && !isFinderPattern(r, c, matrixSize)) {
-        regularModules.push({ r, c });
+        modulesPath += `M${c + margin} ${r + margin}h1v1h-1z`;
       }
     }
   }
@@ -102,19 +103,9 @@ export function RoundedQr({
       {/* Background & Quiet Zone */}
       <rect width={totalSize} height={totalSize} fill={bgColor} />
 
-      {/* Regular Modules with 35% rounded corners (30–40% per spesifikasi) */}
-      {regularModules.map(({ r, c }) => (
-        <rect
-          key={`m-${r}-${c}`}
-          x={c + margin}
-          y={r + margin}
-          width={1}
-          height={1}
-          rx={0.35}
-          ry={0.35}
-          fill={color}
-        />
-      ))}
+      {/* Modul data kotak penuh, tepi tajam */}
+      <path d={modulesPath} fill={color} shapeRendering="crispEdges" />
+
 
       {/* 3 Finder Patterns dengan Outer Ring membulat halus & Titik Tengah membulat penuh */}
       {finderPatterns.map(({ r, c }, idx) => {

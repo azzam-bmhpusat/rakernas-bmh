@@ -19,7 +19,7 @@ describe("Sidebar administrasi", () => {
       expect(html).toContain(`href="${href}"`);
     }
     const links = [...html.matchAll(/<a\b[^>]*>/g)].map(([tag]) => tag);
-    for (const href of ["/display", "/display-absen", "/absen"]) {
+    for (const href of ["/display", "/display-absen", "/admin/verifikasi-qr", "/absen"]) {
       const link = links.find((tag) => tag.includes(`href="${href}"`));
       expect(link).toContain('target="_blank"');
       expect(link).toContain('rel="noopener noreferrer"');

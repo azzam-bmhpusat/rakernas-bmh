@@ -112,7 +112,7 @@ export function SiteHeader({
   sheetFooter?: React.ReactNode;
   /** footer_url event settings (WhatsApp panitia), dimuat di server tanpa menahan navbar. */
   panitiaUrl?: Promise<string>;
-  /** Token QR absensi akun offline (null untuk kondisi lainnya), dimuat di server. */
+  /** Token QR absensi akun yang login (null bila belum login), dimuat di server. */
   qrToken?: Promise<string | null>;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
@@ -754,7 +754,7 @@ function SheetRow({
   );
 }
 
-/** QR Absen Saya hanya ditampilkan bila server memberikan token untuk akun offline. */
+/** QR Absen Saya ditampilkan bila server memberikan token (setiap akun yang login). */
 function QrRow({ token, reduceMotion }: { token: Promise<string | null>; reduceMotion: boolean }) {
   const value = use(token);
   if (!value) return null;

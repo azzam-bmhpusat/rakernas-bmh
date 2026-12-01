@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Html5Qrcode } from "html5-qrcode";
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { toast } from "sonner";
 import { recordScan, type ScanResult } from "@/app/(admin)/scan-absen/actions";
 import { Label } from "@/components/ui/label";
@@ -50,14 +50,29 @@ export function QrScanner({ sessions }: { sessions: Session[] }) {
   }, [isMobile]);
 
   useEffect(() => {
-    const scanner = new Html5Qrcode("qr-reader");
+    // Hanya QR + BarcodeDetector native (Android Chrome) bila tersedia: deteksi jauh lebih cepat & akurat.
+    const scanner = new Html5Qrcode("qr-reader", {
+      verbose: false,
+      formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+      useBarCodeDetectorIfSupported: true,
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+    });
     let started = false;
     let disposed = false;
     let cooldownTimer: ReturnType<typeof setTimeout> | undefined;
     scanner
       .start(
         { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 240, height: 240 } },
+        {
+          fps: 15,
+          // Area pindai mengikuti ukuran kamera (80% sisi terpendek), bukan 240px tetap.
+          qrbox: (w, h) => {
+            const size = Math.max(160, Math.floor(Math.min(w, h) * 0.8));
+            return { width: size, height: size };
+          },
+          // Resolusi lebih tinggi agar modul QR di layar HP terbaca tajam.
+          videoConstraints: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+        },
         async (text) => {
           const now = Date.now();
           if (disposed || busy.current || sessionRef.current == null) return;

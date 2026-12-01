@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
 import { logoutAdmin } from "@/app/admin/actions";
 import {
-  ArrowUpRight, BedDouble, CalendarClock, ChevronDown, ClipboardList, FilePen, Images,
+  ArrowUpRight, BadgeCheck, BedDouble, CalendarClock, ChevronDown, ClipboardList, FilePen, Images,
   NotebookPen, Presentation,
   LayoutDashboard, LogOut, Monitor, QrCode, ScanLine, Settings,
   Theater, UserCog, X, type LucideIcon,
@@ -96,6 +96,7 @@ export function AppSidebar({
       items: [
         { label: "Buka Videotron", href: "/display", icon: Monitor, external: true },
         { label: "Videotron Aula", href: "/display-absen", icon: Theater, external: true },
+        { label: "Verifikasi QR Code", href: "/admin/verifikasi-qr", icon: BadgeCheck, external: true },
       ],
     },
   ];

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pratinjau Sound Scan QR</title>
+<style>
+  :root { --ok: #16a34a; --bad: #dc2626; --bg: #f6f7f9; --card: #fff; --text: #1f2937; --muted: #6b7280; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  p.lead { color: var(--muted); margin: 0 0 20px; }
+  .vol { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+  .vol input { width: 200px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  h2 { font-size: 1.1rem; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  h2::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+  .ok h2 { color: var(--ok); } .bad h2 { color: var(--bad); }
+  .card { background: var(--card); border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 14px; }
+  .id { font-weight: 700; font-size: .85rem; padding: 4px 8px; border-radius: 6px; color: #fff; min-width: 34px; text-align: center; }
+  .ok .id { background: var(--ok); } .bad .id { background: var(--bad); }
+  .info { flex: 1; }
+  .info strong { display: block; }
+  .info span { color: var(--muted); font-size: .875rem; }
+  button { border: 0; border-radius: 8px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; color: #fff; }
+  .ok button { background: var(--ok); } .bad button { background: var(--bad); }
+  button:active { transform: scale(.96); }
+  button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pratinjau Sound Effect Scan QR</h1>
+  <p class="lead">Klik ▶ untuk mendengar. Sebutkan kodenya (mis. S2 + F3) untuk dipasang di halaman scanner. Setiap suara berdurasi 3 detik. Semua suara dibuat dengan Web Audio API, tanpa file audio.</p>
+
+  <div class="vol">
+    <label for="vol">Volume</label>
+    <input id="vol" type="range" min="0" max="1" step="0.05" value="0.6" />
+  </div>
+
+  <div class="grid">
+    <section class="ok"><h2>Berhasil</h2><div id="ok-list"></div></section>
+    <section class="bad"><h2>Gagal</h2><div id="bad-list"></div></section>
+  </div>
+</main>
+
+<script>
+  let ctx, master;
+  const volInput = document.getElementById("vol");
+
+  function audio() {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain();
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    master.gain.value = Number(volInput.value);
+    return ctx;
+  }
+  volInput.addEventListener("input", () => { if (master) master.gain.value = Number(volInput.value); });
+
+  // Satu nada: frekuensi (atau [awal, akhir] untuk glide), mulai (detik), durasi, bentuk gelombang, puncak gain
+  function tone(freq, start, dur, type = "sine", peak = 0.4) {
+    const c = audio();
+    const t0 = c.currentTime + start;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    if (Array.isArray(freq)) {
+      osc.frequency.setValueAtTime(freq[0], t0);
+      osc.frequency.exponentialRampToValueAtTime(freq[1], t0 + dur);
+    } else {
+      osc.frequency.setValueAtTime(freq, t0);
+    }
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(peak * 0.25, t0 + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g).connect(master);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  const sounds = {
+    ok: [
+      { name: "Beep Kasir", desc: "Beep tinggi yang memudar", play: () => tone(1800, 0, 3, "square", 0.12) },
+      { name: "Ding Naik", desc: "Dua nada naik (C6 → E6)", play: () => { tone(1047, 0, 0.5); tone(1319, 0.3, 2.7); } },
+      { name: "Chime", desc: "Arpeggio tiga nada C–E–G", play: () => { tone(784, 0, 0.8, "triangle"); tone(988, 0.3, 0.8, "triangle"); tone(1175, 0.6, 2.4, "triangle"); } },
+      { name: "Pop", desc: "Blip naik cepat lalu bergema", play: () => { tone([500, 1400], 0, 0.1, "sine", 0.5); tone(1400, 0.08, 2.92, "sine", 0.3); } },
+      { name: "Koin", desc: "B5 → E6, gaya retro", play: () => { tone(988, 0, 0.15, "square", 0.12); tone(1319, 0.12, 2.88, "square", 0.12); } },
+    ],
+    bad: [
+      { name: "Buzz Rendah", desc: "Dengung kasar ~150 Hz", play: () => tone(150, 0, 3, "sawtooth", 0.25) },
+      { name: "Dua Nada Turun", desc: "E4 → C4", play: () => { tone(330, 0, 0.8, "triangle", 0.45); tone(262, 0.7, 2.3, "triangle", 0.45); } },
+      { name: "Double Beep", desc: "Beep-beep nada rendah, 3×", play: () => { [0, 0.35, 1.2, 1.55, 2.4, 2.75].forEach(t => tone(400, t, 0.25, "square", 0.15)); } },
+      { name: "Bonk", desc: "Nada yang jatuh perlahan", play: () => tone([400, 120], 0, 3, "sine", 0.5) },
+      { name: "Triple Buzz", desc: "Tiga dengung", play: () => { [0, 1.1, 2.2].forEach(t => tone(200, t, 0.8, "sawtooth", 0.2)); } },
+    ],
+  };
+
+  for (const [kind, list] of Object.entries(sounds)) {
+    const prefix = kind === "ok" ? "S" : "F";
+    const host = document.getElementById(kind + "-list");
+    list.forEach((s, i) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `<span class="id">${prefix}${i + 1}</span>
+        <div class="info"><strong>${s.name}</strong><span>${s.desc}</span></div>
+        <button type="button" aria-label="Putar ${s.name}">▶ Putar</button>`;
+      card.querySelector("button").addEventListener("click", s.play);
+      host.appendChild(card);
+    });
+  }
+</script>
+</body>
+</html>
