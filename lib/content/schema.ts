@@ -8,7 +8,11 @@ export const CONTENT_TAGS = {
   galeri: "content-galeri",
   materi: "content-materi",
   notula: "content-notula",
+  kontribusi: "content-kontribusi",
 } as const;
+
+/** Prefix objek foto kontributor di bucket CONTENT_BUCKET. */
+export const KONTRIBUSI_PREFIX = "kontribusi";
 
 export const CONTENT_BUCKET = "konten";
 export const CONTENT_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
@@ -28,6 +32,7 @@ export type MateriPresentasi = {
   format: "PDF" | "PPTX"; ukuran: string; deskripsi: string; driveUrl: string | null;
 };
 export type KeputusanKunci = { nilai: string; label: string };
+export type FotoKontributor = { id: number; url: string; uploaderName: string; createdAt: string };
 export type NotulaRapat = {
   judul: string; tanggal: string; tanggalIso: string; waktu: string; tempat: string; pimpinan: string; notulis: string;
   jumlahPeserta: number; keputusan: string[]; status: "Final" | "Draf"; driveUrl: string | null;
@@ -42,6 +47,7 @@ export type RoomRow = {
   }[];
 };
 export type InfoRow = { id: number; judul: string; isi: string; urutan: number };
+export type KontribusiRow = { id: number; uploader_name: string; storage_path: string; created_at: string };
 export type AlbumRow = {
   id: number; judul: string; tanggal: string; lokasi: string; jumlah_foto: number; cover_path: string;
   deskripsi: string; drive_url: string | null; urutan: number;
@@ -92,6 +98,9 @@ export const roomToKamar = (r: RoomRow): Kamar => ({
 export const albumToView = (r: AlbumRow): AlbumKegiatan => ({
   judul: r.judul, tanggal: formatTanggal(r.tanggal), tanggalIso: r.tanggal, lokasi: r.lokasi, jumlahFoto: r.jumlah_foto,
   cover: contentImageUrl(r.cover_path), deskripsi: r.deskripsi, driveUrl: r.drive_url,
+});
+export const kontribusiToView = (r: KontribusiRow): FotoKontributor => ({
+  id: r.id, url: contentImageUrl(r.storage_path), uploaderName: r.uploader_name, createdAt: r.created_at,
 });
 export const materiToView = (r: MateriRow): MateriPresentasi => ({
   judul: r.judul, pemateri: r.pemateri, jabatan: r.jabatan, sesi: r.sesi, tanggal: formatTanggal(r.tanggal), tanggalIso: r.tanggal, waktu: r.waktu ?? "",

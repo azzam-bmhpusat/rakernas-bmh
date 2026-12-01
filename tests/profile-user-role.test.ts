@@ -105,7 +105,9 @@ describe("tampilan untuk role user", () => {
 
   it("ProfileGate mengarahkan role user ke halaman /khusus-peserta", () => {
     const gate = read("components/rakernas/profile-gate.tsx");
-    expect(gate).toContain('=== "user") redirect("/khusus-peserta");');
+    expect(gate).toContain('if (status === "not_participant") redirect("/khusus-peserta");');
+    const access = read("lib/auth/member-access.ts");
+    expect(access).toContain('if (role === "user") return { user, isAdmin, status: "not_participant", profile };');
     const page = read("app/(site)/khusus-peserta/page.tsx");
     expect(page).toContain("Khusus Peserta Rakernas 2027");
     const card = read("components/auth/participant-access-card.tsx");

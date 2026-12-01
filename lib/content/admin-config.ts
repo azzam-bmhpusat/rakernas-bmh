@@ -16,8 +16,8 @@ export type FieldConfig = {
 export type KindConfig = {
   title: string;
   singular: string;
-  /** Kolom ringkas di tabel admin. */
-  columns: { name: string; label: string }[];
+  /** Kolom ringkas di tabel admin. type "image": nilai = cover_path, tampil sebagai thumbnail. */
+  columns: { name: string; label: string; type?: "image" }[];
   fields: FieldConfig[];
 };
 
@@ -48,7 +48,7 @@ export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
   album: {
     title: "Album Foto",
     singular: "album",
-    columns: [{ name: "judul", label: "Judul" }, { name: "tanggal", label: "Tanggal" }, { name: "lokasi", label: "Lokasi" }, { name: "jumlahFoto", label: "Foto" }],
+    columns: [{ name: "coverPath", label: "Sampul", type: "image" }, { name: "judul", label: "Judul" },{ name: "tanggal", label: "Tanggal" }, { name: "lokasi", label: "Lokasi" }, { name: "jumlahFoto", label: "Foto" }],
     fields: [
       { name: "judul", label: "Judul album", type: "text", required: true },
       { name: "tanggal", label: "Tanggal", type: "date", required: true },

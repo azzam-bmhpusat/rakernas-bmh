@@ -2,8 +2,8 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
-  CONTENT_TAGS, albumToView, materiToView, notulaToView, roomToKamar,
-  type AlbumKegiatan, type AlbumRow, type InfoPenting, type InfoRow, type KeputusanKunci, type Kamar, type KontakPanitia,
+  CONTENT_TAGS, albumToView, kontribusiToView, materiToView, notulaToView, roomToKamar,
+  type AlbumKegiatan, type AlbumRow, type FotoKontributor, type KontribusiRow, type InfoPenting, type InfoRow, type KeputusanKunci, type Kamar, type KontakPanitia,
   type MateriPresentasi, type MateriRow, type NotulaRapat, type NotulaRow, type RoomRow,
 } from "@/lib/content/schema";
 
@@ -41,6 +41,20 @@ export async function getAlbumKegiatan(): Promise<AlbumKegiatan[]> {
   cacheTag(CONTENT_TAGS.galeri);
   cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
   return (await rows<AlbumRow>("gallery_albums")).map(albumToView);
+}
+
+/** Foto kontributor, terbaru dulu. Dibersihkan oleh action unggah/hapus (CONTENT_TAGS.kontribusi). */
+export async function getFotoKontributor(): Promise<FotoKontributor[]> {
+  "use cache";
+  cacheTag(CONTENT_TAGS.kontribusi);
+  cacheLife({ stale: 30, revalidate: 120, expire: 3600 });
+  const { data, error } = await createAdminClient()
+    .from("gallery_contributions")
+    .select("id, uploader_name, storage_path, created_at")
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
+  if (error) throw new Error(`Gagal memuat foto kontributor: ${error.message}`);
+  return ((data ?? []) as KontribusiRow[]).map(kontribusiToView);
 }
 
 export async function getMateriPresentasi(): Promise<MateriPresentasi[]> {

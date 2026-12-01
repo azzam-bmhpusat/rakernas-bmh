@@ -39,6 +39,7 @@ describe("tabel guests sudah dihapus: semua kode memakai profiles", () => {
       "components/profile/profile-content.tsx",
       "app/(site)/profile/actions.ts",
       "components/rakernas/profile-gate.tsx",
+      "lib/auth/member-access.ts",
       "components/auth/account-menu.tsx",
       "scripts/migrate-guests-to-profiles.ts",
       "scripts/verify-rls.ts",

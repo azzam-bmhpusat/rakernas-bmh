@@ -13,8 +13,10 @@ import {
 } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CONTENT_KINDS, rowToFormValues, type ContentKind, type FieldConfig } from "@/lib/content/admin-config";
-import { CONTENT_IMAGE_MAX_BYTES, type ContentResult, type FieldErrors } from "@/lib/content/schema";
+import Image from "next/image";
+import { CONTENT_IMAGE_MAX_BYTES, contentImageUrl, type ContentResult, type FieldErrors } from "@/lib/content/schema";
 import { deleteContent, saveContent } from "@/app/(admin)/kelola-konten/actions";
+import { shrinkImage } from "@/lib/shrink-image";
 
 export type ContentRowData = Record<string, unknown> & { id: number };
 
@@ -46,7 +48,8 @@ export function ContentManager({
     });
   };
 
-  const label = (row: ContentRowData) => String(row[cfg.columns[0].name] ?? row.judul ?? row.nomor ?? "");
+  const labelColumn = cfg.columns.find((c) => c.type !== "image")?.name ?? "";
+  const label = (row: ContentRowData) => String(row[labelColumn] ?? row.judul ?? row.nomor ?? "");
 
   return (
     <section className="space-y-3">
@@ -60,7 +63,7 @@ export function ContentManager({
         </Button>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm">
+      <div className="overflow-x-auto rounded-lg border border-line bg-white shadow-sm">
         <Table>
           <TableHeader>
             <TableRow>
@@ -80,9 +83,26 @@ export function ContentManager({
                 const values = rowToFormValues(row);
                 return (
                   <TableRow key={row.id}>
-                    {cfg.columns.map((c) => (
-                      <TableCell key={c.name} className="max-w-xs truncate">{values[c.name] || "-"}</TableCell>
-                    ))}
+                    {cfg.columns.map((c) =>
+                      c.type === "image" ? (
+                        <TableCell key={c.name}>
+                          {values[c.name] ? (
+                            <Image
+                              src={contentImageUrl(values[c.name])}
+                              alt={`Sampul ${label(row)}`}
+                              width={80}
+                              height={56}
+                              sizes="80px"
+                              className="h-14 w-20 rounded-md border border-line object-cover"
+                            />
+                          ) : (
+                            <span className="text-ink-muted">-</span>
+                          )}
+                        </TableCell>
+                      ) : (
+                        <TableCell key={c.name} className="max-w-xs truncate">{values[c.name] || "-"}</TableCell>
+                      ),
+                    )}
                     <TableCell>
                       <div className="flex flex-wrap justify-end gap-2">
                         {renderActions?.(row)}
@@ -157,7 +177,7 @@ function ContentFormDialog({
         const file = fd.get(f.name);
         if (!(file instanceof File) || file.size === 0) continue;
         try {
-          fd.set(f.name, await shrinkImage(file));
+          fd.set(f.name, await shrinkImage(file, "sampul"));
         } catch {
           if (file.size > CONTENT_IMAGE_MAX_BYTES) {
             const msg = "Gambar terlalu besar (maksimal 2 MB) dan tidak dapat diperkecil otomatis.";
@@ -202,26 +222,6 @@ function ContentFormDialog({
       </DialogContent>
     </Dialog>
   );
-}
-
-const MAX_IMAGE_SIDE = 1600;
-
-/** Perkecil ke sisi terpanjang 1600px WebP (sampul card cukup); hasil jauh di bawah 2 MB. */
-async function shrinkImage(file: File): Promise<File> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas tidak tersedia");
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
-  if (!blob || blob.type !== "image/webp") throw new Error("WebP tidak didukung");
-  // File kecil yang sudah pas tidak perlu diganti hasil yang lebih besar.
-  if (blob.size >= file.size && file.size <= CONTENT_IMAGE_MAX_BYTES) return file;
-  return new File([blob], "sampul.webp", { type: "image/webp" });
 }
 
 const selectClass =
