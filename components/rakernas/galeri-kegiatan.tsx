@@ -15,6 +15,7 @@ export async function GaleriHero({ title }: { title: string }) {
   return (
     <PublikasiHero
       title={title}
+      share={{ path: "/publikasi/foto-galeri-kegiatan" }}
       badge={{ icon: Images, label: "Dokumentasi" }}
       description="Kumpulan foto dokumentasi kegiatan Rakernas BMH dari setiap sesi dan agenda — dari pembukaan hingga penutupan."
       image="/galeri-fasilitas-hotel/ruang-acara.jpg"

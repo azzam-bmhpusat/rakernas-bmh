@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/accordion";
 import { UserAvatar } from "@/components/auth/user-avatar";
 import { DaftarKamar } from "@/components/rakernas/daftar-kamar";
+import { ShareButton } from "@/components/rakernas/share-button";
 import { inisial } from "@/lib/inisial";
 import { getHotelContent } from "@/lib/content/server";
 import { createClient } from "@/lib/supabase/server";
@@ -47,11 +48,14 @@ export async function HotelHero({ title }: { title: string }) {
       <span aria-hidden className="pointer-events-none absolute -right-32 -bottom-20 -z-10 size-[460px] rounded-full bg-[radial-gradient(circle,rgba(254,183,56,0.22),transparent_70%)]" />
 
       <div>
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-ink-muted">
-          <Link href="/" className="hover:text-brand-green-deep hover:underline">Beranda</Link>
-          <ChevronRight className="size-3.5" aria-hidden />
-          <span aria-current="page" className="font-medium text-ink dark:text-foreground">{title}</span>
-        </nav>
+        <div className="flex items-center justify-between gap-3">
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-ink-muted">
+            <Link href="/" className="shrink-0 hover:text-brand-green-deep hover:underline">Beranda</Link>
+            <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+            <span aria-current="page" className="truncate font-medium text-ink dark:text-foreground">{title}</span>
+          </nav>
+          <ShareButton title={title} path="/informasi-kamar-hotel" variant="light" />
+        </div>
         <span className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-gold-50 px-3 py-1.5 text-xs font-semibold tracking-wider text-brand-gold-text ring-1 ring-brand-gold-soft/60">
           <BedDouble className="size-3.5" aria-hidden />
           PEMBAGIAN KAMAR

@@ -15,6 +15,7 @@ export async function NotulaHero({ title }: { title: string }) {
   return (
     <PublikasiHero
       title={title}
+      share={{ path: "/publikasi/notula-rapat" }}
       badge={{ icon: NotebookPen, label: "Hasil Rapat" }}
       description="Notula dan ringkasan keputusan rapat Rakernas BMH sebagai acuan tindak lanjut seluruh perwakilan."
       image="/galeri-fasilitas-hotel/belakang-gedung.jpg"

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Info, type LucideIcon } from "lucide-react";
 import { cn } from "cn";
+import { ShareButton } from "@/components/rakernas/share-button";
 
 export type HeroStat = { icon: LucideIcon; value: number; label: string };
 
@@ -12,12 +13,15 @@ export function PublikasiHero({
   description,
   image,
   stats,
+  share,
 }: {
   title: string;
   badge: { icon: LucideIcon; label: string };
   description: string;
   image: string;
   stats?: HeroStat[];
+  /** Tampilkan tombol Bagikan untuk path ini. */
+  share?: { path: string };
 }) {
   const BadgeIcon = badge.icon;
   return (
@@ -25,11 +29,14 @@ export function PublikasiHero({
       <Image src={image} alt="" fill priority sizes="(min-width: 1280px) 1280px, 100vw" className="-z-10 object-cover" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-brand-green-night/95 via-brand-green-deep/85 to-brand-green-night/60" />
       <div className="flex flex-col p-6 sm:p-8 md:p-12">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-white/70 sm:text-sm">
-          <Link href="/" className="hover:text-white hover:underline">Beranda</Link>
-          <ChevronRight className="size-3.5" aria-hidden />
-          <span aria-current="page" className="font-medium text-brand-gold-soft">{title}</span>
-        </nav>
+        <div className="flex items-center justify-between gap-3">
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs text-white/70 sm:text-sm">
+            <Link href="/" className="shrink-0 hover:text-white hover:underline">Beranda</Link>
+            <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+            <span aria-current="page" className="truncate font-medium text-brand-gold-soft">{title}</span>
+          </nav>
+          {share && <ShareButton title={title} path={share.path} variant="dark" />}
+        </div>
         <span className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-full bg-brand-gold-soft/15 px-3 py-1.5 text-xs font-semibold tracking-wider text-brand-gold-soft ring-1 ring-brand-gold-soft/50">
           <BadgeIcon className="size-3.5" aria-hidden />
           {badge.label.toUpperCase()}

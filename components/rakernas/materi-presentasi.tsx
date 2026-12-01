@@ -15,6 +15,7 @@ export async function MateriHero({ title }: { title: string }) {
   return (
     <PublikasiHero
       title={title}
+      share={{ path: "/publikasi/materi-presentasi-rakernas" }}
       badge={{ icon: Presentation, label: "Materi Sesi" }}
       description="Unduh materi presentasi para pemateri dari setiap sesi Rakernas BMH — dalam format PDF dan PPTX."
       image="/galeri-fasilitas-hotel/gedung.jpg"
