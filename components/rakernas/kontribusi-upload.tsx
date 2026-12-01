@@ -6,8 +6,7 @@ import { toast } from "sonner";
 import { Camera, ImagePlus, Loader2 } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
-import { CONTENT_IMAGE_MAX_BYTES } from "@/lib/content/schema";
-import { shrinkImage } from "@/lib/shrink-image";
+import { IMAGE_ACCEPT, UNREADABLE_IMAGE, shrinkImage } from "@/lib/shrink-image";
 import { uploadContribution } from "@/app/(site)/publikasi/foto-galeri-kegiatan/actions";
 
 const MAX_FILES = 10;
@@ -27,15 +26,14 @@ export function KontribusiUpload({ className }: { className?: string }) {
     let ok = 0;
     setProgress({ done: 0, total: batch.length });
     for (const [i, file] of batch.entries()) {
-      let toSend = file;
+      let toSend: File;
       try {
+        // Semua format diubah ke WebP di browser (HEIC lewat libheif), jadi server selalu menerima JPEG/PNG/WebP.
         toSend = await shrinkImage(file);
-      } catch {
-        if (file.size > CONTENT_IMAGE_MAX_BYTES || !/^image\/(jpeg|png|webp)$/.test(file.type)) {
-          toast.error(`${file.name}: format atau ukuran foto tidak didukung.`);
-          setProgress({ done: i + 1, total: batch.length });
-          continue;
-        }
+      } catch (err) {
+        toast.error(`${file.name}: ${err instanceof Error ? err.message : UNREADABLE_IMAGE}`);
+        setProgress({ done: i + 1, total: batch.length });
+        continue;
       }
       const fd = new FormData();
       fd.set("foto", toSend);
@@ -57,7 +55,7 @@ export function KontribusiUpload({ className }: { className?: string }) {
   return (
     <div className={cn("flex flex-col gap-2 sm:flex-row", className)}>
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => send(e.target.files)} />
-      <input ref={galleryRef} type="file" accept="image/*" multiple hidden onChange={(e) => send(e.target.files)} />
+      <input ref={galleryRef} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={(e) => send(e.target.files)} />
       <Button
         type="button"
         disabled={busy}
@@ -75,7 +73,7 @@ export function KontribusiUpload({ className }: { className?: string }) {
         className="h-11 gap-2 rounded-xl border-line bg-white px-4 text-sm font-semibold text-primary hover:bg-secondary"
       >
         {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />}
-        {busy ? `Mengunggah ${Math.min(progress.done + 1, progress.total)} dari ${progress.total}` : "Pilih dari galeri"}
+        {busy ? `Memproses ${Math.min(progress.done + 1, progress.total)} dari ${progress.total}` : "Pilih dari galeri"}
       </Button>
     </div>
   );

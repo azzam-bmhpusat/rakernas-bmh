@@ -14,9 +14,9 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CONTENT_KINDS, rowToFormValues, type ContentKind, type FieldConfig } from "@/lib/content/admin-config";
 import Image from "next/image";
-import { CONTENT_IMAGE_MAX_BYTES, contentImageUrl, type ContentResult, type FieldErrors } from "@/lib/content/schema";
+import { CONTENT_IMAGE_MAX_BYTES, CONTENT_IMAGE_MIME, contentImageUrl, type ContentResult, type FieldErrors } from "@/lib/content/schema";
 import { deleteContent, saveContent } from "@/app/(admin)/kelola-konten/actions";
-import { shrinkImage } from "@/lib/shrink-image";
+import { IMAGE_ACCEPT, UNREADABLE_IMAGE, shrinkImage } from "@/lib/shrink-image";
 
 export type ContentRowData = Record<string, unknown> & { id: number };
 
@@ -178,9 +178,13 @@ function ContentFormDialog({
         if (!(file instanceof File) || file.size === 0) continue;
         try {
           fd.set(f.name, await shrinkImage(file, "sampul"));
-        } catch {
-          if (file.size > CONTENT_IMAGE_MAX_BYTES) {
-            const msg = "Gambar terlalu besar (maksimal 2 MB) dan tidak dapat diperkecil otomatis.";
+        } catch (err) {
+          // File asli hanya boleh dikirim bila formatnya sudah diterima server dan ukurannya pas.
+          const serverReady = (CONTENT_IMAGE_MIME as readonly string[]).includes(file.type) && file.size <= CONTENT_IMAGE_MAX_BYTES;
+          if (!serverReady) {
+            const msg = file.size > CONTENT_IMAGE_MAX_BYTES && (CONTENT_IMAGE_MIME as readonly string[]).includes(file.type)
+              ? "Gambar terlalu besar (maksimal 2 MB) dan tidak dapat diperkecil otomatis."
+              : err instanceof Error ? err.message : UNREADABLE_IMAGE;
             setErrors({ [f.name]: msg });
             toast.error(msg);
             return;
@@ -244,7 +248,7 @@ function Field({ field: f, defaultValue, error, isEdit }: { field: FieldConfig; 
       );
       break;
     case "image":
-      control = <Input {...common} type="file" accept="image/jpeg,image/png,image/webp" className="h-11 rounded-xl" />;
+      control = <Input {...common} type="file" accept={IMAGE_ACCEPT} className="h-11 rounded-xl" />;
       break;
     default:
       control = (
