@@ -191,6 +191,16 @@ export function RundownSection({ startsAt = DEFAULT_EVENT_SETTINGS.startsAt }: {
                                         ))}
                                       </ol>
                                     )}
+                                    {item.pic && item.pic.length > 0 && (
+                                      <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted md:text-[13px]">
+                                        {item.pic.map(({ role, name }) => (
+                                          <div key={`${role}-${name}`} className="flex gap-1">
+                                            <dt className="shrink-0 font-semibold text-[#1E7F62]">{role}:</dt>
+                                            <dd>{name}</dd>
+                                          </div>
+                                        ))}
+                                      </dl>
+                                    )}
                                   </div>
                                 </li>
                               );

@@ -34,12 +34,12 @@ describe("Fase 6 — QA & Penyelesaian: Landing Page Rakernas BMH", () => {
     it("Rundown Hari 1 memuat 26 agenda dalam bagian A-G sesuai rundown resmi", () => {
       const h1 = RUNDOWN_DATA.hari1;
       expect(h1).toHaveLength(26);
-      expect(h1[0]).toEqual({
+      expect(h1[0]).toMatchObject({
         section: "A. Registrasi Peserta",
         time: "10.00 - 12.00",
         title: "Kedatangan peserta di lobi utama hotel, dilanjutkan menuju area registrasi",
       });
-      expect(h1[25]).toEqual({
+      expect(h1[25]).toMatchObject({
         section: "G. Paparan Strategi 2027",
         time: "20.30 - 21.30",
         title: "G. Paparan Strategi 2027",
@@ -62,9 +62,9 @@ describe("Fase 6 — QA & Penyelesaian: Landing Page Rakernas BMH", () => {
     it("Rundown Hari 2 dan Hari 3 memuat jadwal resmi tanpa placeholder", () => {
       const { hari2, hari3 } = RUNDOWN_DATA;
       expect(hari2).toHaveLength(14);
-      expect(hari2[0]).toEqual({ time: "03.00 - 04.00", title: "Sholat Lail" });
+      expect(hari2[0]).toMatchObject({ time: "03.00 - 04.00", title: "Sholat Lail" });
       expect(hari2[2].title).toBe("H. Tausiyah (1)");
-      expect(hari2[13]).toEqual({ time: "20.30 - 21.30", title: "N. Presentasi Pengawasan" });
+      expect(hari2[13]).toMatchObject({ time: "20.30 - 21.30", title: "N. Presentasi Pengawasan" });
       expect(hari3).toHaveLength(8);
       expect(hari3[2].title).toBe("O. Tausiyah (2)");
       const penutupan = hari3[7];

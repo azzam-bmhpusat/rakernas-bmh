@@ -19,6 +19,16 @@ describe("Fase 1 — Konten Bertipe (PRD Rakernas BMH)", () => {
       expect(RUNDOWN_DATA.hari3).toHaveLength(8);
     });
 
+    it("setiap sesi utama (D–Y) punya PIC atau pemateri", () => {
+      const sesiUtama = [...RUNDOWN_DATA.hari1, ...RUNDOWN_DATA.hari2, ...RUNDOWN_DATA.hari3].filter((i) =>
+        /^[D-Y]\. /.test(i.title),
+      );
+      expect(sesiUtama.length).toBeGreaterThan(0);
+      for (const sesi of sesiUtama) {
+        expect(sesi.pic?.length, sesi.title).toBeGreaterThan(0);
+      }
+    });
+
     it("memiliki tepat 3 item dress code (hari pertama sampai ketiga)", () => {
       expect(DRESSCODE_DATA).toHaveLength(3);
       expect(DRESSCODE_DATA.map((i) => i.src)).toEqual([
