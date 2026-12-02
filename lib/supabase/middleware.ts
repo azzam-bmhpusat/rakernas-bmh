@@ -6,6 +6,7 @@ import { isLinkPreviewBot, isOgImagePath } from "@/lib/link-preview";
 /** Halaman yang hanya untuk admin / peserta dengan profil lengkap. */
 const MEMBER_PATHS = [
   "/informasi-kamar-hotel",
+  "/kedatangan-peserta",
   "/publikasi/foto-galeri-kegiatan",
   "/publikasi/materi-presentasi-rakernas",
   "/publikasi/notula-rapat",

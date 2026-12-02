@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ProfileForm } from "@/components/profile/profile-form";
-import { ProfileBody, ProfileHero, ProfileParticipantLayout, ProfileSummaryCard } from "@/components/profile/profile-layout";
+import { ProfileBody, ProfileHero, ProfileLodgingCard, ProfileParticipantLayout, ProfileSummaryCard } from "@/components/profile/profile-layout";
 import { formatArrival, isoToWibLocal, isProfileComplete, profileStatus } from "@/lib/profile-contact";
 import { MODE_KEHADIRAN_LABEL } from "@/lib/participant-options";
 import { AvatarUpload } from "@/components/profile/avatar-upload";
@@ -14,6 +14,7 @@ import { createUserQrToken } from "@/lib/absen-token";
 import { avatarPublicUrl } from "@/lib/avatar";
 import { toUserRole } from "@/lib/user-schema";
 import { FOOTER_DATA } from "@/content/rakernas";
+import { getEventSettings } from "@/lib/event-settings-server";
 import { logoutUser } from "@/app/(site)/login/actions";
 import { buttonVariants } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/icons/whatsapp-icon";
@@ -46,11 +47,14 @@ export async function ProfileContent() {
 
   // Kolom no_whatsapp / rencana_kedatangan privat: dibaca server-side untuk akun sendiri saja.
   const admin = createAdminClient();
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("role, nama, nama_google, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan, keterangan_kehadiran, avatar_url")
-    .eq("id", user.id)
-    .maybeSingle();
+  const [{ data: profile }, { footerUrl }] = await Promise.all([
+    admin
+      .from("profiles")
+      .select("role, nama, nama_google, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan, keterangan_kehadiran, avatar_url")
+      .eq("id", user.id)
+      .maybeSingle(),
+    getEventSettings(),
+  ]);
 
   // Role `user` (akun Google baru) belum peserta: tanpa form, hanya ajakan menghubungi panitia.
   const role = toUserRole(profile?.role);
@@ -150,6 +154,7 @@ export async function ProfileContent() {
                   <SummaryRow icon={Shirt} label="Ukuran baju" value={profile?.ukuran_baju ?? null} />
                   <SummaryRow icon={Phone} label="No WhatsApp" value={profile?.no_whatsapp ?? null} />
                 </ProfileSummaryCard>
+                <ProfileLodgingCard whatsappChangeUrl={footerUrl} />
                 {role === "peserta" && !complete && (
                   <>
                     <div className="flex gap-3 rounded-2xl border border-brand-gold/50 bg-gold-50 p-4 text-sm text-ink">
