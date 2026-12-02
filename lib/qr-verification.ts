@@ -19,7 +19,6 @@ export interface QrVerification {
   nama?: string;
   daerah?: string;
   jabatan?: string | null;
-  departemen?: string | null;
   kategori?: string | null;
   sesi?: string;
   avatarUrl?: string | null;
@@ -31,7 +30,6 @@ type ScanOutcome =
 
 export interface ScanIdentity {
   jabatan?: string | null;
-  departemen?: string | null;
   kategori?: string | null;
   avatarUrl?: string | null;
 }
@@ -51,7 +49,6 @@ export function toVerification(
     daerah: result.daerah,
     sesi: result.sesi,
     jabatan: identity?.jabatan?.trim() || null,
-    departemen: identity?.departemen?.trim() || null,
     kategori: identity?.kategori?.trim() || null,
     avatarUrl: identity?.avatarUrl ?? null,
   };

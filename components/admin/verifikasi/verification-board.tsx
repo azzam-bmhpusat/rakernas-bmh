@@ -125,7 +125,6 @@ function DelegateBadge({ item, eventName }: { item: QrVerification; eventName: s
   const ui = STATUS[item.status];
   const rejected = item.status === "error";
   const nama = rejected ? "QR tidak dikenali" : (item.nama ?? "Tanpa nama");
-  const peran = [item.jabatan, item.departemen].filter(Boolean).join(" · ");
   const daerah = item.daerah && item.daerah !== "-" ? item.daerah : null;
 
   return (
@@ -185,7 +184,7 @@ function DelegateBadge({ item, eventName }: { item: QrVerification; eventName: s
           ) : (
             <dl className="grid gap-4 sm:grid-cols-2">
               <Field label="Perwakilan daerah" value={daerah} />
-              <Field label="Jabatan" value={peran || null} />
+              <Field label="Jabatan" value={item.jabatan || null} />
               <Field label="Sesi" value={item.sesi ?? null} />
               <Field label="Kategori" value={item.kategori ? kategoriLabel(item.kategori) : null} />
             </dl>

@@ -7,7 +7,7 @@ describe("toVerification", () => {
   it("membawa identitas lengkap untuk scan berhasil", () => {
     const v = toVerification(
       { status: "ok", nama: "Ahmad", daerah: "Jawa Timur", sesi: "Pembukaan" },
-      { jabatan: " Kepala Cabang ", departemen: "", kategori: "daerah", avatarUrl: "https://x/avatar" },
+      { jabatan: " Kepala Cabang ", kategori: "daerah", avatarUrl: "https://x/avatar" },
       at,
       "id-1"
     );
@@ -19,7 +19,6 @@ describe("toVerification", () => {
       daerah: "Jawa Timur",
       sesi: "Pembukaan",
       jabatan: "Kepala Cabang",
-      departemen: null,
       kategori: "daerah",
       avatarUrl: "https://x/avatar",
     });

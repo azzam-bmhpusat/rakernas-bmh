@@ -40,14 +40,22 @@ async function scan(token: string, sessionId: number): Promise<{ result: ScanRes
   if (!Number.isInteger(sessionId)) return fail("Pilih sesi terlebih dahulu.");
 
   const db = createAdminClient();
-  const [{ data: profile }, { data: session }] = await Promise.all([
+  const [profileRes, sessionRes] = await Promise.all([
     db
       .from("profiles")
-      .select("id, nama, nama_google, email, perwakilan_daerah, jabatan, departemen, kategori, avatar_url")
+      .select("id, nama, nama_google, email, perwakilan_daerah, jabatan, kategori, avatar_url")
       .eq("id", profileId)
       .maybeSingle(),
     db.from("sessions").select("id, nama, is_active").eq("id", sessionId).maybeSingle(),
   ]);
+
+  // Error query (mis. kolom hilang) jangan sampai terbaca sebagai "tidak ditemukan".
+  if (profileRes.error || sessionRes.error) {
+    console.error("Scan absen: gagal membaca data:", profileRes.error ?? sessionRes.error);
+    return fail("Gagal membaca data. Coba lagi.");
+  }
+  const profile = profileRes.data;
+  const session = sessionRes.data;
 
   if (!profile) return fail("User untuk QR ini tidak ditemukan.");
   if (!session) return fail("Sesi tidak ditemukan.");
@@ -58,7 +66,6 @@ async function scan(token: string, sessionId: number): Promise<{ result: ScanRes
   const info = { nama, daerah, sesi: session.nama as string };
   const identity: ScanIdentity = {
     jabatan: profile.jabatan,
-    departemen: profile.departemen,
     kategori: profile.kategori,
     avatarUrl: avatarPublicUrl(profile.avatar_url),
   };
