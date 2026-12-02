@@ -21,15 +21,13 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { UserAvatar } from "@/components/auth/user-avatar";
+import { Card } from "@/components/ui/card";
 import { DaftarKamar } from "@/components/rakernas/daftar-kamar";
 import { ShareButton } from "@/components/rakernas/share-button";
 import { inisial } from "@/lib/inisial";
 import { getHotelContent } from "@/lib/content/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Kamar } from "@/lib/content/schema";
-
-const glass =
-  "border border-white/80 bg-white/60 shadow-[0_12px_32px_rgba(7,59,51,0.10)] backdrop-blur-xl dark:border-white/10 dark:bg-card/50";
 
 /** Header halaman: teks + statistik di kiri, foto kamar hotel di kanan. */
 export async function HotelHero({ title }: { title: string }) {
@@ -43,9 +41,7 @@ export async function HotelHero({ title }: { title: string }) {
   ];
 
   return (
-    <header className="relative isolate grid items-center gap-10 lg:grid-cols-[1fr_520px] lg:gap-14">
-      <span aria-hidden className="pointer-events-none absolute -top-32 -left-40 -z-10 size-[520px] rounded-full bg-[radial-gradient(circle,rgba(57,186,135,0.25),transparent_70%)]" />
-      <span aria-hidden className="pointer-events-none absolute -right-32 -bottom-20 -z-10 size-[460px] rounded-full bg-[radial-gradient(circle,rgba(254,183,56,0.22),transparent_70%)]" />
+    <header className="grid items-center gap-10 lg:grid-cols-[1fr_520px] lg:gap-14">
 
       <div>
         <div className="flex items-center justify-between gap-3">
@@ -88,7 +84,7 @@ export async function HotelHero({ title }: { title: string }) {
         <div className="absolute right-0 bottom-0 aspect-[8/7] w-32 overflow-hidden rounded-2xl shadow-lg ring-4 ring-white md:w-40 dark:ring-white/10">
           <Image src="/galeri-fasilitas-hotel/gedung.jpg" alt="" fill sizes="160px" className="object-cover" />
         </div>
-        <div className={`absolute bottom-16 -left-2 flex items-center gap-2.5 rounded-2xl px-3 py-2 md:-left-6 ${glass}`}>
+        <div className="absolute bottom-16 -left-2 flex items-center gap-2.5 rounded-2xl bg-card px-3 py-2 shadow-md ring-1 ring-foreground/10 md:-left-6">
           <span className="flex size-8 items-center justify-center rounded-xl bg-brand-green-deep text-white">
             <BedDouble className="size-4" aria-hidden />
           </span>
@@ -108,9 +104,8 @@ function KamarAnda({ kamar, myId }: { kamar: Kamar; myId: string }) {
   return (
     <section
       aria-labelledby="kamar-anda"
-      className="relative isolate overflow-hidden rounded-[28px] bg-brand-green-deep p-6 text-white shadow-lg md:p-10"
+      className="rounded-[28px] bg-brand-green-deep p-6 text-white shadow-lg md:p-10"
     >
-      <span aria-hidden className="absolute -top-24 -right-16 -z-10 size-72 rounded-full bg-brand-green/30 blur-3xl" />
       <div className="grid gap-8 lg:grid-cols-[1fr_420px] lg:items-center">
         <div>
           <p id="kamar-anda" className="text-xs font-semibold tracking-[0.2em] text-brand-gold-soft">KAMAR ANDA</p>
@@ -122,7 +117,7 @@ function KamarAnda({ kamar, myId }: { kamar: Kamar; myId: string }) {
             Tunjukkan kartu peserta di lobi utama untuk mengambil kunci kamar.
           </p>
         </div>
-        <div className="rounded-3xl bg-white/10 p-6 ring-1 ring-white/15 backdrop-blur-xl">
+        <div className="rounded-3xl bg-white/10 p-6 ring-1 ring-white/15">
           <p className="text-sm font-semibold">Penghuni kamar</p>
           <ul className="mt-4 space-y-3">
             {kamar.penghuni.map((p) => (
@@ -194,7 +189,7 @@ export async function HotelInfo() {
           )}
         </div>
 
-        <div className={`rounded-3xl px-2 md:px-4 ${glass}`}>
+        <Card className="px-2 py-0 md:px-4">
           <Accordion defaultValue={info[0] ? [info[0].judul] : []}>
             {info.map((item) => {
               const Icon = ikonInfo(item.judul);
@@ -213,7 +208,7 @@ export async function HotelInfo() {
               );
             })}
           </Accordion>
-        </div>
+        </Card>
       </section>
     </div>
   );
