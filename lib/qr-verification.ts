@@ -7,6 +7,9 @@
 export const QR_VERIFY_CHANNEL = "qr-verifikasi";
 export const QR_VERIFY_EVENT = "scan";
 export const QR_VERIFY_HISTORY = 6;
+/** Admin di /scan-absen mengatur volume bunyi layar verifikasi dari jauh lewat event ini. */
+export const QR_VERIFY_VOLUME_EVENT = "volume";
+export const DEFAULT_SCAN_VOLUME = 0.6;
 
 export type VerificationStatus = "ok" | "already" | "error";
 
@@ -57,6 +60,23 @@ export function toVerification(
 /** Menambah scan baru di depan riwayat tanpa duplikat. */
 export function pushVerification(list: QrVerification[], item: QrVerification): QrVerification[] {
   return [item, ...list.filter((v) => v.id !== item.id)].slice(0, QR_VERIFY_HISTORY);
+}
+
+/** Volume 0..1 dibulatkan 2 desimal; nilai tak valid jatuh ke default. */
+export function clampVolume(value: unknown): number {
+  const n = typeof value === "number" ? value : Number.NaN;
+  if (!Number.isFinite(n)) return DEFAULT_SCAN_VOLUME;
+  return Math.round(Math.min(1, Math.max(0, n)) * 100) / 100;
+}
+
+export function isVolumeUpdate(value: unknown): value is { volume: number } {
+  return !!value && typeof value === "object" && typeof (value as { volume?: unknown }).volume === "number"
+    && Number.isFinite((value as { volume: number }).volume);
+}
+
+/** Peserta yang sudah hadir tetap sah, jadi bunyinya sama dengan berhasil. */
+export function soundFor(status: VerificationStatus): "success" | "fail" {
+  return status === "error" ? "fail" : "success";
 }
 
 /** Validasi ringan payload yang datang dari channel (data tidak tepercaya). */

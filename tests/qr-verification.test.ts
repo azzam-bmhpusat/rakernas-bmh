@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { QR_VERIFY_HISTORY, isVerification, pushVerification, toVerification } from "@/lib/qr-verification";
+import {
+  DEFAULT_SCAN_VOLUME,
+  QR_VERIFY_HISTORY,
+  clampVolume,
+  isVerification,
+  isVolumeUpdate,
+  pushVerification,
+  soundFor,
+  toVerification,
+} from "@/lib/qr-verification";
 
 const at = new Date("2027-01-10T02:30:00.000Z");
 
@@ -46,5 +55,28 @@ describe("pushVerification & isVerification", () => {
     expect(isVerification({ id: "a", at: "t", status: "ok" })).toBe(true);
     expect(isVerification({ id: "a", at: "t", status: "hacked" })).toBe(false);
     expect(isVerification(null)).toBe(false);
+  });
+});
+
+describe("volume & bunyi layar verifikasi", () => {
+  it("clampVolume membatasi 0..1, membulatkan, dan jatuh ke default bila tidak valid", () => {
+    expect(clampVolume(0.456)).toBe(0.46);
+    expect(clampVolume(-1)).toBe(0);
+    expect(clampVolume(5)).toBe(1);
+    expect(clampVolume(Number.NaN)).toBe(DEFAULT_SCAN_VOLUME);
+    expect(clampVolume("0.5")).toBe(DEFAULT_SCAN_VOLUME);
+  });
+
+  it("isVolumeUpdate hanya menerima angka berhingga", () => {
+    expect(isVolumeUpdate({ volume: 0.3 })).toBe(true);
+    expect(isVolumeUpdate({ volume: "0.3" })).toBe(false);
+    expect(isVolumeUpdate({ volume: Number.POSITIVE_INFINITY })).toBe(false);
+    expect(isVolumeUpdate(null)).toBe(false);
+  });
+
+  it("sudah hadir memakai bunyi berhasil, hanya ditolak yang memakai bunyi gagal", () => {
+    expect(soundFor("ok")).toBe("success");
+    expect(soundFor("already")).toBe("success");
+    expect(soundFor("error")).toBe("fail");
   });
 });

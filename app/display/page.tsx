@@ -4,6 +4,7 @@ import { AttendanceBoard } from "@/components/display/attendance-board";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   resolveActiveSession,
+  toAvatarMap,
   type SessionData,
   type GuestData,
   type AttendanceData,
@@ -36,9 +37,10 @@ async function DisplayLoader({ searchParams }: { searchParams: Promise<{ [key: s
   ];
   let guests: GuestData[] = [];
   let attendances: AttendanceData[] = [];
+  let avatars: Record<string, string> = {};
 
   try {
-    const [sessRes, guestsRes] = await Promise.all([
+    const [sessRes, guestsRes, avatarsRes] = await Promise.all([
       supabase
         .from("sessions")
         .select("id, slug, nama, tanggal, hari, is_active")
@@ -48,8 +50,12 @@ async function DisplayLoader({ searchParams }: { searchParams: Promise<{ [key: s
         .select("id, nama, perwakilan_daerah, jabatan, kategori")
         .order("perwakilan_daerah", { ascending: true })
         .order("nama", { ascending: true }),
+      supabase.from("display_avatars").select("id, avatar_url"),
     ]);
 
+    if (avatarsRes.data) {
+      avatars = toAvatarMap(avatarsRes.data);
+    }
     if (sessRes.data && sessRes.data.length > 0) {
       sessions = sessRes.data;
     }
@@ -87,6 +93,7 @@ async function DisplayLoader({ searchParams }: { searchParams: Promise<{ [key: s
         activeSession={activeSession}
         initialGuests={guests}
         initialAttendances={attendances}
+        initialAvatars={avatars}
       />
     </div>
   );

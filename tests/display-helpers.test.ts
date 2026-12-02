@@ -6,6 +6,8 @@ import {
   formatWibClock,
   formatAttendanceDateTime,
   formatGuestAffiliation,
+  isAvatarUpdate,
+  toAvatarMap,
   type SessionData,
   type GuestData,
   type AttendanceData,
@@ -83,16 +85,18 @@ describe("display-helpers", () => {
       },
     ];
 
-    it("Sudah Hadir hanya memuat peserta terdaftar, terbaru di atas", () => {
+    it("Sudah Hadir memuat semua role & walk-in di sesi aktif, terbaru di atas; hitungan tetap peserta", () => {
       const extra: AttendanceData[] = [
         ...attendances,
         { id: "att-4", session_id: 1, guest_id: "g-3", nama: "Cahyo", perwakilan_daerah: "Surabaya", is_walk_in: false, checked_in_at: "2026-11-14T09:00:00Z" },
         { id: "att-5", session_id: 1, guest_id: "admin-1", nama: "Admin", perwakilan_daerah: "Pusat", is_walk_in: false, checked_in_at: "2026-11-14T09:30:00Z" },
       ];
       const res = deriveAttendanceData(guests, extra, 1);
-      // walk-in (guest_id null) & akun non-peserta tidak tampil
-      expect(res.hadir.map((h) => h.nama)).toEqual(["Cahyo", "Ahmad"]);
-      expect(res.hadir.length).toBe(res.hadirCount);
+      // akun non-peserta & walk-in ikut tampil; sesi lain (Budi) tidak
+      expect(res.hadir.map((h) => h.nama)).toEqual(["Admin", "Cahyo", "Eko Walk-in", "Ahmad"]);
+      // counter & progress hanya peserta terdaftar
+      expect(res.hadirCount).toBe(2);
+      expect(res.belumHadir.map((g) => g.nama)).toEqual(["Dedi", "Budi"]);
     });
 
     it("menghitung belumHadir secara benar dan mengurutkannya berdasarkan daerah lalu nama", () => {
@@ -185,5 +189,31 @@ describe("display-helpers", () => {
       const label = formatGuestAffiliation({});
       expect(label).toBe("Tamu Undangan");
     });
+  });
+});
+
+describe("foto profil videotron", () => {
+  it("toAvatarMap merakit URL publik dan mengabaikan yang tanpa foto", () => {
+    const prev = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://proj.supabase.co/";
+    try {
+      expect(
+        toAvatarMap([
+          { id: "u1", avatar_url: "u1/avatar?v=1" },
+          { id: "u2", avatar_url: null },
+          { id: "u3", avatar_url: "  " },
+        ])
+      ).toEqual({ u1: "https://proj.supabase.co/storage/v1/object/public/avatars/u1/avatar?v=1" });
+    } finally {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = prev;
+    }
+  });
+
+  it("isAvatarUpdate menerima id + avatar_url string/null saja", () => {
+    expect(isAvatarUpdate({ id: "u1", avatar_url: "u1/avatar?v=2" })).toBe(true);
+    expect(isAvatarUpdate({ id: "u1", avatar_url: null })).toBe(true);
+    expect(isAvatarUpdate({ id: 1, avatar_url: null })).toBe(false);
+    expect(isAvatarUpdate({ id: "u1" })).toBe(false);
+    expect(isAvatarUpdate(null)).toBe(false);
   });
 });

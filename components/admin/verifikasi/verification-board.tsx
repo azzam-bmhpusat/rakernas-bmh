@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Maximize2, Minimize2, ScanLine } from "lucide-react";
+import { Maximize2, Minimize2, ScanLine, Volume2, VolumeX } from "lucide-react";
 import { UserAvatar } from "@/components/auth/user-avatar";
 import { formatWibClock } from "@/lib/display-helpers";
 import { kategoriLabel } from "@/lib/attendance-export";
@@ -30,11 +30,11 @@ const LINK_TEXT: Record<VerifyStatus, string> = {
 
 /** Layar Verifikasi QR Code: identitas + foto peserta muncul setiap admin men-scan QR. */
 export function VerificationBoard({ eventName }: { eventName: string }) {
-  const { status, current, history } = useQrVerification();
+  const { status, current, history, volume, soundReady, enableSound } = useQrVerification();
 
   return (
     <main data-theme="dark" className="flex h-dvh flex-col overflow-hidden bg-[#0f1211] text-[#eceeea]">
-      <BoardHeader eventName={eventName} status={status} />
+      <BoardHeader eventName={eventName} status={status} volume={volume} soundReady={soundReady} enableSound={enableSound} />
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 p-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:p-8">
         <section aria-live="polite" aria-label="Hasil scan terbaru" className="flex min-h-0 items-center justify-center">
@@ -46,7 +46,19 @@ export function VerificationBoard({ eventName }: { eventName: string }) {
   );
 }
 
-function BoardHeader({ eventName, status }: { eventName: string; status: VerifyStatus }) {
+function BoardHeader({
+  eventName,
+  status,
+  volume,
+  soundReady,
+  enableSound,
+}: {
+  eventName: string;
+  status: VerifyStatus;
+  volume: number;
+  soundReady: boolean;
+  enableSound: () => Promise<boolean>;
+}) {
   const [clock, setClock] = useState("");
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -64,6 +76,7 @@ function BoardHeader({ eventName, status }: { eventName: string; status: VerifyS
   }, []);
 
   const toggleFullscreen = async () => {
+    void enableSound();
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
@@ -90,6 +103,29 @@ function BoardHeader({ eventName, status }: { eventName: string; status: VerifyS
         <p className="text-xl font-medium tabular-nums" suppressHydrationWarning>
           {clock || "--:--:--"}
         </p>
+        {soundReady ? (
+          <p
+            className="flex h-10 items-center gap-2 rounded-[10px] border border-white/8 bg-[#1c211f] px-3 text-[13px] tabular-nums text-[#a5aca8]"
+            aria-label={`Volume suara ${Math.round(volume * 100)} persen`}
+            title="Volume diatur dari halaman Scan QR Absensi"
+          >
+            {volume === 0 ? (
+              <VolumeX className="size-[18px]" strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <Volume2 className="size-[18px]" strokeWidth={1.5} aria-hidden="true" />
+            )}
+            {Math.round(volume * 100)}%
+          </p>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void enableSound()}
+            className="flex h-10 items-center gap-2 rounded-[10px] border border-brand-gold-soft/60 bg-[#1c211f] px-3 text-[13px] font-medium text-brand-gold-soft transition-colors duration-150 hover:bg-[#242a28] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold-soft active:scale-[0.97]"
+          >
+            <VolumeX className="size-[18px]" strokeWidth={1.5} aria-hidden="true" />
+            Aktifkan suara
+          </button>
+        )}
         <button
           type="button"
           onClick={toggleFullscreen}

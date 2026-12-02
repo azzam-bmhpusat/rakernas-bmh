@@ -10,8 +10,9 @@ import { avatarPublicUrl } from "@/lib/avatar";
 import {
   QR_VERIFY_CHANNEL,
   QR_VERIFY_EVENT,
+  QR_VERIFY_VOLUME_EVENT,
+  clampVolume,
   toVerification,
-  type QrVerification,
   type ScanIdentity,
 } from "@/lib/qr-verification";
 
@@ -28,8 +29,16 @@ export async function recordScan(token: string, sessionId: number): Promise<Scan
   const { result, identity } = await scan(token, sessionId);
   // Layar Verifikasi QR Code menerima setiap scan admin; dikirim setelah respons agar scanner tidak tertunda.
   const payload = toVerification(result, identity, new Date(), randomUUID());
-  after(() => broadcastVerification(payload));
+  after(() => broadcast(QR_VERIFY_EVENT, payload));
   return result;
+}
+
+/** Admin mengatur volume bunyi layar Verifikasi QR (videotron) dari halaman scan. */
+export async function setVerificationVolume(volume: number): Promise<{ ok: boolean; volume: number }> {
+  const { isAdmin } = await checkAdmin(await createClient());
+  const value = clampVolume(volume);
+  if (!isAdmin) return { ok: false, volume: value };
+  return { ok: await broadcast(QR_VERIFY_VOLUME_EVENT, { volume: value }), volume: value };
 }
 
 async function scan(token: string, sessionId: number): Promise<{ result: ScanResult; identity: ScanIdentity | null }> {
@@ -88,12 +97,14 @@ async function scan(token: string, sessionId: number): Promise<{ result: ScanRes
 }
 
 /** Broadcast lewat REST; kegagalan tidak boleh memengaruhi absensi. */
-async function broadcastVerification(payload: QrVerification) {
+async function broadcast(event: string, payload: object): Promise<boolean> {
   try {
     const channel = createAdminClient().channel(QR_VERIFY_CHANNEL);
-    const res = await channel.httpSend(QR_VERIFY_EVENT, payload);
-    if (!res.success) console.error("Broadcast verifikasi QR gagal:", res.status, res.error);
+    const res = await channel.httpSend(event, payload);
+    if (!res.success) console.error(`Broadcast verifikasi QR (${event}) gagal:`, res.status, res.error);
+    return res.success;
   } catch (err) {
-    console.error("Broadcast verifikasi QR gagal:", err);
+    console.error(`Broadcast verifikasi QR (${event}) gagal:`, err);
+    return false;
   }
 }

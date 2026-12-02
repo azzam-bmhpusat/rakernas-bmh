@@ -3,7 +3,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { toast } from "sonner";
-import { recordScan, type ScanResult } from "@/app/(admin)/scan-absen/actions";
+import { Volume2, VolumeX } from "lucide-react";
+import { recordScan, setVerificationVolume, type ScanResult } from "@/app/(admin)/scan-absen/actions";
+import { DEFAULT_SCAN_VOLUME, clampVolume } from "@/lib/qr-verification";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -13,6 +15,71 @@ type Session = { id: number; nama: string; aktif: boolean };
 
 const COOLDOWN_MS = 2500;
 const SCAN_TOAST_ID = "scan-absen-result";
+const VOLUME_KEY = "scan-verify-volume";
+const VOLUME_DEBOUNCE_MS = 250;
+
+/** Slider remote: mengatur volume bunyi di layar Verifikasi QR (videotron), bukan di HP ini. */
+function VerificationVolume() {
+  const [percent, setPercent] = useState(Math.round(DEFAULT_SCAN_VOLUME * 100));
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => {
+    // Dibaca setelah mount agar render server & klien sama.
+    const first = setTimeout(() => {
+      try {
+        const raw = localStorage.getItem(VOLUME_KEY);
+        if (raw != null) setPercent(Math.round(clampVolume(Number(raw)) * 100));
+      } catch {}
+    }, 0);
+    return () => {
+      clearTimeout(first);
+      clearTimeout(timer.current);
+    };
+  }, []);
+
+  const onChange = (next: number) => {
+    setPercent(next);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      const volume = next / 100;
+      try {
+        localStorage.setItem(VOLUME_KEY, String(volume));
+      } catch {}
+      try {
+        const res = await setVerificationVolume(volume);
+        if (!res.ok) toast.error("Volume layar verifikasi gagal dikirim.", { id: "scan-volume" });
+      } catch {
+        toast.error("Koneksi bermasalah. Volume belum terkirim.", { id: "scan-volume" });
+      }
+    }, VOLUME_DEBOUNCE_MS);
+  };
+
+  const Icon = percent === 0 ? VolumeX : Volume2;
+  return (
+    <div className="min-w-0 space-y-2">
+      <Label htmlFor="scan-volume" className="text-ink">Volume layar verifikasi</Label>
+      <div className="flex min-h-11 items-center gap-3">
+        <Icon className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
+        <input
+          id="scan-volume"
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={percent}
+          onChange={(e) => onChange(Number(e.target.value))}
+          aria-describedby="scan-volume-help"
+          aria-valuetext={`${percent} persen`}
+          className="h-11 min-w-0 flex-1 cursor-pointer accent-primary"
+        />
+        <span className="w-11 shrink-0 text-right text-sm font-medium tabular-nums text-ink">{percent}%</span>
+      </div>
+      <p id="scan-volume-help" className="text-xs leading-relaxed text-ink-muted">
+        Mengatur bunyi di layar Verifikasi QR (videotron). Layar akan berbunyi sekali sebagai contoh.
+      </p>
+    </div>
+  );
+}
 
 export function QrScanner({ sessions }: { sessions: Session[] }) {
   const isMobile = useIsMobile();
@@ -136,6 +203,8 @@ export function QrScanner({ sessions }: { sessions: Session[] }) {
           {sessions.length ? "Pastikan sesi sesuai sebelum memindai QR peserta." : "Tambahkan sesi terlebih dahulu melalui Kelola Sesi Acara."}
         </p>
       </div>
+
+      <VerificationVolume />
 
       <div className="space-y-2">
         <div id="qr-reader" className="min-h-60 w-full overflow-hidden rounded-xl border border-line bg-black" />

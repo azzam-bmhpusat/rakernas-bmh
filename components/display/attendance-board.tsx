@@ -2,8 +2,13 @@
 
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { avatarPublicUrl } from "@/lib/avatar";
 import {
+  DISPLAY_AVATAR_CHANNEL,
+  DISPLAY_AVATAR_EVENT,
   deriveAttendanceData,
+  isAvatarUpdate,
+  toAvatarMap,
   type GuestData,
   type AttendanceData,
   type SessionData,
@@ -35,6 +40,8 @@ interface AttendanceBoardProps {
   activeSession: SessionData;
   initialGuests: GuestData[];
   initialAttendances: AttendanceData[];
+  /** id profil → URL publik foto profil */
+  initialAvatars: Record<string, string>;
 }
 
 export function AttendanceBoard({
@@ -43,6 +50,7 @@ export function AttendanceBoard({
   activeSession,
   initialGuests,
   initialAttendances,
+  initialAvatars,
 }: AttendanceBoardProps) {
   const router = useRouter();
   const [currentSession, setCurrentSession] = useState<SessionData>(activeSession);
@@ -76,6 +84,34 @@ export function AttendanceBoard({
     setPrevAttendances(initialAttendances);
     setAttendances(initialAttendances);
   }
+
+  const [avatars, setAvatars] = useState<Record<string, string>>(initialAvatars);
+  const [prevAvatars, setPrevAvatars] = useState(initialAvatars);
+  if (initialAvatars !== prevAvatars) {
+    setPrevAvatars(initialAvatars);
+    setAvatars(initialAvatars);
+  }
+
+  // Foto profil berganti realtime: trigger DB menyiarkan {id, avatar_url} setiap foto diganti/dihapus.
+  useEffect(() => {
+    const channel = supabase
+      .channel(DISPLAY_AVATAR_CHANNEL)
+      .on("broadcast", { event: DISPLAY_AVATAR_EVENT }, ({ payload }) => {
+        if (!isAvatarUpdate(payload)) return;
+        const url = avatarPublicUrl(payload.avatar_url);
+        setAvatars((prev) => {
+          if (url) return prev[payload.id] === url ? prev : { ...prev, [payload.id]: url };
+          if (!(payload.id in prev)) return prev;
+          const next = { ...prev };
+          delete next[payload.id];
+          return next;
+        });
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [supabase]);
 
   // 1. Sembunyikan kursor mouse saat idle (3 detik)
   useEffect(() => {
@@ -180,7 +216,7 @@ export function AttendanceBoard({
 
     const loadSessionData = async () => {
       try {
-        const [attRes, guestsRes] = await Promise.all([
+        const [attRes, guestsRes, avatarsRes] = await Promise.all([
           supabase
             .from("attendances")
             .select(
@@ -193,9 +229,15 @@ export function AttendanceBoard({
             .select("id, nama, perwakilan_daerah, jabatan, kategori")
             .order("perwakilan_daerah", { ascending: true })
             .order("nama", { ascending: true }),
+          // Cadangan bila broadcast foto terlewat (mis. koneksi putus sesaat)
+          supabase.from("display_avatars").select("id, avatar_url"),
         ]);
 
         if (isCancelled) return;
+
+        if (!avatarsRes.error && avatarsRes.data) {
+          setAvatars(toAvatarMap(avatarsRes.data));
+        }
 
         if (!attRes.error && attRes.data) {
           setAttendances(attRes.data as AttendanceData[]);
@@ -320,6 +362,7 @@ export function AttendanceBoard({
                 jabatan={item.jabatan}
                 kategori={item.kategori}
                 status={item.is_walk_in ? "walk-in" : "hadir"}
+                avatarUrl={item.guest_id ? avatars[item.guest_id] : null}
                 isRecent={recentAttendanceIds.includes(item.id)}
                 checkedInAt={item.checked_in_at}
               />

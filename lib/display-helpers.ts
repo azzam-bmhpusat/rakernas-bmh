@@ -1,3 +1,5 @@
+import { avatarPublicUrl } from "@/lib/avatar";
+
 export interface SessionData {
   id: number;
   slug: string;
@@ -26,6 +28,32 @@ export interface AttendanceData {
   kategori?: string | null;
   is_walk_in: boolean;
   checked_in_at: string;
+}
+
+/** Broadcast dari database (migrasi 0032) setiap profiles.avatar_url berubah. */
+export const DISPLAY_AVATAR_CHANNEL = "display-avatars";
+export const DISPLAY_AVATAR_EVENT = "avatar";
+
+export interface AvatarRow {
+  id: string;
+  avatar_url: string | null;
+}
+
+/** id profil → URL publik foto; baris tanpa foto diabaikan. */
+export function toAvatarMap(rows: AvatarRow[]): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const row of rows) {
+    const url = avatarPublicUrl(row.avatar_url);
+    if (url) map[row.id] = url;
+  }
+  return map;
+}
+
+/** Validasi payload broadcast avatar (data channel tidak tepercaya). */
+export function isAvatarUpdate(value: unknown): value is AvatarRow {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Record<string, unknown>;
+  return typeof v.id === "string" && (v.avatar_url === null || typeof v.avatar_url === "string");
 }
 
 export interface GuestAffiliationProps {
@@ -123,20 +151,20 @@ export function deriveAttendanceData(
   attendances: AttendanceData[],
   activeSessionId: number
 ): DerivedAttendance {
-  // Hanya peserta terdaftar (view display_peserta); admin/role lain & walk-in tidak ditampilkan.
+  // Sudah Hadir: semua yang absen di sesi aktif, apa pun role-nya (termasuk walk-in), terbaru di atas.
+  // Belum Hadir, total, dan progress: hanya peserta (view display_peserta).
   const guestIds = new Set(guests.map((g) => g.id));
-  // Filter hadir untuk sesi aktif, urutkan terbaru di atas (checked_in_at desc)
   const hadir = attendances
-    .filter((a) => a.session_id === activeSessionId && a.guest_id != null && guestIds.has(a.guest_id))
+    .filter((a) => a.session_id === activeSessionId)
     .sort((a, b) => {
       const timeA = new Date(a.checked_in_at).getTime();
       const timeB = new Date(b.checked_in_at).getTime();
       return timeB - timeA;
     });
 
-  // Himpunan guest_id yang sudah hadir
+  // Peserta terdaftar yang sudah hadir
   const checkedInGuestIds = new Set(
-    hadir.map((h) => h.guest_id).filter((id): id is string => Boolean(id))
+    hadir.map((h) => h.guest_id).filter((id): id is string => id != null && guestIds.has(id))
   );
 
   // Belum hadir: tamu terdaftar yang belum hadir di sesi ini

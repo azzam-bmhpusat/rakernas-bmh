@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { Check, Clock } from "lucide-react";
 import { RandomAvatar } from "./random-avatar";
 import { formatAttendanceDateTime, formatGuestAffiliation } from "@/lib/display-helpers";
@@ -10,6 +13,27 @@ interface GuestChipProps {
   status: "hadir" | "belum" | "walk-in";
   isRecent?: boolean;
   checkedInAt?: string;
+  /** URL publik foto profil; kosong → avatar vektor acak */
+  avatarUrl?: string | null;
+}
+
+/** Foto profil bulat; kembali ke avatar acak bila tidak ada atau gagal dimuat. */
+function ChipAvatar({ nama, avatarUrl }: { nama: string; avatarUrl?: string | null }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (!avatarUrl || failedUrl === avatarUrl) return <RandomAvatar name={nama} size={44} />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- URL Storage publik dengan ?v= berubah tiap ganti foto
+    <img
+      key={avatarUrl}
+      src={avatarUrl}
+      alt=""
+      width={44}
+      height={44}
+      decoding="async"
+      onError={() => setFailedUrl(avatarUrl)}
+      className="size-11 shrink-0 rounded-full object-cover shadow-xs bg-[#0A3A30]"
+    />
+  );
 }
 
 export function GuestChip({
@@ -20,6 +44,7 @@ export function GuestChip({
   status,
   isRecent = false,
   checkedInAt,
+  avatarUrl,
 }: GuestChipProps) {
   const affiliationLabel = formatGuestAffiliation({
     perwakilan_daerah: perwakilanDaerah,
@@ -52,9 +77,9 @@ export function GuestChip({
         }`}
     >
       <div className="flex items-center gap-3 min-w-0 flex-1 mr-2">
-        {/* Avatar Random Vektor dengan Badge Centang */}
+        {/* Foto profil (atau avatar acak) dengan Badge Centang */}
         <div className="relative shrink-0">
-          <RandomAvatar name={nama} size={44} />
+          <ChipAvatar nama={nama} avatarUrl={avatarUrl} />
           <div className={`${isRecent ? "chip-new-check " : ""}absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-brand-green flex items-center justify-center shadow-2xs border-2 border-[#095046]`}>
             <Check className="w-3 h-3 text-[#0A3A30] stroke-[3]" />
           </div>
