@@ -68,6 +68,21 @@ export interface TransportItem {
   description: string;
   /** Nama titik asal yang digunakan Google Maps untuk rute menuju hotel. */
   mapsQuery: string;
+  /** Kurang dari 500 m dari hotel: tombol "Jalan kaki ke hotel" ditampilkan. */
+  withinWalkingDistance?: boolean;
+  /** Jarak ke hotel, tampil sebagai chip di judul dropdown (mis. "±660 m"). */
+  distance: string;
+  /** Pilihan rute transportasi umum menuju hotel. */
+  publicTransit?: TransitOption[];
+  /** Saran singkat memilih di antara opsi transportasi umum. */
+  publicTransitTip?: string;
+}
+
+export interface TransitOption {
+  title: string;
+  /** Ringkasan waktu dan tarif. */
+  summary: string;
+  steps: string[];
 }
 
 export interface FooterInfo {
@@ -429,6 +444,8 @@ export const TRANSPORT_DATA = {
       travelMode: "walking",
       description: "Pilihan utama untuk turun di dekat Ambhara Hotel Jakarta. Periksa posisi halte dan penyeberangan pada peta sebelum berjalan ke pintu masuk hotel.",
       mapsQuery: "Halte Hotel Ambhara Blok M, Jalan Iskandarsyah, Jakarta Selatan",
+      withinWalkingDistance: true,
+      distance: "±50 m",
     },
     {
       name: "Terminal Blok M / Halte Transjakarta Blok M",
@@ -440,6 +457,7 @@ export const TRANSPORT_DATA = {
       travelMode: "walking",
       description: "Turun di kawasan Terminal Blok M atau halte Transjakarta Blok M, lalu lanjutkan berjalan kaki menuju Ambhara Hotel di Jalan Iskandarsyah. Ikuti jalur pejalan kaki dan penyeberangan pada peta.",
       mapsQuery: "Terminal Blok M, Jakarta Selatan",
+      distance: "±550 m",
     },
     {
       name: "Stasiun MRT Blok M BCA",
@@ -451,6 +469,7 @@ export const TRANSPORT_DATA = {
       travelMode: "walking",
       description: "Setelah keluar dari Stasiun MRT Blok M BCA, lanjutkan berjalan kaki menuju Ambhara Hotel di Jalan Iskandarsyah. Pilih pintu keluar dan jalur penyeberangan sesuai petunjuk peta.",
       mapsQuery: "Stasiun MRT Blok M BCA, Jakarta Selatan",
+      distance: "±660 m",
     },
     {
       name: "Stasiun Pasar Senen",
@@ -462,6 +481,7 @@ export const TRANSPORT_DATA = {
       travelMode: "driving",
       description: "Dari Stasiun Pasar Senen, lanjutkan menuju Ambhara Hotel Jakarta di Jl. Iskandarsyah I, Melawai, Kebayoran Baru. Estimasi biaya transportasi sekitar Rp 33.000–45.000.",
       mapsQuery: "Stasiun Pasar Senen, Jakarta Pusat",
+      distance: "±13 km",
     },
     // Halim terdekat dan CGK alternatif: turkishairlinesholidays.com/en-om/ambhara-hotel.
     {
@@ -474,6 +494,18 @@ export const TRANSPORT_DATA = {
       travelMode: "driving",
       description: "Bandara terdekat dari Ambhara Hotel Jakarta. Dari area kedatangan, lanjutkan dengan taksi atau mobil menuju hotel. Buka peta untuk rute berkendara dan estimasi waktu terkini.",
       mapsQuery: "Bandara Halim Perdanakusuma (HLP), Jakarta Timur",
+      distance: "±11 km",
+      publicTransit: [
+        {
+          title: "LRT + MRT",
+          summary: "±1 jam · MRT ±Rp7.000 + tarif LRT",
+          steps: [
+            "Shuttle bandara atau ojek/taksi online ke Stasiun LRT Halim (±1,5 km, 5–10 menit).",
+            "LRT Jabodebek Lin Bekasi arah Dukuh Atas, turun di Dukuh Atas (±30–35 menit). Jangan naik arah Jati Mulya.",
+            "Jalan kaki ke MRT Dukuh Atas BNI (tap out lalu tap in), naik arah Lebak Bulus, turun di Blok M BCA (±15 menit, ±Rp7.000).",
+          ],
+        },
+      ],
     },
     {
       name: "Bandara Soekarno–Hatta (CGK)",
@@ -485,6 +517,27 @@ export const TRANSPORT_DATA = {
       travelMode: "driving",
       description: "Alternatif bandara kedatangan menuju Ambhara Hotel Jakarta. Lanjutkan dengan taksi atau mobil dan sesuaikan titik awal pada peta dengan terminal kedatangan Anda.",
       mapsQuery: "Bandara Internasional Soekarno-Hatta (CGK), Tangerang, Banten",
+      distance: "±30 km",
+      publicTransit: [
+        {
+          title: "TransJakarta Transbandara",
+          summary: "Langsung ke Blok M · Rp15.000 · 1–2 jam (ikut macet)",
+          steps: [
+            "Skytrain gratis dari terminal ke Stasiun KA Bandara, lalu naik bus Transbandara Blok M–Soekarno-Hatta.",
+            "Turun di Terminal Blok M Jalur 6, lalu jalan kaki ke hotel (±550 m). Bus beroperasi 05.00–22.00, tiap 15–30 menit.",
+          ],
+        },
+        {
+          title: "Kereta bandara + MRT",
+          summary: "Paling tepat waktu · ±1,5–2 jam · ±Rp77.000",
+          steps: [
+            "Skytrain gratis dari terminal ke Stasiun KA Bandara.",
+            "KA Bandara (Commuter Line Basoetta), turun di BNI City (±45 menit, ±Rp70.000).",
+            "Jalan kaki ke MRT Dukuh Atas BNI, naik arah Lebak Bulus, turun di Blok M BCA (±15 menit, ±Rp7.000).",
+          ],
+        },
+      ],
+      publicTransitTip: "Bawa banyak koper atau butuh waktu pasti? Pilih kereta + MRT. Ingin hemat tanpa ganti kendaraan? Pilih Transbandara.",
     },
   ] as TransportItem[],
   /** Pengumuman di bagian bawah section. Kata "panitia" ditautkan ke footer_url pada event settings. */

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Bus, Car, Footprints, Home, MapPin, Navigation, Plane, Star, TrainFront } from "lucide-react";
+import { Bus, Car, Footprints, Home, MapPin, Navigation, Plane, Ruler, Star, TrainFront } from "lucide-react";
 import { cn } from "cn";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TRANSPORT_DATA, type TransportItem } from "@/content/rakernas";
@@ -111,7 +111,14 @@ export function TransportSection({
                               </span>
                             )}
                             <span className="font-heading text-[15px] font-semibold text-[#073B33] md:text-base">{item.name}</span>
-                            <span className="text-[13px] font-normal text-[#4F7A72] md:text-sm">{item.accessInfo}</span>
+                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-normal text-[#4F7A72] md:text-sm">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#E7F3EF] px-2 py-0.5 text-[12px] font-semibold text-[#1E7F62] tabular-nums">
+                                <Ruler aria-hidden="true" className="size-3" />
+                                <span className="sr-only">Jarak ke hotel </span>
+                                {item.distance}
+                              </span>
+                              {item.accessInfo}
+                            </span>
                           </span>
                           <span className="hidden shrink-0 rounded-full bg-[#FFF7E8] px-3 py-1 text-[13px] font-semibold text-[#9A6A12] tabular-nums sm:inline">
                             {item.estimatedFare}
@@ -125,17 +132,49 @@ export function TransportSection({
                           <p className="mt-2 text-[13px] text-[#4F7A72]">
                             <span className="font-semibold text-[#073B33]">{item.transportMode}</span> · {item.distanceInfo}
                           </p>
+                          {item.publicTransit && item.publicTransit.length > 0 && (
+                            <div className="mt-4 flex flex-col gap-2.5">
+                              <p className="text-sm font-semibold text-[#073B33]">Transportasi umum</p>
+                              <div className={cn("grid gap-2.5", item.publicTransit.length > 1 && "md:grid-cols-2")}>
+                                {item.publicTransit.map((option) => (
+                                  <div key={option.title} className="flex flex-col gap-2 rounded-2xl border border-[#DCE8E5] bg-white p-3">
+                                    <p className="font-heading text-sm font-semibold text-[#073B33]">{option.title}</p>
+                                    <p className="w-fit rounded-full bg-[#FFF7E8] px-2.5 py-0.5 text-[12px] font-semibold text-[#9A6A12]">
+                                      {option.summary}
+                                    </p>
+                                    <ol className="flex flex-col gap-2">
+                                      {option.steps.map((step, stepIndex) => (
+                                        <li key={step} className="flex gap-2 text-[13px]/[20px] text-[#4F7A72]">
+                                          <span
+                                            aria-hidden="true"
+                                            className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-[#E7F3EF] text-[11px] font-bold text-[#1E7F62]"
+                                          >
+                                            {stepIndex + 1}
+                                          </span>
+                                          <span>{step}</span>
+                                        </li>
+                                      ))}
+                                    </ol>
+                                  </div>
+                                ))}
+                              </div>
+                              {item.publicTransitTip && <p className="text-[13px] text-[#4F7A72]">{item.publicTransitTip}</p>}
+                            </div>
+                          )}
                           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                            <a
-                              href={buildTransportDirectionsUrl(item, "walking")}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`Jalan kaki dari ${item.name} ke ${TRANSPORT_DATA.destination.name} di Google Maps`}
-                              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-[#0B6355] to-[#04362F] px-5 text-sm font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              <Footprints aria-hidden="true" className="size-4" />
-                              {TRANSPORT_DATA.walkingLinkLabel}
-                            </a>
+                            {/* Tombol jalan kaki hanya untuk titik < 500 m dari hotel. */}
+                            {item.withinWalkingDistance && (
+                              <a
+                                href={buildTransportDirectionsUrl(item, "walking")}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`Jalan kaki dari ${item.name} ke ${TRANSPORT_DATA.destination.name} di Google Maps`}
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-[#0B6355] to-[#04362F] px-5 text-sm font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                <Footprints aria-hidden="true" className="size-4" />
+                                {TRANSPORT_DATA.walkingLinkLabel}
+                              </a>
+                            )}
                             <a
                               href={buildTransportDirectionsUrl(item, "driving")}
                               target="_blank"
