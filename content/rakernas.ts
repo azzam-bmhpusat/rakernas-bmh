@@ -49,6 +49,12 @@ export interface GalleryItem {
   caption: string;
   /** Atribusi foto berlisensi (mis. Wikimedia Commons). */
   credit?: string;
+  /** Keterangan singkat, ditampilkan saat foto diperbesar. */
+  description?: string;
+  /** Kata kunci pencarian Google Maps untuk titik lokasi tempat ini. */
+  mapsQuery?: string;
+  /** Poin singkat "ada apa di sini". */
+  highlights?: string[];
 }
 
 export interface TransportItem {
@@ -302,16 +308,100 @@ export const LOCATION_DATA = {
   ] as GalleryItem[],
 };
 
-/** Ikon sekitar Blok M, M Bloc Space ditampilkan pertama. Foto: Wikimedia Commons. */
+/**
+ * Ikon sekitar Blok M, M Bloc Space ditampilkan pertama. Foto: Wikimedia Commons.
+ * Highlights mengikuti deskripsi panitia dan Wikipedia bahasa Indonesia (dicek Des 2026).
+ */
 export const JAKARTA_EXPLORE_GALLERY: GalleryItem[] = [
-  { src: "/galeri-jakarta-explore/m-bloc-space.jpg", caption: "M Bloc Space", credit: "Foto: VulcanSphere / CC BY 4.0, Wikimedia Commons" },
-  { src: "/galeri-jakarta-explore/masjid-agung-al-azhar.jpg", caption: "Masjid Agung Al-Azhar", credit: "Foto: Rhmtdns / CC BY-SA 4.0, Wikimedia Commons" },
-  { src: "/galeri-jakarta-explore/taman-literasi.jpg", caption: "Taman Literasi Martha Christina Tiahahu", credit: "Foto: RasyaAbhirama13 / CC BY-SA 4.0, Wikimedia Commons" },
-  { src: "/galeri-jakarta-explore/stasiun-mrt-senayan.jpg", caption: "Stasiun MRT Senayan", credit: "Foto: Vulphere / CC BY 4.0, Wikimedia Commons" },
-  { src: "/galeri-jakarta-explore/stasiun-mrt-asean.jpg", caption: "MRT Jakarta di Stasiun ASEAN", credit: "Foto: VulcanSphere / CC BY 4.0, Wikimedia Commons" },
-  { src: "/galeri-jakarta-explore/stasiun-mrt-blok-m.jpg", caption: "Stasiun MRT Blok M", credit: "Foto: VulcanSphere / CC BY 4.0, Wikimedia Commons" },
-  { src: "/galeri-jakarta-explore/blok-m-plaza.jpg", caption: "Blok M Plaza", credit: "Foto: Vulphere / CC BY 4.0, Wikimedia Commons" },
-  { src: "/galeri-jakarta-explore/terminal-blok-m.jpg", caption: "Terminal Blok M", credit: "Foto: Aqilla Rahmi / CC0, Wikimedia Commons" },
+  {
+    src: "/galeri-jakarta-explore/m-bloc-space.jpg",
+    caption: "M Bloc Space",
+    credit: "Foto: VulcanSphere / CC BY 4.0, Wikimedia Commons",
+    mapsQuery: "M Bloc Space, Jl. Panglima Polim, Jakarta Selatan",
+    highlights: ["Panggung musik & seni", "Kafe, restoran & bar", "Galeri seni", "M Bloc Market (produk UMKM)", "Bekas kompleks Peruri"],
+  },
+  {
+    src: "/galeri-jakarta-explore/little-tokyo-melawai.jpg",
+    caption: "Little Tokyo (Melawai)",
+    credit: "Foto: 世書 名付 / CC BY 2.0, Wikimedia Commons",
+    description: "Jalan Melawai di sekitar Blok M Square. Deretan restoran Jepang, lampion, dan papan nama beraksara Jepang. Paling ramai sore sampai malam, sekaligus spot foto favorit.",
+    mapsQuery: "Little Tokyo Blok M, Jl. Melawai, Jakarta Selatan",
+    highlights: ["Deretan restoran Jepang", "Lampion & papan aksara Jepang", "Spot foto favorit", "Ramai sore–malam"],
+  },
+  {
+    src: "/galeri-jakarta-explore/blok-m-square.jpg",
+    caption: "Blok M Square",
+    credit: "Foto: VulcanSphere / CC BY 4.0, Wikimedia Commons",
+    description: "Mall lama yang sudah jadi identitas kawasan sejak era Ali Sadikin. Masih ramai untuk belanja, kuliner, dan lantai kaset serta vinyl.",
+    mapsQuery: "Blok M Square, Jakarta Selatan",
+    highlights: ["Belanja", "Kuliner", "Lantai kaset & vinyl", "Ikon kawasan Blok M"],
+  },
+  {
+    src: "/galeri-jakarta-explore/blok-m-hub.jpg",
+    caption: "Blok M Hub",
+    credit: "Foto: RasyaAbhirama13 / CC BY-SA 4.0, Wikimedia Commons",
+    description: "Wajah baru yang menghubungkan MRT dan Terminal TransJakarta. Banyak gerai makan dan minuman; jadi titik transit sekaligus tempat nongkrong.",
+    mapsQuery: "Blok M Hub Gojek",
+    highlights: ["Penghubung MRT & Terminal TransJakarta", "Gerai makan & minuman", "Tempat nongkrong", "Di bawah Terminal Blok M"],
+  },
+  {
+    src: "/galeri-jakarta-explore/masjid-agung-al-azhar.jpg",
+    caption: "Masjid Agung Al-Azhar",
+    credit: "Foto: Rhmtdns / CC BY-SA 4.0, Wikimedia Commons",
+    mapsQuery: "Masjid Agung Al-Azhar Jakarta",
+    highlights: ["Shalat berjamaah & Jumat", "Masjid bersejarah (1953–1958)", "Milik Yayasan Pesantren Islam Al-Azhar"],
+  },
+  {
+    src: "/galeri-jakarta-explore/taman-literasi.jpg",
+    caption: "Taman Literasi Martha Christina Tiahahu",
+    credit: "Foto: RasyaAbhirama13 / CC BY-SA 4.0, Wikimedia Commons",
+    description: "Taman kota yang direvitalisasi, buka 24 jam, sekitar 2 menit jalan kaki dari MRT. Ada kolam, plaza, ruang baca, dan sering jadi tempat acara. Cocok untuk duduk santai tanpa biaya.",
+    mapsQuery: "Taman Literasi Martha Christina Tiahahu, Jakarta Selatan",
+    highlights: ["Kolam & plaza", "Ruang baca", "Sering ada acara", "Buka 24 jam", "Gratis"],
+  },
+  {
+    src: "/galeri-jakarta-explore/taman-bendera-pusaka.jpg",
+    caption: "Taman Bendera Pusaka",
+    credit: "Foto: RasyaAbhirama13 / CC BY-SA 4.0, Wikimedia Commons",
+    description: "Ruang hijau besar (sekitar 5,5 hektare) hasil penggabungan Taman Ayodya, Taman Langsat, dan Taman Leuser, diresmikan Maret 2026. Zona Danau Ayodya tetap jadi ikonnya untuk jalan-jalan dan piknik. Gratis.",
+    mapsQuery: "Taman Bendera Pusaka",
+    highlights: ["Danau Ayodya", "Amfiteater tepi danau", "Jalan-jalan & piknik", "Ruang hijau ±5,5 ha", "Gratis"],
+  },
+  {
+    src: "/galeri-jakarta-explore/stasiun-mrt-senayan.jpg",
+    caption: "Stasiun MRT Senayan",
+    credit: "Foto: Vulphere / CC BY 4.0, Wikimedia Commons",
+    mapsQuery: "Stasiun MRT Senayan Mastercard, Jakarta",
+    highlights: ["Stasiun bawah tanah", "Dekat fX Senayan & Ratu Plaza", "Dekat Halte Bundaran Senayan"],
+  },
+  {
+    src: "/galeri-jakarta-explore/stasiun-mrt-asean.jpg",
+    caption: "MRT Jakarta di Stasiun ASEAN",
+    credit: "Foto: VulcanSphere / CC BY 4.0, Wikimedia Commons",
+    mapsQuery: "Stasiun MRT ASEAN",
+    highlights: ["Stasiun layang", "Terhubung ke Halte CSW (TransJakarta)", "Dekat Sekretariat ASEAN"],
+  },
+  {
+    src: "/galeri-jakarta-explore/stasiun-mrt-blok-m.jpg",
+    caption: "Stasiun MRT Blok M",
+    credit: "Foto: VulcanSphere / CC BY 4.0, Wikimedia Commons",
+    mapsQuery: "Stasiun MRT Blok M BCA, Jakarta",
+    highlights: ["Terhubung langsung ke Blok M Plaza", "Stasiun layang di Jl. Panglima Polim", "Dekat Terminal Blok M"],
+  },
+  {
+    src: "/galeri-jakarta-explore/blok-m-plaza.jpg",
+    caption: "Blok M Plaza",
+    credit: "Foto: Vulphere / CC BY 4.0, Wikimedia Commons",
+    mapsQuery: "Blok M Plaza",
+    highlights: ["7 lantai area belanja", "Fesyen & kebutuhan harian", "Jajanan & kuliner", "Terhubung ke MRT Blok M"],
+  },
+  {
+    src: "/galeri-jakarta-explore/terminal-blok-m.jpg",
+    caption: "Terminal Blok M",
+    credit: "Foto: Aqilla Rahmi / CC0, Wikimedia Commons",
+    mapsQuery: "Terminal Blok M",
+    highlights: ["Rute-rute TransJakarta", "Bus TransJabodetabek & JR Connexion", "Bus ke Bandara Soekarno-Hatta", "Blok M Hub di bawah tanah"],
+  },
 ];
 
 export const TRANSPORT_DATA = {
