@@ -117,6 +117,8 @@ function DrawerContent({
       >
         <DrawerPrimitive.Popup
           data-slot="drawer-popup"
+          // Smooth scroll Lenis (layout situs) jangan merebut scroll isi drawer.
+          data-lenis-prevent
           data-swipe-axis={swipeAxis}
           data-snap-points={hasSnapPoints ? "" : undefined}
           className={cn(

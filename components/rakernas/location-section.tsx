@@ -6,6 +6,7 @@ import { cn } from "cn";
 import { LOCATION_DATA, JAKARTA_EXPLORE_GALLERY, type GalleryItem } from "@/content/rakernas";
 import { DEFAULT_EVENT_SETTINGS, type EventSettings } from "@/lib/event-settings";
 import { LocationMap } from "@/components/rakernas/location-map";
+import { JamRamaiChart } from "@/components/rakernas/jam-ramai-chart";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useLenis } from "lenis/react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin, ZoomIn } from "lucide-react";
 
 export function LocationSection({ settings = DEFAULT_EVENT_SETTINGS }: { settings?: EventSettings } = {}) {
@@ -113,13 +115,14 @@ const GALLERY_VARIANTS = {
   },
 } as const;
 
-function PhotoGallery({
+export function PhotoGallery({
   title,
   items,
   variant,
   detail,
   altSuffix,
   dialogDescription,
+  showJamRamai = false,
 }: {
   title: string;
   items: GalleryItem[];
@@ -128,6 +131,8 @@ function PhotoGallery({
   detail: "dialog" | "drawer";
   altSuffix: string;
   dialogDescription: string;
+  /** Tampilkan grafik jam ramai di drawer (sementara hanya di halaman testing). */
+  showJamRamai?: boolean;
 }) {
   const v = GALLERY_VARIANTS[variant];
   // Foto terakhir tetap disimpan saat ditutup agar isi tidak hilang selama animasi keluar.
@@ -135,6 +140,13 @@ function PhotoGallery({
   const [open, setOpen] = React.useState(false);
   // Drawer dari kanan di laptop (breakpoint lg), dari bawah di HP/tablet.
   const isLaptop = useMediaQuery("(min-width: 1024px)");
+  // Overlay terbuka: hentikan smooth scroll agar halaman di belakang tidak ikut bergeser.
+  const lenis = useLenis();
+  React.useEffect(() => {
+    if (!open) return;
+    lenis?.stop();
+    return () => lenis?.start();
+  }, [open, lenis]);
   const openPhoto = (photo: GalleryItem) => {
     setSelectedPhoto(photo);
     setOpen(true);
@@ -249,7 +261,7 @@ function PhotoGallery({
         <Drawer open={open} onOpenChange={setOpen} showSwipeHandle swipeDirection={isLaptop ? "right" : "down"}>
           <DrawerContent className="data-[swipe-axis=x]:sm:[--drawer-content-width:28rem]">
             {selectedPhoto && (
-              <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-y-auto">
+              <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-y-auto overscroll-contain">
                 <DrawerHeader className="text-left md:text-left group-data-[swipe-axis=y]/drawer-popup:text-left">
                   <DrawerTitle className="font-heading text-lg font-semibold text-primary md:text-xl">
                     {selectedPhoto.caption}
@@ -277,6 +289,12 @@ function PhotoGallery({
                         </li>
                       ))}
                     </ul>
+                  </section>
+                )}
+                {showJamRamai && (
+                  <section aria-label={`Jam ramai ${selectedPhoto.caption}`} className="mx-4 mt-4 flex flex-col gap-2">
+                    <h4 className="text-sm font-semibold text-primary">Jam ramai</h4>
+                    <JamRamaiChart tempat={selectedPhoto.caption} />
                   </section>
                 )}
                 <DrawerFooter className="pt-4">

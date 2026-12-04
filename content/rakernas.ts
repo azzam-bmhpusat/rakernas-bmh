@@ -390,6 +390,20 @@ export const JAKARTA_EXPLORE_GALLERY: GalleryItem[] = [
     highlights: ["Stasiun bawah tanah", "Dekat fX Senayan & Ratu Plaza", "Dekat Halte Bundaran Senayan"],
   },
   {
+    src: "/galeri-jakarta-explore/gbk.jpg",
+    caption: "Stadion Utama Gelora Bung Karno",
+    credit: "Foto: Nodanodaboo / CC BY-SA 4.0, Wikimedia Commons",
+    description: "Stadion utama di kompleks olahraga Senayan, sekitar 5 km dari Blok M (MRT turun di Istora Mandiri atau Senayan). Area luarnya ramai sejak subuh untuk lari pagi dan olahraga, terutama akhir pekan.",
+    mapsQuery: "Stadion Utama Gelora Bung Karno, Jakarta",
+    highlights: [
+      "Lari pagi di jogging track keliling stadion",
+      "Hutan Kota GBK",
+      "Senam & komunitas olahraga (Plaza Timur/Barat)",
+      "Stadion Utama: sepak bola & konser",
+      "Istora, Akuatik & lapangan tenis",
+    ],
+  },
+  {
     src: "/galeri-jakarta-explore/stasiun-mrt-asean.jpg",
     caption: "MRT Jakarta di Stasiun ASEAN",
     credit: "Foto: VulcanSphere / CC BY 4.0, Wikimedia Commons",
