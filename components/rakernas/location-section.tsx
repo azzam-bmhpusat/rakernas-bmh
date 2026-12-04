@@ -83,6 +83,7 @@ export function LocationSection({ settings = DEFAULT_EVENT_SETTINGS }: { setting
         detail="drawer"
         altSuffix="Blok M, Jakarta Selatan"
         dialogDescription="Jelajah sekitar Blok M, Jakarta Selatan"
+        showJamRamai
       />
     </div>
   );
@@ -131,7 +132,7 @@ export function PhotoGallery({
   detail: "dialog" | "drawer";
   altSuffix: string;
   dialogDescription: string;
-  /** Tampilkan grafik jam ramai di drawer (sementara hanya di halaman testing). */
+  /** Tampilkan grafik jam ramai di drawer. */
   showJamRamai?: boolean;
 }) {
   const v = GALLERY_VARIANTS[variant];
