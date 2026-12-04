@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
+import { createElement, type FunctionComponent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TransportSection } from "../components/rakernas/transport-accordion";
 import { buildTransportDirectionsUrl } from "../lib/transport-directions";
@@ -112,26 +113,20 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
       expect(url.searchParams.get("destination")).toBe("Ambhara Hotel Jakarta, Jl. Iskandarsyah I No.1, RT.5/RW.2, Melawai, Kec. Kby. Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12160");
     });
 
-    it("menampilkan pengumuman transit: 'panitia' menaut ke footerUrl dan tombol Google Maps terpisah", () => {
-      expect(transportContent).toContain("footerUrl");
-      expect(transportContent).toContain("href={footerUrl}");
-      expect(transportContent).toContain("announcement.mapsUrl");
-      expect(transportContent).toContain("announcement.linkLabel");
-      expect(transportContent).toContain('role="note"');
-      expect(transportContent.match(/rel="noopener noreferrer"/g)?.length).toBe(3);
-      // Halaman beranda meneruskan footer_url dari event settings
-      expect(pageContent).toContain("footerUrl={settings.footerUrl}");
+    it("memakai kartu Layanan Penginapan dari profil tanpa tombol aksi", () => {
+      expect(transportContent).toContain("<ProfileLodgingCard />");
     });
 
-    it("merender pengumuman dengan tautan footerUrl kustom dan tombol Maps", () => {
-      // TransportSection tidak memakai hook sendiri, jadi cukup dipanggil sebagai fungsi.
-      const html = renderToStaticMarkup(
-        TransportSection({ venueName: "Hotel Uji", footerUrl: "https://example.com/panitia-baru" })
-      );
+    it("merender Layanan Penginapan tanpa tombol profil dan tanpa info transit lama", () => {
+      type Props = NonNullable<Parameters<typeof TransportSection>[0]>;
+      const Section: FunctionComponent<Props> = TransportSection;
+      const html = renderToStaticMarkup(createElement(Section, { venueName: "Hotel Uji" }));
       expect(html).toContain("Hotel Uji");
-      expect(html).toContain("Guest House YPPH Depok");
-      expect(html).toContain('href="https://example.com/panitia-baru"');
-      expect(html).toContain('href="https://maps.app.goo.gl/LrBzn1tPFqKaRFTTA"');
+      expect(html).toContain("Layanan Penginapan");
+      expect(html).toContain("Langsung menuju ke Hotel jam 11:00 WIB");
+      expect(html).not.toContain("Lihat Kedatangan Peserta Lainnya");
+      expect(html).not.toContain("Ingin Merubah Data?");
+      expect(html).not.toContain("maps.app.goo.gl/LrBzn1tPFqKaRFTTA");
       expect(html).toContain("Halte Hotel Ambhara Blok M");
     });
 

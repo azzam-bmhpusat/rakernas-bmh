@@ -84,13 +84,6 @@ describe("Fase 1 — Konten Bertipe (PRD Rakernas BMH)", () => {
       ]);
     });
 
-    it("memiliki pengumuman tempat transit H-1 dengan tautan Google Maps Guest House YPPH Depok", () => {
-      const { announcement } = TRANSPORT_DATA;
-      expect(announcement.text).toBe("H-1 Panitia menyediakan tempat transit di: Guest House YPPH Depok, konfirmasi ke ");
-      expect(announcement.linkLabel).toBe("panitia");
-      expect(announcement.mapsUrl).toBe("https://maps.app.goo.gl/LrBzn1tPFqKaRFTTA");
-    });
-
     it("menyediakan copywriting pencarian dan empat label detail tamu", () => {
       expect(INVITED_GUESTS_CONTENT.title).toBe("Peserta Rakernas");
       expect(INVITED_GUESTS_CONTENT.detailsTitle).toBe("Detail Peserta");

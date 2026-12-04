@@ -542,6 +542,14 @@ export const TRANSPORT_DATA = {
           ],
         },
         {
+          title: "Bus DAMRI",
+          summary: "Langsung ke Terminal Blok M · Rp80.000",
+          steps: [
+            "Naik bus DAMRI jurusan Blok M dari terminal kedatangan, turun di Terminal Blok M.",
+            "Dari Terminal Blok M jalan kaki ke hotel, hanya sekitar 500–600 m.",
+          ],
+        },
+        {
           title: "Kereta bandara + MRT",
           summary: "Paling tepat waktu · ±1,5–2 jam · ±Rp77.000",
           steps: [
@@ -554,13 +562,6 @@ export const TRANSPORT_DATA = {
       publicTransitTip: "Bawa banyak koper atau butuh waktu pasti? Pilih kereta + MRT. Ingin hemat tanpa ganti kendaraan? Pilih Transbandara.",
     },
   ] as TransportItem[],
-  /** Pengumuman di bagian bawah section. Kata "panitia" ditautkan ke footer_url pada event settings. */
-  announcement: {
-    text: "H-1 Panitia menyediakan tempat transit di: Guest House YPPH Depok, konfirmasi ke ",
-    linkLabel: "panitia",
-    mapsLabel: "Lihat di Google Maps",
-    mapsUrl: "https://maps.app.goo.gl/LrBzn1tPFqKaRFTTA",
-  },
 };
 
 export const INVITED_GUESTS_CONTENT = {

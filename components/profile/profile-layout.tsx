@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BedDouble, Building2, Users } from "lucide-react";
+import { BedDouble, Building2, Hotel, Users } from "lucide-react";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/icons/whatsapp-icon";
@@ -53,45 +53,53 @@ export function ProfileSummaryCard({ children }: { children: ReactNode }) {
 }
 
 const LODGING = [
-  { icon: BedDouble, hari: "H-1 & H+1", tempat: "DPP Hidayatullah, Cipinang" },
-  { icon: Building2, hari: "H-2 & H+2", tempat: "Guest House YPPH, Depok" },
+  { icon: BedDouble, label: "Pelayanan penginapan H-1 & H+1", tempat: "DPP Hidayatullah, Cipinang" },
+  { icon: Building2, label: "Pelayanan penginapan H-2 & H+2", tempat: "Guest House YPPH, Depok" },
+  { icon: Hotel, label: "Bagi peserta yang datang Hari H", tempat: "Langsung menuju ke Hotel jam 11:00 WIB" },
 ];
 
-/** Lokasi penginapan di luar hari acara + tautan ke daftar kedatangan peserta. */
-export function ProfileLodgingCard({ whatsappChangeUrl }: { whatsappChangeUrl: string }) {
+/**
+ * Lokasi penginapan di luar hari acara. Dengan `whatsappChangeUrl` (halaman profil),
+ * kartu juga menampilkan tautan ke daftar kedatangan peserta dan kontak ubah data.
+ */
+export function ProfileLodgingCard({ whatsappChangeUrl }: { whatsappChangeUrl?: string }) {
   return (
     <section aria-labelledby="profile-lodging" className="rounded-3xl border border-line bg-white p-5 shadow-sm lg:p-6">
       <h2 id="profile-lodging" className="font-heading text-base font-semibold text-primary">Layanan Penginapan</h2>
       <ul className="mt-4 divide-y divide-line">
-        {LODGING.map(({ icon: Icon, hari, tempat }) => (
-          <li key={hari} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+        {LODGING.map(({ icon: Icon, label, tempat }) => (
+          <li key={label}className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
               <Icon className="size-[18px]" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-ink-muted">Pelayanan penginapan {hari}</p>
+              <p className="text-xs font-medium text-ink-muted">{label}</p>
               <p className="wrap-anywhere text-sm font-semibold text-ink">{tempat}</p>
             </div>
           </li>
         ))}
       </ul>
-      <Link
-        href="/kedatangan-peserta"
-        className={cn(buttonVariants(), "mt-5 h-auto min-h-11 w-full gap-2 rounded-xl px-4 py-2.5 text-center whitespace-normal")}
-      >
-        <Users className="size-[18px] shrink-0" aria-hidden="true" />
-        Lihat Kedatangan Peserta Lainnya
-      </Link>
-      <a
-        href={whatsappChangeUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Ingin merubah data? Hubungi panitia via WhatsApp (tab baru)"
-        className={cn(buttonVariants({ variant: "outline" }), "mt-3 h-auto min-h-11 w-full gap-2 rounded-xl px-4 py-2.5 text-center whitespace-normal")}
-      >
-        <WhatsAppIcon className="size-[18px] shrink-0 text-[#25D366]" />
-        Ingin Merubah Data?
-      </a>
+      {whatsappChangeUrl && (
+        <>
+          <Link
+            href="/kedatangan-peserta"
+            className={cn(buttonVariants(), "mt-5 h-auto min-h-11 w-full gap-2 rounded-xl px-4 py-2.5 text-center whitespace-normal")}
+          >
+            <Users className="size-[18px] shrink-0" aria-hidden="true" />
+            Lihat Kedatangan Peserta Lainnya
+          </Link>
+          <a
+            href={whatsappChangeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Ingin merubah data? Hubungi panitia via WhatsApp (tab baru)"
+            className={cn(buttonVariants({ variant: "outline" }), "mt-3 h-auto min-h-11 w-full gap-2 rounded-xl px-4 py-2.5 text-center whitespace-normal")}
+          >
+            <WhatsAppIcon className="size-[18px] shrink-0 text-[#25D366]" />
+            Ingin Merubah Data?
+          </a>
+        </>
+      )}
     </section>
   );
 }

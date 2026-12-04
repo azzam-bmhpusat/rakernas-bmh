@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Bus, Car, Footprints, Home, MapPin, Navigation, Plane, Ruler, Star, TrainFront } from "lucide-react";
+import { Bus, Car, Footprints, MapPin, Navigation, Plane, Ruler, Star, TrainFront } from "lucide-react";
 import { cn } from "cn";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TRANSPORT_DATA, type TransportItem } from "@/content/rakernas";
 import { DEFAULT_EVENT_SETTINGS } from "@/lib/event-settings";
 import { buildTransportDirectionsUrl } from "@/lib/transport-directions";
 import { Reveal, RevealItem, RevealStagger } from "@/components/motion/reveal";
+import { ProfileLodgingCard } from "@/components/profile/profile-layout";
 
 function getStopIcon(iconType: TransportItem["icon"]) {
   if (iconType === "train") return TrainFront;
@@ -29,9 +30,7 @@ export function TransportSection({
   venueName = TRANSPORT_DATA.destination.name,
   venueAddress = TRANSPORT_DATA.destination.address,
   mapsUrl = DEFAULT_EVENT_SETTINGS.mapsUrl,
-  footerUrl = DEFAULT_EVENT_SETTINGS.footerUrl,
-}: { venueName?: string; venueAddress?: string; mapsUrl?: string; footerUrl?: string } = {}) {
-  const { announcement } = TRANSPORT_DATA;
+}: { venueName?: string; venueAddress?: string; mapsUrl?: string } = {}) {
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<string[]>(["origin-0"]);
   const visible = ITEMS.filter(({ item }) => filter === "all" || item.icon === filter);
@@ -235,34 +234,7 @@ export function TransportSection({
             </a>
           </div>
 
-          <div role="note" className="flex flex-col gap-4 rounded-3xl border border-brand-gold/30 bg-[#FFFBF2] p-5">
-            <div className="flex gap-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#FFF1D6] text-[#9A6A12]">
-                <Home aria-hidden="true" className="size-4" />
-              </span>
-              <div className="flex flex-col gap-1">
-                <p className="text-sm/[22px] text-[#073B33]">{announcement.text.replace(/:\s*/, " ")}{announcement.linkLabel}.</p>
-                <a
-                  href={footerUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-fit rounded-sm text-[13px] font-semibold text-[#1E7F62] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  Hubungi panitia via WhatsApp
-                </a>
-              </div>
-            </div>
-            <a
-              href={announcement.mapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Buka lokasi transit Guest House YPPH Depok di Google Maps"
-              className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-[#0B6355] to-[#04362F] text-sm font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <MapPin aria-hidden="true" className="size-4" />
-              Lihat lokasi transit
-            </a>
-          </div>
+          <ProfileLodgingCard />
         </Reveal>
       </div>
     </div>

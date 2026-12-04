@@ -108,7 +108,7 @@ export default async function HomePage() {
           className="relative overflow-hidden bg-[#F4F8F7] scroll-mt-20 py-14 lg:py-[104px]"
           aria-label="Info Transportasi"
         >
-          <Reveal><TransportSection venueName={settings.venueName} venueAddress={settings.venueAddress} mapsUrl={settings.mapsUrl} footerUrl={settings.footerUrl} /></Reveal>
+          <Reveal><TransportSection venueName={settings.venueName} venueAddress={settings.venueAddress} mapsUrl={settings.mapsUrl} /></Reveal>
         </section>
 
         {/* S7 — Pencarian Tamu Undangan */}
