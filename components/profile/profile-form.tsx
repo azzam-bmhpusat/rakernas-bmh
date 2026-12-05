@@ -189,6 +189,7 @@ export function ProfileFields({
   lockedEmail,
   profileEmail,
   missing = new Set<string>(),
+  locked = false,
 }: {
   initial: Omit<ProfileInitial, "email">;
   isPending: boolean;
@@ -200,13 +201,16 @@ export function ProfileFields({
   profileEmail?: string;
   /** Nama field kosong saat dikirim (dari useMissingFields). */
   missing?: ReadonlySet<string>;
+  /** Profil peserta lengkap: semua field dikunci kecuali rencana kedatangan. */
+  locked?: boolean;
 }) {
+  const off = isPending || locked;
   const [arrival, setArrival] = useState(initial.rencanaKedatangan);
   const preview = formatArrival(wibLocalToIso(arrival));
   // Ukuran baju hanya untuk peserta yang hadir offline (baju dibagikan di lokasi acara).
   const [mode, setMode] = useState(initial.keteranganKehadiran);
   const shirtSize = mode === "offline" && (
-    <fieldset className="mt-5 space-y-2" disabled={isPending}>
+    <fieldset className="mt-5 space-y-2" disabled={off}>
       <legend className={cn(labelClass, "mb-2")}>
         Ukuran Baju
         {missing.has("ukuran_baju") && <RequiredMark />}
@@ -253,7 +257,7 @@ export function ProfileFields({
                   autoComplete="name"
                   defaultValue={initial.nama}
                   className={inputClass}
-                  disabled={isPending}
+                  disabled={off}
                 />
               </IconField>
             )}
@@ -269,7 +273,7 @@ export function ProfileFields({
                 maxLength={100}
                 defaultValue={initial.perwakilanDaerah}
                 className={inputClass}
-                disabled={isPending}
+                disabled={off}
               />
             </IconField>
           )}
@@ -282,7 +286,7 @@ export function ProfileFields({
                 maxLength={100}
                 defaultValue={initial.jabatan}
                 className={inputClass}
-                disabled={isPending}
+                disabled={off}
               />
             </IconField>
           ) : (
@@ -304,7 +308,7 @@ export function ProfileFields({
               defaultValue={initial.noWhatsapp}
               placeholder="081234567890"
               className={inputClass}
-              disabled={isPending}
+              disabled={off}
             />
           </IconField>
           <div className="space-y-1.5">
@@ -316,7 +320,7 @@ export function ProfileFields({
                 required
                 value={arrival}
                 onChange={(e) => setArrival(e.target.value)}
-                className={inputClass}
+                className={cn(inputClass, "scroll-mt-32")}
                 disabled={isPending}
               />
             </IconField>
@@ -329,7 +333,7 @@ export function ProfileFields({
           </div>
         </div>
 
-        <fieldset className="mt-5" disabled={isPending}>
+        <fieldset className="mt-5" disabled={off}>
           <legend className={cn(labelClass, "mb-2")}>
             Keterangan Kehadiran
             {missing.has("keterangan_kehadiran") && <RequiredMark />}
@@ -436,29 +440,36 @@ export function ProfileForm({ initial, readOnly = false }: { initial: ProfileIni
     }
   }, [state, router]);
 
+  // Tautan /profile#rencana_kedatangan (dari /kedatangan-peserta): konten di-stream, jadi scroll & fokus manual.
+  useEffect(() => {
+    if (window.location.hash !== "#rencana_kedatangan") return;
+    const field = document.getElementById("rencana_kedatangan");
+    field?.scrollIntoView({ behavior: "smooth", block: "center" });
+    field?.focus({ preventScroll: true });
+  }, []);
+
   return (
     <form action={formAction} {...formProps}>
-      {/* Peserta dengan profil lengkap: semua field dikunci, tanpa tombol simpan. */}
-      <fieldset disabled={readOnly} className="min-w-0">
-        <ProfileFields initial={initial} isPending={isPending} firstStep={1} profileEmail={initial.email} missing={missing} />
-      </fieldset>
+      {/* Peserta dengan profil lengkap: semua field dikunci kecuali rencana kedatangan. */}
+      <div className="min-w-0">
+        <ProfileFields initial={initial} isPending={isPending} firstStep={1} profileEmail={initial.email} missing={missing} locked={readOnly} />
+      </div>
 
-      {readOnly ? (
-        <div className="flex items-start gap-2.5 rounded-b-3xl border-t border-line bg-surface px-5 py-4 text-sm text-ink-muted sm:px-7">
+      {readOnly && (
+        <div className="flex items-start gap-2.5 border-t border-line bg-surface px-5 pt-4 text-sm text-ink-muted sm:px-7">
           <LockKeyhole className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-          <p>{PROFILE_LOCKED_MESSAGE}</p>
+          <p>{PROFILE_LOCKED_MESSAGE} Rencana kedatangan masih dapat diubah.</p>
         </div>
-      ) : (
-        <SubmitBar
-          error={state?.error}
-          isPending={isPending}
-          hint="Pastikan data sudah benar sebelum disimpan."
-          label="Simpan Perubahan"
-          pendingLabel="Menyimpan..."
-          icon={Save}
-          inFlow
-        />
       )}
+      <SubmitBar
+        error={state?.error}
+        isPending={isPending}
+        hint={readOnly ? "Perbarui bila jadwal kedatangan Anda berubah." : "Pastikan data sudah benar sebelum disimpan."}
+        label={readOnly ? "Simpan Rencana Kedatangan" : "Simpan Perubahan"}
+        pendingLabel="Menyimpan..."
+        icon={Save}
+        inFlow
+      />
     </form>
   );
 }

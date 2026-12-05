@@ -3,6 +3,7 @@ import { CalendarClock, ChevronRight, MapPin, Users } from "lucide-react";
 import { cn } from "cn";
 import { WhatsAppIcon } from "@/components/icons/whatsapp-icon";
 import { Skeleton } from "@/components/ui/skeleton";
+import { buttonVariants } from "@/components/ui/button";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatArrival, whatsappLink } from "@/lib/profile-contact";
 
@@ -30,6 +31,13 @@ export function KedatanganHero({ title }: { title: string }) {
       <p className="mt-3 max-w-2xl text-base text-ink-muted">
         Jadwal kedatangan seluruh peserta Rakernas. Hubungi sesama peserta lewat WhatsApp untuk koordinasi keberangkatan.
       </p>
+      <Link
+        href="/profile#rencana_kedatangan"
+        className={cn(buttonVariants({ variant: "outline" }), "mt-5 h-11 gap-2 rounded-xl px-5")}
+      >
+        <CalendarClock className="size-[18px] shrink-0" aria-hidden />
+        Ubah Rencana Kedatangan
+      </Link>
     </header>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import { Bus, Car, Footprints, MapPin, Navigation, Plane, Ruler, Star, TrainFront } from "lucide-react";
 import { cn } from "cn";
@@ -30,7 +30,8 @@ export function TransportSection({
   venueName = TRANSPORT_DATA.destination.name,
   venueAddress = TRANSPORT_DATA.destination.address,
   mapsUrl = DEFAULT_EVENT_SETTINGS.mapsUrl,
-}: { venueName?: string; venueAddress?: string; mapsUrl?: string } = {}) {
+  lodgingAction,
+}: { venueName?: string; venueAddress?: string; mapsUrl?: string; lodgingAction?: ReactNode } = {}) {
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<string[]>(["origin-0"]);
   const visible = ITEMS.filter(({ item }) => filter === "all" || item.icon === filter);
@@ -234,7 +235,7 @@ export function TransportSection({
             </a>
           </div>
 
-          <ProfileLodgingCard />
+          <ProfileLodgingCard>{lodgingAction}</ProfileLodgingCard>
         </Reveal>
       </div>
     </div>

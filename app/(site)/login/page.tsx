@@ -6,6 +6,7 @@ import { LoginForm, type GoogleLoginError } from "@/components/auth/login-form";
 import { LoginTransition, LoginTransitionItem } from "@/components/auth/login-transition";
 import { PublicFooter } from "@/components/rakernas/public-page";
 import { NAV_MENU } from "@/content/rakernas";
+import { getEventSettings } from "@/lib/event-settings-server";
 import { safeNextPath } from "@/lib/profile-contact";
 import { emailSchema } from "@/lib/user-schema";
 
@@ -98,6 +99,25 @@ async function LoginCard({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
+/** Bantuan lupa password: tautan ke kontak panitia (footer_url event settings). */
+async function ForgotPasswordHint() {
+  const { footerUrl } = await getEventSettings();
+  return (
+    <p className="text-center text-sm text-ink-muted">
+      Peserta lupa password?{" "}
+      <a
+        href={footerUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Hubungi panitia via WhatsApp (tab baru)"
+        className="font-semibold text-primary underline-offset-4 hover:underline"
+      >
+        Hubungi panitia
+      </a>
+    </p>
+  );
+}
+
 export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
@@ -117,6 +137,9 @@ export default function LoginPage({ searchParams }: { searchParams: SearchParams
               }
             >
               <LoginCard searchParams={searchParams} />
+            </Suspense>
+            <Suspense fallback={null}>
+              <ForgotPasswordHint />
             </Suspense>
           </div>
         </div>

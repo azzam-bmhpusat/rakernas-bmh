@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Image from "next/image";
 import { EVENT_INFO, SITE_METADATA, INVITED_GUESTS_CONTENT, HADROH_TEAM } from "@/content/rakernas";
 import { HeroSection } from "@/components/rakernas/hero";
@@ -7,6 +8,7 @@ import { RundownSection } from "@/components/rakernas/rundown-tabs";
 import { DresscodeSection } from "@/components/rakernas/dresscode-carousel";
 import { LocationSection } from "@/components/rakernas/location-section";
 import { TransportSection } from "@/components/rakernas/transport-accordion";
+import { LodgingArrivalsSlot } from "@/components/rakernas/lodging-arrivals-slot";
 import { InvitedGuestsSection } from "@/components/rakernas/invited-guests-section";
 import { SiteFooter } from "@/components/rakernas/site-footer";
 import { Reveal } from "@/components/motion/reveal";
@@ -108,7 +110,14 @@ export default async function HomePage() {
           className="relative overflow-hidden bg-[#F4F8F7] scroll-mt-20 py-14 lg:py-[104px]"
           aria-label="Info Transportasi"
         >
-          <Reveal><TransportSection venueName={settings.venueName} venueAddress={settings.venueAddress} mapsUrl={settings.mapsUrl} /></Reveal>
+          <Reveal>
+            <TransportSection
+              venueName={settings.venueName}
+              venueAddress={settings.venueAddress}
+              mapsUrl={settings.mapsUrl}
+              lodgingAction={<Suspense fallback={null}><LodgingArrivalsSlot /></Suspense>}
+            />
+          </Reveal>
         </section>
 
         {/* S7 — Pencarian Tamu Undangan */}

@@ -58,11 +58,25 @@ const LODGING = [
   { icon: Hotel, label: "Bagi peserta yang datang Hari H", tempat: "Langsung menuju ke Hotel jam 11:00 WIB" },
 ];
 
+/** Tombol ke daftar kedatangan peserta (halaman wajib login). */
+export function ArrivalsLink() {
+  return (
+    <Link
+      href="/kedatangan-peserta"
+      className={cn(buttonVariants(), "mt-5 h-auto min-h-11 w-full gap-2 rounded-xl px-4 py-2.5 text-center whitespace-normal")}
+    >
+      <Users className="size-[18px] shrink-0" aria-hidden="true" />
+      Lihat Kedatangan Peserta Lainnya
+    </Link>
+  );
+}
+
 /**
  * Lokasi penginapan di luar hari acara. Dengan `whatsappChangeUrl` (halaman profil),
  * kartu juga menampilkan tautan ke daftar kedatangan peserta dan kontak ubah data.
+ * `children` dirender di bawah daftar (mis. slot tombol kedatangan di beranda).
  */
-export function ProfileLodgingCard({ whatsappChangeUrl }: { whatsappChangeUrl?: string }) {
+export function ProfileLodgingCard({ whatsappChangeUrl, children }: { whatsappChangeUrl?: string; children?: ReactNode }) {
   return (
     <section aria-labelledby="profile-lodging" className="rounded-3xl border border-line bg-white p-5 shadow-sm lg:p-6">
       <h2 id="profile-lodging" className="font-heading text-base font-semibold text-primary">Layanan Penginapan</h2>
@@ -79,15 +93,10 @@ export function ProfileLodgingCard({ whatsappChangeUrl }: { whatsappChangeUrl?: 
           </li>
         ))}
       </ul>
+      {children}
       {whatsappChangeUrl && (
         <>
-          <Link
-            href="/kedatangan-peserta"
-            className={cn(buttonVariants(), "mt-5 h-auto min-h-11 w-full gap-2 rounded-xl px-4 py-2.5 text-center whitespace-normal")}
-          >
-            <Users className="size-[18px] shrink-0" aria-hidden="true" />
-            Lihat Kedatangan Peserta Lainnya
-          </Link>
+          <ArrivalsLink />
           <a
             href={whatsappChangeUrl}
             target="_blank"

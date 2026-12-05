@@ -3,7 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { PROFILE_COMPLETE_COLUMNS, PROFILE_LOCKED_MESSAGE, isProfileComplete, selfProfileSchema } from "@/lib/profile-contact";
+import { PROFILE_COMPLETE_COLUMNS, arrivalSchema, isProfileComplete, selfProfileSchema } from "@/lib/profile-contact";
 import { AVATAR_BUCKET, avatarFileError, avatarObjectPath } from "@/lib/avatar";
 import { CONTENT_TAGS } from "@/lib/content/schema";
 import { toUserRole } from "@/lib/user-schema";
@@ -49,13 +49,11 @@ export async function updateProfile(
     };
   }
 
-  // Peserta dengan profil lengkap tidak bisa mengubah data lagi (hanya lewat panitia).
-  if (toUserRole(account?.role) === "peserta" && isProfileComplete(account)) {
-    return { success: false, error: PROFILE_LOCKED_MESSAGE };
-  }
-
-  const raw = Object.fromEntries(FIELDS.map((f) => [f, formData.get(f)?.toString() ?? ""]));
-  const parsed = selfProfileSchema.safeParse(raw);
+  // Peserta dengan profil lengkap: data lain dikunci (hanya lewat panitia), rencana kedatangan tetap bisa diubah.
+  const locked = toUserRole(account?.role) === "peserta" && isProfileComplete(account);
+  const parsed = locked
+    ? arrivalSchema.safeParse({ rencana_kedatangan: formData.get("rencana_kedatangan")?.toString() ?? "" })
+    : selfProfileSchema.safeParse(Object.fromEntries(FIELDS.map((f) => [f, formData.get(f)?.toString() ?? ""])));
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
   }
@@ -75,7 +73,8 @@ export async function updateProfile(
   }
 
   revalidatePath("/profile");
-  return { success: true, message: "Profil berhasil disimpan." };
+  revalidatePath("/kedatangan-peserta");
+  return { success: true, message: locked ? "Rencana kedatangan berhasil diperbarui." : "Profil berhasil disimpan." };
 }
 
 /** Pemilik foto = akun yang sedang login. */

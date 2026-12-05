@@ -4,6 +4,7 @@ import path from "path";
 import { createElement, type FunctionComponent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TransportSection } from "../components/rakernas/transport-accordion";
+import { ArrivalsLink } from "../components/profile/profile-layout";
 import { buildTransportDirectionsUrl } from "../lib/transport-directions";
 import {
   TRANSPORT_DATA,
@@ -113,8 +114,24 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
       expect(url.searchParams.get("destination")).toBe("Ambhara Hotel Jakarta, Jl. Iskandarsyah I No.1, RT.5/RW.2, Melawai, Kec. Kby. Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12160");
     });
 
-    it("memakai kartu Layanan Penginapan dari profil tanpa tombol aksi", () => {
-      expect(transportContent).toContain("<ProfileLodgingCard />");
+    it("memakai kartu Layanan Penginapan dari profil dengan slot aksi dari server", () => {
+      expect(transportContent).toContain("<ProfileLodgingCard>{lodgingAction}</ProfileLodgingCard>");
+      expect(pageContent).toContain("<LodgingArrivalsSlot />");
+    });
+
+    it("menampilkan tombol kedatangan peserta di bawah Layanan Penginapan bila slot diisi (sudah login)", () => {
+      type Props = NonNullable<Parameters<typeof TransportSection>[0]>;
+      const Section: FunctionComponent<Props> = TransportSection;
+      const html = renderToStaticMarkup(createElement(Section, { lodgingAction: createElement(ArrivalsLink) }));
+      expect(html).toContain("Lihat Kedatangan Peserta Lainnya");
+      expect(html).toContain('href="/kedatangan-peserta"');
+      expect(html).not.toContain("Ingin Merubah Data?");
+    });
+
+    it("slot kedatangan hanya merender tombol untuk pengguna yang login", () => {
+      const slot = fs.readFileSync(path.join(__dirname, "../components/rakernas/lodging-arrivals-slot.tsx"), "utf-8");
+      expect(slot).toContain("auth.getUser()");
+      expect(slot).toContain("data.user ? <ArrivalsLink /> : null");
     });
 
     it("merender Layanan Penginapan tanpa tombol profil dan tanpa info transit lama", () => {

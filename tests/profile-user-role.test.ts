@@ -74,7 +74,7 @@ describe("profil peserta yang sudah lengkap dikunci", () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
   });
 
-  it("updateProfile menolak peserta dengan profil lengkap", async () => {
+  beforeEach(() => {
     mocks.role = "peserta";
     mocks.row = {
       nama: "Budi",
@@ -85,9 +85,35 @@ describe("profil peserta yang sudah lengkap dikunci", () => {
       rencana_kedatangan: "2026-12-07T03:00:00.000Z",
       keterangan_kehadiran: "offline",
     };
+  });
+
+  it("peserta dengan profil lengkap hanya bisa mengubah rencana kedatangan", async () => {
     const res = await updateProfile(null, validForm());
-    expect(res.error).toMatch(/sudah lengkap dan dikunci/);
+    expect(res).toMatchObject({ success: true, message: "Rencana kedatangan berhasil diperbarui." });
+    // Field lain di form diabaikan: hanya rencana kedatangan yang disimpan.
+    expect(mocks.update).toHaveBeenCalledExactlyOnceWith({ rencana_kedatangan: "2026-12-07T03:00:00.000Z" });
+  });
+
+  it("rencana kedatangan kosong ditolak tanpa mengubah data", async () => {
+    const data = new FormData();
+    data.set("nama", "Nama Baru");
+    const res = await updateProfile(null, data);
+    expect(res.error).toMatch(/Rencana kedatangan wajib diisi/);
     expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("form profil terkunci tetap membuka field rencana kedatangan", () => {
+    const form = read("components/profile/profile-form.tsx");
+    expect(form).toContain("const off = isPending || locked;");
+    expect(form).toMatch(/onChange=\{\(e\) => setArrival\(e\.target\.value\)\}[\s\S]{0,120}disabled=\{isPending\}/);
+    expect(form).toContain("Simpan Rencana Kedatangan");
+    expect(form).not.toContain("<fieldset disabled={readOnly}");
+  });
+
+  it("/kedatangan-peserta punya tombol Ubah Rencana Kedatangan ke field profil", () => {
+    const page = read("components/rakernas/kedatangan-peserta.tsx");
+    expect(page).toContain('href="/profile#rencana_kedatangan"');
+    expect(page).toContain("Ubah Rencana Kedatangan");
   });
 });
 

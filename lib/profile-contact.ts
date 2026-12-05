@@ -131,6 +131,9 @@ export const profileSchema = withShirtRule(profileFields);
  */
 export const selfProfileSchema = withShirtRule(profileFields.omit({ email: true, jabatan: true }));
 
+/** Satu-satunya data yang masih boleh diubah peserta setelah profilnya lengkap (dikunci). */
+export const arrivalSchema = z.object({ rencana_kedatangan: profileFields.shape.rencana_kedatangan });
+
 /** Profil peserta yang sudah lengkap dikunci di /profile (tampilan dan server). */
 export const PROFILE_LOCKED_MESSAGE = "Profil Anda sudah lengkap dan dikunci.";
 
