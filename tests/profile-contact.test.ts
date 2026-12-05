@@ -89,6 +89,21 @@ describe("profile-contact", () => {
     expect(isProfileComplete({ ...base(), ukuran_baju: null })).toBe(false);
   });
 
+  it("rencana kedatangan hanya untuk peserta offline", () => {
+    const online = profileSchema.safeParse({ ...base(), keterangan_kehadiran: "online", ukuran_baju: "", rencana_kedatangan: "" });
+    expect(online.success && online.data.rencana_kedatangan).toBeNull();
+    // Nilai lama dari browser tetap dikosongkan untuk peserta online.
+    const dropped = profileSchema.safeParse({ ...base(), keterangan_kehadiran: "online" });
+    expect(dropped.success && dropped.data.rencana_kedatangan).toBeNull();
+    const offline = profileSchema.safeParse({ ...base(), rencana_kedatangan: "" });
+    expect(offline.success).toBe(false);
+    expect(!offline.success && offline.error.issues[0]?.message).toBe("Rencana kedatangan wajib diisi");
+    expect(
+      isProfileComplete({ ...base(), keterangan_kehadiran: "online", ukuran_baju: null, rencana_kedatangan: null })
+    ).toBe(true);
+    expect(isProfileComplete({ ...base(), rencana_kedatangan: null })).toBe(false);
+  });
+
   it("selfProfileSchema: email & jabatan dikunci (dibuang walau dikirim)", () => {
     const sent = {
       email: "penyusup@contoh.id",

@@ -3,7 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { PROFILE_COMPLETE_COLUMNS, arrivalSchema, isProfileComplete, selfProfileSchema } from "@/lib/profile-contact";
+import { PROFILE_COMPLETE_COLUMNS, PROFILE_LOCKED_MESSAGE, arrivalSchema, isProfileComplete, selfProfileSchema } from "@/lib/profile-contact";
 import { AVATAR_BUCKET, avatarFileError, avatarObjectPath } from "@/lib/avatar";
 import { CONTENT_TAGS } from "@/lib/content/schema";
 import { toUserRole } from "@/lib/user-schema";
@@ -51,6 +51,8 @@ export async function updateProfile(
 
   // Peserta dengan profil lengkap: data lain dikunci (hanya lewat panitia), rencana kedatangan tetap bisa diubah.
   const locked = toUserRole(account?.role) === "peserta" && isProfileComplete(account);
+  // Rencana kedatangan hanya untuk peserta offline: peserta online yang terkunci tidak punya field yang bisa diubah.
+  if (locked && account?.keterangan_kehadiran !== "offline") return { success: false, error: PROFILE_LOCKED_MESSAGE };
   const parsed = locked
     ? arrivalSchema.safeParse({ rencana_kedatangan: formData.get("rencana_kedatangan")?.toString() ?? "" })
     : selfProfileSchema.safeParse(Object.fromEntries(FIELDS.map((f) => [f, formData.get(f)?.toString() ?? ""])));

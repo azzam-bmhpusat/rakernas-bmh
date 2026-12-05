@@ -207,8 +207,30 @@ export function ProfileFields({
   const off = isPending || locked;
   const [arrival, setArrival] = useState(initial.rencanaKedatangan);
   const preview = formatArrival(wibLocalToIso(arrival));
-  // Ukuran baju hanya untuk peserta yang hadir offline (baju dibagikan di lokasi acara).
+  // Rencana kedatangan & ukuran baju hanya untuk peserta yang hadir offline (baju dibagikan di lokasi acara).
   const [mode, setMode] = useState(initial.keteranganKehadiran);
+  const arrivalField = mode === "offline" && (
+    <div className="mt-5 space-y-1.5">
+      <IconField id="rencana_kedatangan" missing={missing.has("rencana_kedatangan")} label="Rencana Kedatangan (WIB)" icon={CalendarClock}>
+        <InputGroupInput
+          id="rencana_kedatangan"
+          name="rencana_kedatangan"
+          type="datetime-local"
+          required
+          value={arrival}
+          onChange={(e) => setArrival(e.target.value)}
+          className={cn(inputClass, "scroll-mt-32")}
+          disabled={isPending}
+        />
+      </IconField>
+      {preview && (
+        <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
+          <CalendarClock className="size-3.5" aria-hidden="true" />
+          {preview}
+        </p>
+      )}
+    </div>
+  );
   const shirtSize = mode === "offline" && (
     <fieldset className="mt-5 space-y-2" disabled={off}>
       <legend className={cn(labelClass, "mb-2")}>
@@ -296,42 +318,20 @@ export function ProfileFields({
       </Section>
 
       <Section step={firstStep + 1} title="Kontak & Kedatangan" description="Dipakai panitia untuk koordinasi selama acara.">
-        <div className="grid gap-4 md:grid-cols-2">
-          <IconField id="no_whatsapp" missing={missing.has("no_whatsapp")} label="No WhatsApp" icon={Phone}>
-            <InputGroupInput
-              id="no_whatsapp"
-              name="no_whatsapp"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              required
-              defaultValue={initial.noWhatsapp}
-              placeholder="081234567890"
-              className={inputClass}
-              disabled={off}
-            />
-          </IconField>
-          <div className="space-y-1.5">
-            <IconField id="rencana_kedatangan" missing={missing.has("rencana_kedatangan")} label="Rencana Kedatangan (WIB)" icon={CalendarClock}>
-              <InputGroupInput
-                id="rencana_kedatangan"
-                name="rencana_kedatangan"
-                type="datetime-local"
-                required
-                value={arrival}
-                onChange={(e) => setArrival(e.target.value)}
-                className={cn(inputClass, "scroll-mt-32")}
-                disabled={isPending}
-              />
-            </IconField>
-            {preview && (
-              <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
-                <CalendarClock className="size-3.5" aria-hidden="true" />
-                {preview}
-              </p>
-            )}
-          </div>
-        </div>
+        <IconField id="no_whatsapp" missing={missing.has("no_whatsapp")} label="No WhatsApp" icon={Phone}>
+          <InputGroupInput
+            id="no_whatsapp"
+            name="no_whatsapp"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            required
+            defaultValue={initial.noWhatsapp}
+            placeholder="081234567890"
+            className={inputClass}
+            disabled={off}
+          />
+        </IconField>
 
         <fieldset className="mt-5" disabled={off}>
           <legend className={cn(labelClass, "mb-2")}>
@@ -370,6 +370,7 @@ export function ProfileFields({
           </div>
         </fieldset>
 
+        {arrivalField}
         {shirtSize}
       </Section>
     </>
@@ -432,6 +433,8 @@ export function ProfileForm({ initial, readOnly = false }: { initial: ProfileIni
   const router = useRouter();
   const [state, formAction, isPending] = useActionState<ProfileActionResult | null, FormData>(updateProfile, null);
   const { missing, formProps } = useMissingFields();
+  // Profil terkunci: hanya peserta offline yang masih punya field rencana kedatangan untuk disimpan.
+  const arrivalEditable = readOnly && initial.keteranganKehadiran === "offline";
 
   useEffect(() => {
     if (state?.success) {
@@ -456,12 +459,15 @@ export function ProfileForm({ initial, readOnly = false }: { initial: ProfileIni
       </div>
 
       {readOnly && (
-        <div className="flex items-start gap-2.5 border-t border-line bg-surface px-5 pt-4 text-sm text-ink-muted sm:px-7">
+        <div className={cn(
+          "flex items-start gap-2.5 border-t border-line bg-surface px-5 text-sm text-ink-muted sm:px-7",
+          arrivalEditable ? "pt-4" : "rounded-b-3xl py-4",
+        )}>
           <LockKeyhole className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-          <p>{PROFILE_LOCKED_MESSAGE} Rencana kedatangan masih dapat diubah.</p>
+          <p>{PROFILE_LOCKED_MESSAGE}{arrivalEditable && " Rencana kedatangan masih dapat diubah."}</p>
         </div>
       )}
-      <SubmitBar
+      {(!readOnly || arrivalEditable) && <SubmitBar
         error={state?.error}
         isPending={isPending}
         hint={readOnly ? "Perbarui bila jadwal kedatangan Anda berubah." : "Pastikan data sudah benar sebelum disimpan."}
@@ -469,7 +475,7 @@ export function ProfileForm({ initial, readOnly = false }: { initial: ProfileIni
         pendingLabel="Menyimpan..."
         icon={Save}
         inFlow
-      />
+      />}
     </form>
   );
 }

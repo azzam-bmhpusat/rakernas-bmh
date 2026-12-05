@@ -102,6 +102,20 @@ describe("profil peserta yang sudah lengkap dikunci", () => {
     expect(mocks.update).not.toHaveBeenCalled();
   });
 
+  it("peserta online yang terkunci tidak bisa mengubah apa pun", async () => {
+    mocks.row = { ...mocks.row, keterangan_kehadiran: "online", ukuran_baju: "", rencana_kedatangan: "" };
+    const res = await updateProfile(null, validForm());
+    expect(res.error).toMatch(/sudah lengkap dan dikunci/);
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("field rencana kedatangan hanya dirender saat Offline dipilih", () => {
+    const form = read("components/profile/profile-form.tsx");
+    expect(form).toMatch(/const arrivalField = mode === "offline" && \([\s\S]*?id="rencana_kedatangan"/);
+    expect(form).toContain("{arrivalField}");
+    expect(form.match(/id="rencana_kedatangan"/g)).toHaveLength(2); // IconField + input, hanya di blok offline
+  });
+
   it("form profil terkunci tetap membuka field rencana kedatangan", () => {
     const form = read("components/profile/profile-form.tsx");
     expect(form).toContain("const off = isPending || locked;");

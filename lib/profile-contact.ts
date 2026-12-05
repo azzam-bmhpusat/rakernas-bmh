@@ -106,39 +106,48 @@ const profileFields = profileContactSchema.extend({
   no_whatsapp: profileContactSchema.shape.no_whatsapp.pipe(
     z.string({ error: "No WhatsApp wajib diisi" })
   ),
-  rencana_kedatangan: profileContactSchema.shape.rencana_kedatangan.pipe(
-    z.string({ error: "Rencana kedatangan wajib diisi" })
-  ),
+  /** Wajib hanya untuk peserta offline (lihat withOfflineRules). */
+  rencana_kedatangan: profileContactSchema.shape.rencana_kedatangan,
   keterangan_kehadiran: z.enum(MODE_KEHADIRAN, { error: "Keterangan kehadiran wajib dipilih" }),
 });
 
-/** Ukuran baju hanya untuk peserta offline (wajib); peserta online disimpan null. */
-function withShirtRule<T extends z.ZodType<{ ukuran_baju: string | null; keterangan_kehadiran: string }>>(schema: T) {
+const requiredArrival = profileContactSchema.shape.rencana_kedatangan.pipe(
+  z.string({ error: "Rencana kedatangan wajib diisi" })
+);
+
+/** Ukuran baju & rencana kedatangan hanya untuk peserta offline (wajib); peserta online disimpan null. */
+function withOfflineRules<
+  T extends z.ZodType<{ ukuran_baju: string | null; rencana_kedatangan: string | null; keterangan_kehadiran: string }>,
+>(schema: T) {
   return schema
+    .refine((d) => d.keterangan_kehadiran !== "offline" || d.rencana_kedatangan !== null, {
+      message: "Rencana kedatangan wajib diisi",
+      path: ["rencana_kedatangan"],
+    })
     .refine((d) => d.keterangan_kehadiran !== "offline" || d.ukuran_baju !== null, {
       message: "Ukuran baju wajib dipilih",
       path: ["ukuran_baju"],
     })
-    .transform((d) => (d.keterangan_kehadiran === "offline" ? d : { ...d, ukuran_baju: null }));
+    .transform((d) => (d.keterangan_kehadiran === "offline" ? d : { ...d, ukuran_baju: null, rencana_kedatangan: null }));
 }
 
 /** Seluruh data profil yang bisa diedit user (email, data peserta, kontak, rencana kedatangan). */
-export const profileSchema = withShirtRule(profileFields);
+export const profileSchema = withOfflineRules(profileFields);
 
 /**
  * Data yang boleh diubah peserta sendiri di /profile. Email (akun login) dan jabatan
  * dikunci: hanya admin yang mengubahnya lewat Manajemen User.
  */
-export const selfProfileSchema = withShirtRule(profileFields.omit({ email: true, jabatan: true }));
+export const selfProfileSchema = withOfflineRules(profileFields.omit({ email: true, jabatan: true }));
 
 /** Satu-satunya data yang masih boleh diubah peserta setelah profilnya lengkap (dikunci). */
-export const arrivalSchema = z.object({ rencana_kedatangan: profileFields.shape.rencana_kedatangan });
+export const arrivalSchema = z.object({ rencana_kedatangan: requiredArrival });
 
 /** Profil peserta yang sudah lengkap dikunci di /profile (tampilan dan server). */
 export const PROFILE_LOCKED_MESSAGE = "Profil Anda sudah lengkap dan dikunci.";
 
 /** Data yang diisi lewat halaman publik /form: semua field wajib, termasuk jabatan (email, nama, dan perwakilan daerah dikunci; hanya admin yang mengubah). Ukuran baju hanya untuk peserta offline. */
-export const participantFormSchema = withShirtRule(
+export const participantFormSchema = withOfflineRules(
   profileFields.omit({ email: true, nama: true, perwakilan_daerah: true })
 );
 
@@ -218,7 +227,9 @@ export const PROFILE_STATUS_LABEL: Record<ProfileStatus, string> = {
 
 /** Kelengkapan profil: jumlah field terisi dan statusnya (kosong / sebagian / lengkap). */
 export function profileStatus(p: CompletenessInput): { status: ProfileStatus; filled: number; total: number } {
-  const fields = PROFILE_COMPLETE_FIELDS.filter((k) => k !== "ukuran_baju" || p?.keterangan_kehadiran !== "online");
+  // Ukuran baju & rencana kedatangan hanya untuk peserta offline.
+  const online = p?.keterangan_kehadiran === "online";
+  const fields = PROFILE_COMPLETE_FIELDS.filter((k) => !online || (k !== "ukuran_baju" && k !== "rencana_kedatangan"));
   const total = fields.length;
   const filled = p
     ? fields.filter((k) => {
