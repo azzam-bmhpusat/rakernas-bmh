@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cn } from "cn";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type HariRamai = { day_int: number; day_text: string; hours: number[] };
 
@@ -12,6 +13,33 @@ const URUTAN_JAM = [...Array.from({ length: 18 }, (_, i) => i + 6), 0, 1, 2, 3];
 
 /** getDay(): 0 = Minggu -> format BestTime (0 = Senin). */
 const hariIni = () => (new Date().getDay() + 6) % 7;
+
+// Tinggi batang skeleton (%), satu per jam di URUTAN_JAM: pola ramai siang-sore yang khas.
+const TINGGI_SKELETON = [15, 25, 35, 45, 55, 65, 70, 65, 55, 50, 55, 65, 75, 80, 70, 55, 40, 25, 15, 10, 8, 5];
+
+/** Placeholder seukuran chart agar isi drawer tidak melompat saat data datang. */
+function JamRamaiSkeleton() {
+  return (
+    <div role="status" aria-busy="true" className="rounded-xl border border-line p-3">
+      <span className="sr-only">Memuat jam ramai…</span>
+      <div aria-hidden="true" className="mb-3 flex justify-between">
+        {LABEL_HARI.map((label) => (
+          <Skeleton key={label} className="h-8 w-7" />
+        ))}
+      </div>
+      <div aria-hidden="true" className="flex h-28 items-end gap-[3px]">
+        {URUTAN_JAM.map((jam, i) => (
+          <Skeleton key={jam} data-bar="" className="flex-1 rounded-sm" style={{ height: `${TINGGI_SKELETON[i]}%` }} />
+        ))}
+      </div>
+      <div aria-hidden="true" className="mt-1 flex justify-between">
+        {Array.from({ length: 8 }, (_, i) => (
+          <Skeleton key={i} className="h-[15px] w-3" />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function JamRamaiChart({ tempat }: { tempat: string }) {
   const [state, setState] = useState<{ tempat: string; week: HariRamai[] | null; error: boolean } | null>(null);
@@ -31,9 +59,7 @@ export function JamRamaiChart({ tempat }: { tempat: string }) {
   // Abaikan hasil tempat sebelumnya saat drawer pindah tempat.
   const current = state?.tempat === tempat ? state : null;
 
-  if (!current) {
-    return <p className="text-[13px] text-ink-muted" aria-live="polite">Memuat jam ramai…</p>;
-  }
+  if (!current) return <JamRamaiSkeleton />;
   if (current.error || !current.week) {
     return <p className="rounded-xl bg-muted px-3 py-2.5 text-[13px] text-ink-muted">Data jam ramai belum tersedia untuk tempat ini.</p>;
   }
