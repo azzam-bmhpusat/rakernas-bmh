@@ -237,8 +237,8 @@ export const RUNDOWN_DATA: Record<"hari1" | "hari2" | "hari3", RundownItem[]> = 
     },
   ],
   hari2: [
-    { time: "03.00 - 04.00", title: "Sholat Lail", pic: [{ role: "Imam", name: "Kadir" }] },
-    { time: "04.00 - 04.30", title: "Sholat Shubuh & Wirid", pic: [{ role: "Imam & Wirid", name: "Bati" }] },
+    { time: "03.00 - 04.00", title: "Sholat Lail", pic: [{ role: "Imam", name: "Ustadz. Kadir" }] },
+    { time: "04.00 - 04.30", title: "Sholat Shubuh & Wirid", pic: [{ role: "Imam & Wirid", name: "Ustadz. Bati" }] },
     { time: "04.30 - 06.00", title: "H. Tausiyah (1)", pic: [{ role: "Pemateri", name: "K.H. Naspi Arsyad, Lc." }, { role: "MC", name: "IAZ" }] },
     { time: "06.00 - 08.00", title: "Olahraga, sarapan dan persiapan" },
     { time: "08.00 - 10.00", title: "I. Presentasi Direktorat Prodaya", pic: [{ role: "Pemateri", name: "Kadir, S.Pd., M.M. & Rama W., S.Sos" }, NOTULENSI, ADMIN_ZOOM] },
@@ -253,8 +253,8 @@ export const RUNDOWN_DATA: Record<"hari1" | "hari2" | "hari3", RundownItem[]> = 
     { time: "20.30 - 21.30", title: "N. Presentasi Pengawasan", pic: [{ role: "Pemateri", name: "Drs. Wahyu Rahman, M.E." }, { role: "MC", name: "IAZ" }, NOTULENSI, ADMIN_ZOOM] },
   ],
   hari3: [
-    { time: "03.00 - 04.00", title: "Sholat Lail", pic: [{ role: "Imam", name: "Bati" }] },
-    { time: "04.00 - 04.30", title: "Sholat Shubuh & Wirid", pic: [{ role: "Imam & Wirid", name: "IAZ" }] },
+    { time: "03.00 - 04.00", title: "Sholat Lail", pic: [{ role: "Imam", name: "Ustadz. Bati" }] },
+    { time: "04.00 - 04.30", title: "Sholat Shubuh & Wirid", pic: [{ role: "Imam & Wirid", name: "Ustadz. Ismail" }] },
     { time: "04.30 - 06.00", title: "O. Tausiyah (2)", pic: [{ role: "Pemateri", name: "K.H. Dr. Nashrul Haq, Lc., M.A." }, { role: "MC", name: "Syam" }] },
     { time: "06.00 - 07.00", title: "Olahraga, sarapan dan persiapan" },
     { time: "07.00 - 08.30", title: "P. Workshop Project Manajemen", pic: [{ role: "Pemateri", name: "Nurhadi + Rizky As'ady" }] },
