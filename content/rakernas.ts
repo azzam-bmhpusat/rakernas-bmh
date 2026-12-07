@@ -326,11 +326,11 @@ export const LOCATION_DATA = {
   address: EVENT_INFO.address,
   mapsUrl: EVENT_INFO.mapsUrl,
   mapsButtonLabel: "Google Map Hotel Luminor",
-  // Foto potret 224x298 di public/galeri-fasilitas-hotel (kartu galeri berasio 3:4).
+  // Foto potret rasio 3:4 di public/galeri-fasilitas-hotel (kartu galeri berasio 3:4).
   gallery: [
     { src: "/galeri-fasilitas-hotel/gedung.jpg", caption: "Gedung" },
-    { src: "/galeri-fasilitas-hotel/ruang-acara.jpg", caption: "Ruang Acara" },
-    { src: "/galeri-fasilitas-hotel/ruang-makan.jpg", caption: "Ruang Makan" },
+    { src: "/galeri-fasilitas-hotel/ruang-acara.png", caption: "Ruang Acara" },
+    { src: "/galeri-fasilitas-hotel/ruang-makan.png", caption: "Ruang Makan" },
     { src: "/galeri-fasilitas-hotel/kamar.jpg", caption: "Kamar" },
     { src: "/galeri-fasilitas-hotel/belakang-gedung.jpg", caption: "Belakang Gedung" },
   ] as GalleryItem[],

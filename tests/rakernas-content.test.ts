@@ -60,7 +60,7 @@ describe("Fase 1 — Konten Bertipe (PRD Rakernas BMH)", () => {
       const expectedCaptions = ["Gedung", "Ruang Acara", "Ruang Makan", "Kamar", "Belakang Gedung"];
       LOCATION_DATA.gallery.forEach((item, idx) => {
         expect(item.caption).toBe(expectedCaptions[idx]);
-        expect(item.src).toMatch(/^\/galeri-fasilitas-hotel\/[a-z-]+\.jpg$/);
+        expect(item.src).toMatch(/^\/galeri-fasilitas-hotel\/[a-z-]+\.(jpg|png)$/);
       });
     });
 

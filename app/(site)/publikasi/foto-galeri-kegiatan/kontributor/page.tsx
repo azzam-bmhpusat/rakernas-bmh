@@ -27,7 +27,7 @@ export default function FotoKontributorPage() {
           share={{ path: KONTRIBUTOR_PATH }}
           badge={{ icon: Users, label: "Dari peserta" }}
           description="Foto kegiatan Rakernas yang dikirim langsung oleh peserta. Klik foto untuk melihat lebih besar dan mengunduhnya."
-          image="/galeri-fasilitas-hotel/ruang-acara.jpg"
+          image="/galeri-fasilitas-hotel/ruang-acara.png"
           stats={[]}
         />
       }
