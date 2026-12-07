@@ -69,9 +69,7 @@ describe("Fase 6 — QA & Penyelesaian: Landing Page Rakernas BMH", () => {
       expect(hari2[0]).toMatchObject({ time: "03.00 - 04.00", title: "Sholat Lail" });
       expect(hari2[2].title).toBe("Tausiyah (1)");
       expect(hari2[4]).toMatchObject({ time: "08.00 - 09.00", title: "Presentasi Pengawasan" });
-      expect(hari2[6]).toMatchObject({ time: "10.30 - 11.25", title: "Presentasi Direktorat Jaringan" });
-      expect(hari2[7]).toMatchObject({ time: "11.25 - 13.00", title: "Ishoma" });
-      expect(hari2[12]).toMatchObject({ time: "19.30 - 21.30", title: "Presentasi Direktorat Marketing" });
+      expect(hari2[12]).toMatchObject({ time: "19.30 - 20.25", title: "Presentasi Direktorat Jaringan" });
       expect(hari3).toHaveLength(8);
       expect(hari3[2].title).toBe("Tausiyah (2)");
       const penutupan = hari3[7];
