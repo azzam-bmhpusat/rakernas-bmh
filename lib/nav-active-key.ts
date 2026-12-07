@@ -4,6 +4,7 @@ export type NavKey =
   | "rundown"
   | "dresscode"
   | "kamar-hotel"
+  | "peraturan-acara"
   | "publikasi"
   | "profile";
 
@@ -16,9 +17,18 @@ export function keyForHref(href: string): NavKey | null {
   if (href === "#rundown") return "rundown";
   if (href === "#dresscode") return "dresscode";
   if (href.startsWith("/informasi-kamar-hotel")) return "kamar-hotel";
+  if (href.startsWith("/peraturan-acara")) return "peraturan-acara";
   if (href.startsWith("/publikasi")) return "publikasi";
   if (href.startsWith("/profile")) return "profile";
   return null;
+}
+
+/**
+ * Path yang menentukan menu aktif: di /login dipakai halaman tujuan (?next=) agar menu
+ * halaman yang meminta login tetap aktif; selain itu pathname apa adanya.
+ */
+export function navPathFor(pathname: string, loginNext: string | null): string {
+  return pathname === "/login" && loginNext ? loginNext : pathname;
 }
 
 /**

@@ -159,7 +159,7 @@ export function RundownSection({ startsAt = DEFAULT_EVENT_SETTINGS.startsAt }: {
                         <section key={`${uniqueId}-${key}-g${gi}`} className="flex flex-col gap-0.5 md:gap-1">
                           {group.section && (
                             <h3 className="flex items-center gap-2 pb-1.5 font-heading text-[15px] font-semibold text-primary md:gap-2.5 md:pb-2 md:text-[17px]">
-                              <span aria-hidden="true" className="h-4 w-1 rounded-[2px] bg-brand-gold md:h-[18px]" />
+                              <span aria-hidden="true" className="text-brand-gold">❖</span>
                               {group.section}
                             </h3>
                           )}
@@ -182,7 +182,12 @@ export function RundownSection({ startsAt = DEFAULT_EVENT_SETTINGS.startsAt }: {
                                     {item.time.replace(" - ", " – ")}
                                   </span>
                                   <div className="min-w-0 flex-1">
-                                    <p className="text-sm/[21px] text-[#073B33] md:text-[15px]/[23px]">{mainTitle}</p>
+                                    <p className="text-sm/[21px] text-[#073B33] md:text-[15px]/[23px]">
+                                      {item.core && !group.section && (
+                                        <span aria-hidden="true" className="mr-1.5 text-brand-gold">❖</span>
+                                      )}
+                                      {mainTitle}
+                                    </p>
                                     {subtitle && <p className="mt-0.5 text-xs text-ink-muted md:text-sm">{subtitle}</p>}
                                     {item.details && item.details.length > 0 && (
                                       <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-ink-muted marker:font-medium marker:text-primary md:text-sm">
@@ -194,8 +199,12 @@ export function RundownSection({ startsAt = DEFAULT_EVENT_SETTINGS.startsAt }: {
                                     {item.pic && item.pic.length > 0 && (
                                       <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted md:text-[13px]">
                                         {item.pic.map(({ role, name }) => (
-                                          <div key={`${role}-${name}`} className="flex gap-1">
-                                            <dt className="shrink-0 font-semibold text-[#1E7F62]">{role}:</dt>
+                                          <div key={`${role ?? ""}-${name}`} className="flex gap-1">
+                                            {role ? (
+                                              <dt className="shrink-0 font-semibold text-[#1E7F62]">{role}:</dt>
+                                            ) : (
+                                              <dt className="sr-only">Pengisi acara</dt>
+                                            )}
                                             <dd>{name}</dd>
                                           </div>
                                         ))}

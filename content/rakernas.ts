@@ -30,10 +30,13 @@ export interface RundownItem {
   details?: string[];
   /** Penanggung jawab acara: PIC, MC, pemateri, notulensi, admin Zoom, imam, dll. */
   pic?: RundownPic[];
+  /** Inti acara: ditandai ❖ di tampilan (di Hari 1 lewat judul bagian). */
+  core?: boolean;
 }
 
 export interface RundownPic {
-  role: string;
+  /** Label peran; kosong = nama ditampilkan tanpa label. */
+  role?: string;
   name: string;
 }
 
@@ -169,100 +172,110 @@ export const NAV_MENU: NavMenuEntry[] = [
 // Rundown resmi Rakernas BMH 2027. Tanggal tiap hari dihitung dari pengaturan acara (event_settings.starts_at).
 // `section` = judul bagian (dikelompokkan di tampilan), `details` = sub-poin bernomor.
 const PANITIA: RundownPic[] = [{ role: "PIC", name: "Panitia" }];
-const HADROH: RundownPic[] = [{ role: "Penampil", name: "Tim Hadroh Santri YPPH Depok" }];
+const HADROH: RundownPic[] = [{ name: "Tim Hadroh Santri YPPH Depok" }];
 const NOTULENSI: RundownPic = { role: "Notulensi", name: "Rizki A" };
 const ADMIN_ZOOM: RundownPic = { role: "Admin Zoom", name: "Firman" };
 
 export const RUNDOWN_DATA: Record<"hari1" | "hari2" | "hari3", RundownItem[]> = {
   hari1: [
-    { section: "A. Registrasi Peserta", time: "10.00 - 12.00", title: "Kedatangan peserta di lobi utama hotel, dilanjutkan menuju area registrasi", pic: PANITIA },
-    { section: "A. Registrasi Peserta", time: "10.00 - 12.00", title: "A. Registrasi ulang dan pengambilan goodybag Rakernas Kit di meja registrasi", pic: PANITIA },
-    { section: "A. Registrasi Peserta", time: "10.00 - 12.00", title: "Makan siang dan istirahat di ruang transit/restoran", pic: PANITIA },
-    { section: "A. Registrasi Peserta", time: "12.00 - 12.30", title: "Shalat berjamaah di musholla", pic: PANITIA },
-    { section: "A. Registrasi Peserta", time: "12.30 - 12.45", title: "Peserta memasuki ruang acara paling lambat pukul 12.45 WIB", pic: PANITIA },
+    { section: "Registrasi Peserta", time: "10.00 - 12.00", title: "Kedatangan peserta di lobi utama hotel, dilanjutkan menuju area registrasi", pic: PANITIA },
+    { section: "Registrasi Peserta", time: "10.00 - 12.00", title: "Registrasi ulang dan pengambilan goodybag Rakernas Kit di meja registrasi", pic: PANITIA },
+    { section: "Registrasi Peserta", time: "10.00 - 12.00", title: "Makan siang dan istirahat di ruang transit/restoran", pic: PANITIA },
+    { section: "Registrasi Peserta", time: "12.00 - 12.30", title: "Shalat berjamaah di musholla", pic: PANITIA },
+    { section: "Registrasi Peserta", time: "12.30 - 12.45", title: "Peserta memasuki ruang acara paling lambat pukul 12.45 WIB", pic: PANITIA },
 
-    { section: "B. Pembukaan", time: "12.30 - 12.45", title: "Ruang Zoom untuk peserta online dibuka", pic: PANITIA },
-    { section: "B. Pembukaan", time: "12.45 - 13.00", title: "Penampilan Tim Hadroh dari Santri Binaan BMH", pic: HADROH },
-    { section: "B. Pembukaan", time: "13.00 - 13.10", title: "B. Pembukaan oleh MC", pic: [{ role: "MC", name: "Mr. Hadi dan Dian (memakai pakaian adat nusantara)" }] },
-    { section: "B. Pembukaan", time: "13.10 - 13.20", title: "Tilawah", pic: [{ role: "Qari", name: "Ruhul Muhammad" }] },
-    { section: "B. Pembukaan", time: "13.20 - 13.30", title: "Menyanyikan Indonesia Raya & Mars BMH", pic: [{ role: "Dirigen", name: "Firman (Panitia)" }] },
-    { section: "B. Pembukaan", time: "13.30 - 13.40", title: "Penampilan Tim Hadroh", pic: HADROH },
-    { section: "B. Pembukaan", time: "13.40 - 13.50", title: "Sambutan Ketua Panitia Rakernas BMH", pic: [{ role: "Sambutan", name: "Bati, S.Psi M.M" }] },
-    { section: "B. Pembukaan", time: "13.50 - 14.00", title: "Sambutan Ketua Pengurus BMH", pic: [{ role: "Sambutan", name: "Supendi, M.M." }] },
-    { section: "B. Pembukaan", time: "14.00 - 14.10", title: "Sambutan Ketua Pembina BMH", pic: [{ role: "Sambutan", name: "Dr. Suwito Fatah, M.M" }] },
-    { section: "B. Pembukaan", time: "14.10 - 14.25", title: "Sambutan Dirzawa Kemenag RI dan pembukaan acara secara resmi", pic: [{ role: "Sambutan", name: "Prof. Dr. Waryono Abdul Ghofar" }] },
+    { section: "Pembukaan", time: "12.30 - 12.45", title: "Ruang Zoom untuk peserta online dibuka", pic: PANITIA },
+    { section: "Pembukaan", time: "12.45 - 13.00", title: "Penampilan Tim Hadroh dari Santri Binaan BMH", pic: HADROH },
+    { section: "Pembukaan", time: "13.00 - 13.10", title: "Pembukaan oleh MC", pic: [{ role: "MC", name: "Mr. Hadi dan Dian" }] },
+    { section: "Pembukaan", time: "13.10 - 13.20", title: "Tilawah", pic: [{ role: "Qari", name: "Ustadz. Ruhul Muhammad" }] },
+    { section: "Pembukaan", time: "13.20 - 13.30", title: "Menyanyikan Indonesia Raya & Mars BMH", pic: [{ role: "Dirigen", name: "Firman (Panitia)" }] },
+    { section: "Pembukaan", time: "13.30 - 13.40", title: "Penampilan Tim Hadroh", pic: HADROH },
+    { section: "Pembukaan", time: "13.40 - 13.50", title: "Sambutan Ketua Panitia Rakernas BMH", pic: [{ role: "Sambutan", name: "Bati, S.Psi M.M" }] },
+    { section: "Pembukaan", time: "13.50 - 14.00", title: "Sambutan Ketua Pengurus BMH", pic: [{ role: "Sambutan", name: "Supendi, S.Kom., M.M." }] },
+    { section: "Pembukaan", time: "14.00 - 14.15", title: "Sambutan Ketua Pembina BMH dan Pembukaan Acara secara resmi", pic: [{ role: "Sambutan", name: "Dr. Suwito Fatah, M.M" }] },
     {
-      section: "B. Pembukaan",
-      time: "14.25 - 14.55",
+      section: "Pembukaan",
+      time: "14.15 - 14.45",
       title: "Pengumuman dan penyerahan Apresiasi BMH Award 2026 + foto bersama",
       pic: [
         { role: "Diumumkan", name: "MC" },
         { role: "Diserahkan", name: "Dirzawa, Ketua Pembina, Ketua Pengawas (masing-masing didampingi 1 pengurus BMH)" },
       ],
     },
-    { section: "B. Pembukaan", time: "14.45 - 14.55", title: "Pembacaan doa", pic: [{ role: "Doa", name: "Suhardi Sukiman, S.Th.I., M.Pd. (Ketua DPW Hidayatullah DKI Jakarta)" }] },
-    { section: "B. Pembukaan", time: "14.55 - 15.50", title: "Penutup acara oleh MC", pic: [{ role: "MC", name: "Mr. Hadi dan Dian" }] },
+    { section: "Pembukaan", time: "14.45 - 14.55", title: "Pembacaan doa", pic: [{ role: "Doa", name: "Ustadz. Suhardi Sukiman, S.Th.I., M.Pd. (Ketua DPW Hidayatullah DKI Jakarta)" }] },
+    { section: "Pembukaan", time: "14.55 - 15.00", title: "Penutup acara oleh MC", pic: [{ role: "MC", name: "Mr. Hadi dan Dian" }] },
 
-    { section: "C. Check-in Kamar Hotel", time: "15.00 - 16.00", title: "C. Check-in kamar hotel (kunci diambil di meja registrasi)", pic: PANITIA },
+    { section: "Check-in Kamar Hotel", time: "15.00 - 16.00", title: "Check-in kamar hotel (kunci diambil di meja registrasi)", pic: PANITIA },
 
     {
-      section: "D. Orientasi Kelembagaan",
+      section: "Orientasi Kelembagaan",
       time: "16.00 - 16.40",
-      title: "D. Orientasi Kelembagaan",
-      pic: [{ role: "Pemateri", name: "Dr. Suwito Fatah, M.M." }, { role: "MC", name: "Bati" }, NOTULENSI, ADMIN_ZOOM],
+      title: "Orientasi Kelembagaan",
+      core: true,
+      pic: [{ role: "Narasumber", name: "Dr. Suwito Fatah, M.M." }, { role: "MC", name: "Bati" }, NOTULENSI, ADMIN_ZOOM],
     },
-    { section: "D. Orientasi Kelembagaan", time: "16.40 - 16.50", title: "Coffee Break" },
+    { section: "Orientasi Kelembagaan", time: "16.40 - 16.50", title: "Coffee Break" },
 
     {
-      section: "E. Laporan Kinerja BMH 2026",
+      section: "Isu Strategis Pengelolaan Zakat Nasional",
       time: "16.50 - 17.45",
-      title: "E. Laporan Kinerja BMH 2026",
-      pic: [{ role: "Pemateri", name: "Rama Wijaya, S.Sos" }, { role: "MC", name: "Syam" }, NOTULENSI, ADMIN_ZOOM],
+      title: "Isu Strategis Pengelolaan Zakat Nasional",
+      core: true,
+      pic: [{ role: "Narasumber", name: "Prof. Dr. Waryono Abdul Ghofar, M.Ag." }, { role: "MC", name: "Rama Wijaya, S.Sos" }, NOTULENSI, ADMIN_ZOOM],
     },
-    { section: "E. Laporan Kinerja BMH 2026", time: "17.45 - 19.30", title: "Ishoma" },
+    { section: "Isu Strategis Pengelolaan Zakat Nasional", time: "17.45 - 19.30", title: "Ishoma" },
 
     {
-      section: "F. Sosialisasi Kebijakan",
-      time: "19.30 - 20.25",
-      title: "F. Sosialisasi Kebijakan",
-      pic: [{ role: "Pemateri", name: "Rama Wijaya, S.Sos" }, { role: "MC", name: "IAZ" }, NOTULENSI, ADMIN_ZOOM],
+      section: "Laporan Kinerja BMH 2026",
+      time: "19.30 - 20.00",
+      title: "Laporan Kinerja BMH 2026",
+      core: true,
+      pic: [{ role: "Narasumber", name: "Rama Wijaya, S.Sos" }, { role: "MC", name: "IAZ" }, NOTULENSI, ADMIN_ZOOM],
     },
-    { section: "F. Sosialisasi Kebijakan", time: "20.25 - 20.30", title: "Coffee Break" },
 
     {
-      section: "G. Paparan Strategi 2027",
+      section: "Sosialisasi Kebijakan",
+      time: "20.00 - 20.30",
+      title: "Sosialisasi Kebijakan",
+      core: true,
+      pic: [{ role: "Narasumber", name: "Tri Winarno, S.E., M.M." }, { role: "MC", name: "IAZ" }, NOTULENSI, ADMIN_ZOOM],
+    },
+
+    {
+      section: "Paparan Strategi 2027",
       time: "20.30 - 21.30",
-      title: "G. Paparan Strategi 2027",
-      pic: [{ role: "Pemateri", name: "Supendi, M.M" }, { role: "MC", name: "Bati" }, NOTULENSI, ADMIN_ZOOM],
+      title: "Paparan Strategi 2027",
+      core: true,
+      pic: [{ role: "Narasumber", name: "Supendi, S.Kom., M.M" }, { role: "MC", name: "Bati" }, NOTULENSI, ADMIN_ZOOM],
     },
   ],
   hari2: [
     { time: "03.00 - 04.00", title: "Sholat Lail", pic: [{ role: "Imam", name: "Ustadz. Kadir" }] },
     { time: "04.00 - 04.30", title: "Sholat Shubuh & Wirid", pic: [{ role: "Imam & Wirid", name: "Ustadz. Bati" }] },
-    { time: "04.30 - 06.00", title: "H. Tausiyah (1)", pic: [{ role: "Pemateri", name: "K.H. Naspi Arsyad, Lc." }, { role: "MC", name: "IAZ" }] },
+    { time: "04.30 - 06.00", title: "Tausiyah (1)", core: true, pic: [{ role: "Narasumber", name: "K.H. Naspi Arsyad, Lc." }, { role: "MC", name: "IAZ" }] },
     { time: "06.00 - 08.00", title: "Olahraga, sarapan dan persiapan" },
-    { time: "08.00 - 10.00", title: "I. Presentasi Direktorat Prodaya", pic: [{ role: "Pemateri", name: "Kadir, S.Pd., M.M. & Rama W., S.Sos" }, NOTULENSI, ADMIN_ZOOM] },
-    { time: "10.00 - 12.00", title: "J. Presentasi Direktorat Marketing", pic: [{ role: "Pemateri", name: "Zainal Abidin, S.M. & Tri Winarno, S.E., M.M." }, NOTULENSI, ADMIN_ZOOM] },
-    { time: "12.00 - 13.00", title: "Ishoma" },
-    { time: "13.00 - 15.00", title: "K. Presentasi Direktorat Seklem", pic: [{ role: "Pemateri", name: "Bati, S.Psi., M.M. & Rama Wijaya, S.Sos" }, NOTULENSI, ADMIN_ZOOM] },
+    { time: "08.00 - 09.00", title: "Presentasi Pengawasan", core: true, pic: [{ role: "Narasumber", name: "Drs. Wahyu Rahman, M.E." }, { role: "MC", name: "IAZ" }, NOTULENSI, ADMIN_ZOOM] },
+    { time: "09.00 - 10.30", title: "Presentasi Direktorat Prodaya", core: true, pic: [{ role: "Narasumber", name: "Kadir, S.Pd., M.M. & Rama W., S.Sos" }, NOTULENSI, ADMIN_ZOOM] },
+    { time: "10.30 - 11.25", title: "Presentasi Direktorat Jaringan", core: true, pic: [{ role: "Narasumber", name: "Firjun Zainaly & Rama W., S.Sos" }] },
+    { time: "11.25 - 13.00", title: "Ishoma" },
+    { time: "13.00 - 15.00", title: "Presentasi Direktorat Seklem", core: true, pic: [{ role: "Narasumber", name: "Bati, S.Psi., M.M. & Rama Wijaya, S.Sos" }, NOTULENSI, ADMIN_ZOOM] },
     { time: "15.00 - 16.00", title: "Coffee Break" },
-    { time: "16.00 - 17.30", title: "L. Presentasi Direktorat Operasional", pic: [{ role: "Pemateri", name: "Dr. Eko Mulyansyah, M.Ak & Tri Winarno, S.E., M.M." }, NOTULENSI, ADMIN_ZOOM] },
+    { time: "16.00 - 17.30", title: "Presentasi Direktorat Operasional", core: true, pic: [{ role: "Narasumber", name: "Dr. Eko Mulyansyah, M.Ak & Tri Winarno, S.E., M.M." }, NOTULENSI, ADMIN_ZOOM] },
     { time: "17.30 - 19.30", title: "Ishoma" },
-    { time: "19.30 - 20.25", title: "M. Presentasi Direktorat Jaringan", pic: [{ role: "Pemateri", name: "Firjun Zainaly & Rama W., S.Sos" }] },
-    { time: "20.25 - 20.30", title: "Coffee Break" },
-    { time: "20.30 - 21.30", title: "N. Presentasi Pengawasan", pic: [{ role: "Pemateri", name: "Drs. Wahyu Rahman, M.E." }, { role: "MC", name: "IAZ" }, NOTULENSI, ADMIN_ZOOM] },
+    { time: "19.30 - 21.30", title: "Presentasi Direktorat Marketing", core: true, pic: [{ role: "Narasumber", name: "Zainal Abidin, S.M. & Tri Winarno, S.E., M.M." }, NOTULENSI, ADMIN_ZOOM] },
   ],
   hari3: [
     { time: "03.00 - 04.00", title: "Sholat Lail", pic: [{ role: "Imam", name: "Ustadz. Bati" }] },
     { time: "04.00 - 04.30", title: "Sholat Shubuh & Wirid", pic: [{ role: "Imam & Wirid", name: "Ustadz. Ismail" }] },
-    { time: "04.30 - 06.00", title: "O. Tausiyah (2)", pic: [{ role: "Pemateri", name: "K.H. Dr. Nashrul Haq, Lc., M.A." }, { role: "MC", name: "Syam" }] },
+    { time: "04.30 - 06.00", title: "Tausiyah (2)", core: true, pic: [{ role: "Narasumber", name: "K.H. Dr. Nashrul Haq, Lc., M.A." }, { role: "MC", name: "Syam" }] },
     { time: "06.00 - 07.00", title: "Olahraga, sarapan dan persiapan" },
-    { time: "07.00 - 08.30", title: "P. Workshop Project Manajemen", pic: [{ role: "Pemateri", name: "Nurhadi + Rizky As'ady" }] },
-    { time: "08.30 - 10.00", title: "W. Leadership Training", pic: [{ role: "Pemateri", name: "Mazz Reza Pranata" }] },
-    { time: "10.00 - 10.30", title: "X. Pembacaan Rekomendasi", pic: [{ role: "PIC", name: "Sekretaris Pengurus" }] },
+    { time: "07.00 - 08.30", title: "Workshop Project Manajemen", core: true, pic: [{ role: "Narasumber", name: "Nurhadi + Rizky As'ady" }] },
+    { time: "08.30 - 10.00", title: "Leadership Training", core: true, pic: [{ role: "Narasumber", name: "Mazz Reza Pranata" }] },
+    { time: "10.00 - 10.30", title: "Pembacaan Rekomendasi", core: true, pic: [{ role: "PIC", name: "Sekretaris Pengurus" }] },
     {
       time: "10.30 - 12.00",
-      title: "Y. Penutupan",
+      title: "Penutupan",
+      core: true,
       pic: [
         { role: "Pembukaan & Penutup", name: "MC" },
         { role: "Tilawah", name: "Amil" },

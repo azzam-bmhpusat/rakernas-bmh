@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyForHref, resolveSpyKey } from "@/lib/nav-active-key";
+import { keyForHref, navPathFor, resolveSpyKey } from "@/lib/nav-active-key";
 
 describe("keyForHref", () => {
   it("memetakan href menu dan hash ke kunci", () => {
@@ -8,9 +8,23 @@ describe("keyForHref", () => {
     expect(keyForHref("#rundown")).toBe("rundown");
     expect(keyForHref("#dresscode")).toBe("dresscode");
     expect(keyForHref("/informasi-kamar-hotel")).toBe("kamar-hotel");
+    expect(keyForHref("/peraturan-acara")).toBe("peraturan-acara");
     expect(keyForHref("/publikasi/notula-rapat")).toBe("publikasi");
     expect(keyForHref("/profile")).toBe("profile");
     expect(keyForHref("")).toBeNull();
+  });
+});
+
+describe("navPathFor", () => {
+  it("di /login memakai halaman tujuan ?next=", () => {
+    expect(keyForHref(navPathFor("/login", "/informasi-kamar-hotel"))).toBe("kamar-hotel");
+    expect(keyForHref(navPathFor("/login", "/publikasi/foto-galeri-kegiatan"))).toBe("publikasi");
+    expect(keyForHref(navPathFor("/login", "/publikasi/materi-presentasi-rakernas"))).toBe("publikasi");
+    expect(keyForHref(navPathFor("/login", "/publikasi/notula-rapat"))).toBe("publikasi");
+  });
+  it("/login tanpa next tidak mengaktifkan menu; halaman lain memakai pathname", () => {
+    expect(keyForHref(navPathFor("/login", null))).toBeNull();
+    expect(navPathFor("/profile", "/publikasi/notula-rapat")).toBe("/profile");
   });
 });
 

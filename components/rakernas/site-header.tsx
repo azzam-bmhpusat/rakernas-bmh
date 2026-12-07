@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   createElement,
   Suspense,
@@ -63,6 +63,7 @@ import { scrollToElementWhenReady } from "@/lib/scroll-to-element";
 import { QrAbsenDialog } from "@/components/profile/qr-absen-dialog";
 import {
   keyForHref,
+  navPathFor,
   resolveSpyKey,
   TOP_THRESHOLD_PX,
   type NavKey,
@@ -119,7 +120,10 @@ export function SiteHeader({
   const hoverPill = useRef<HTMLSpanElement>(null);
   const lenis = useLenis();
   const pathname = usePathname();
-  const { activeKey, select } = useNavActiveKey(pathname, lenis);
+  const [loginNext, setLoginNext] = useState<string | null>(null);
+  /** Path penentu menu aktif (di /login: halaman tujuan ?next=). */
+  const navPath = navPathFor(pathname, loginNext);
+  const { activeKey, select } = useNavActiveKey(navPath, lenis);
   const { containerRef: desktopNavRef, indicatorRef: desktopPillRef } =
     useSlidingIndicator<HTMLElement>(activeKey);
 
@@ -203,7 +207,7 @@ export function SiteHeader({
                   key={entry.label}
                   group={entry}
                   active={activeKey === "publikasi"}
-                  pathname={pathname}
+                  pathname={navPath}
                   onSelect={select}
                 />
               );
@@ -232,7 +236,7 @@ export function SiteHeader({
       {/* Di luar <header>: backdrop-blur pada header menjadi containing block bagi elemen fixed. */}
       <MobileTabBar
         activeKey={activeKey}
-        pathname={pathname}
+        pathname={navPath}
         onSelect={select}
         moreOpen={moreOpen}
         onMoreOpenChange={setMoreOpen}
@@ -240,8 +244,24 @@ export function SiteHeader({
         panitiaUrl={panitiaUrl}
         qrToken={qrToken}
       />
+
+      {/* ?next= hanya dibaca di /login, dalam Suspense agar header tetap diprerender. */}
+      {pathname === "/login" && (
+        <Suspense fallback={null}>
+          <LoginNextReader onChange={setLoginNext} />
+        </Suspense>
+      )}
     </>
   );
+}
+
+/** Melaporkan halaman tujuan login (?next=) ke header; tidak merender apa pun. */
+function LoginNextReader({ onChange }: { onChange: (next: string | null) => void }) {
+  const next = useSearchParams().get("next");
+  useEffect(() => {
+    onChange(next);
+  }, [next, onChange]);
+  return null;
 }
 
 /** Section beranda yang dipantau scroll-spy (id = href tanpa "#"). */

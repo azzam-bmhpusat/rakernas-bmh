@@ -31,44 +31,51 @@ describe("Fase 6 — QA & Penyelesaian: Landing Page Rakernas BMH", () => {
       expect(EVENT_INFO.countdownTarget).toBe("2026-12-01T10:00:00+07:00");
     });
 
-    it("Rundown Hari 1 memuat 26 agenda dalam bagian A-G sesuai rundown resmi", () => {
+    it("Rundown Hari 1 memuat 25 agenda dalam 8 bagian sesuai rundown resmi", () => {
       const h1 = RUNDOWN_DATA.hari1;
-      expect(h1).toHaveLength(26);
+      expect(h1).toHaveLength(25);
       expect(h1[0]).toMatchObject({
-        section: "A. Registrasi Peserta",
+        section: "Registrasi Peserta",
         time: "10.00 - 12.00",
         title: "Kedatangan peserta di lobi utama hotel, dilanjutkan menuju area registrasi",
       });
-      expect(h1[25]).toMatchObject({
-        section: "G. Paparan Strategi 2027",
+      expect(h1[24]).toMatchObject({
+        section: "Paparan Strategi 2027",
         time: "20.30 - 21.30",
-        title: "G. Paparan Strategi 2027",
+        title: "Paparan Strategi 2027",
       });
       const sections: string[] = [];
       for (const item of h1) if (item.section && sections.at(-1) !== item.section) sections.push(item.section);
       expect(sections).toEqual([
-        "A. Registrasi Peserta",
-        "B. Pembukaan",
-        "C. Check-in Kamar Hotel",
-        "D. Orientasi Kelembagaan",
-        "E. Laporan Kinerja BMH 2026",
-        "F. Sosialisasi Kebijakan",
-        "G. Paparan Strategi 2027",
+        "Registrasi Peserta",
+        "Pembukaan",
+        "Check-in Kamar Hotel",
+        "Orientasi Kelembagaan",
+        "Isu Strategis Pengelolaan Zakat Nasional",
+        "Laporan Kinerja BMH 2026",
+        "Sosialisasi Kebijakan",
+        "Paparan Strategi 2027",
       ]);
-      expect(h1.filter((i) => i.section === "A. Registrasi Peserta")).toHaveLength(5);
-      expect(h1.filter((i) => i.section === "B. Pembukaan")).toHaveLength(13);
+      expect(h1.filter((i) => i.section === "Registrasi Peserta")).toHaveLength(5);
+      const pembukaan = h1.filter((i) => i.section === "Pembukaan");
+      expect(pembukaan).toHaveLength(12);
+      expect(pembukaan.some((i) => i.title.includes("Dirzawa"))).toBe(false);
+      expect(pembukaan.at(-1)).toMatchObject({ time: "14.55 - 15.00", title: "Penutup acara oleh MC" });
     });
 
     it("Rundown Hari 2 dan Hari 3 memuat jadwal resmi tanpa placeholder", () => {
       const { hari2, hari3 } = RUNDOWN_DATA;
-      expect(hari2).toHaveLength(14);
+      expect(hari2).toHaveLength(13);
       expect(hari2[0]).toMatchObject({ time: "03.00 - 04.00", title: "Sholat Lail" });
-      expect(hari2[2].title).toBe("H. Tausiyah (1)");
-      expect(hari2[13]).toMatchObject({ time: "20.30 - 21.30", title: "N. Presentasi Pengawasan" });
+      expect(hari2[2].title).toBe("Tausiyah (1)");
+      expect(hari2[4]).toMatchObject({ time: "08.00 - 09.00", title: "Presentasi Pengawasan" });
+      expect(hari2[6]).toMatchObject({ time: "10.30 - 11.25", title: "Presentasi Direktorat Jaringan" });
+      expect(hari2[7]).toMatchObject({ time: "11.25 - 13.00", title: "Ishoma" });
+      expect(hari2[12]).toMatchObject({ time: "19.30 - 21.30", title: "Presentasi Direktorat Marketing" });
       expect(hari3).toHaveLength(8);
-      expect(hari3[2].title).toBe("O. Tausiyah (2)");
+      expect(hari3[2].title).toBe("Tausiyah (2)");
       const penutupan = hari3[7];
-      expect(penutupan.title).toBe("Y. Penutupan");
+      expect(penutupan.title).toBe("Penutupan");
       expect(penutupan.time).toBe("10.30 - 12.00");
       expect(penutupan.details).toBeUndefined();
       for (const item of [...hari2, ...hari3]) expect(item.title).not.toContain("segera diumumkan");

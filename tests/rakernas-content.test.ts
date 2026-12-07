@@ -13,19 +13,26 @@ import {
 
 describe("Fase 1 — Konten Bertipe (PRD Rakernas BMH)", () => {
   describe("Kuantitas Item (PRD A.5 & Fase 1 DoD)", () => {
-    it("rundown resmi: 26 agenda Hari 1, 14 agenda Hari 2, 8 agenda Hari 3", () => {
-      expect(RUNDOWN_DATA.hari1).toHaveLength(26);
-      expect(RUNDOWN_DATA.hari2).toHaveLength(14);
+    it("rundown resmi: 25 agenda Hari 1, 13 agenda Hari 2, 8 agenda Hari 3", () => {
+      expect(RUNDOWN_DATA.hari1).toHaveLength(25);
+      expect(RUNDOWN_DATA.hari2).toHaveLength(13);
       expect(RUNDOWN_DATA.hari3).toHaveLength(8);
     });
 
-    it("setiap sesi utama (D–Y) punya PIC atau pemateri", () => {
-      const sesiUtama = [...RUNDOWN_DATA.hari1, ...RUNDOWN_DATA.hari2, ...RUNDOWN_DATA.hari3].filter((i) =>
-        /^[D-Y]\. /.test(i.title),
-      );
+    it("setiap inti acara punya PIC atau narasumber", () => {
+      const sesiUtama = [...RUNDOWN_DATA.hari1, ...RUNDOWN_DATA.hari2, ...RUNDOWN_DATA.hari3].filter((i) => i.core);
       expect(sesiUtama.length).toBeGreaterThan(0);
       for (const sesi of sesiUtama) {
         expect(sesi.pic?.length, sesi.title).toBeGreaterThan(0);
+      }
+    });
+
+    it("rundown tanpa penanda huruf (A. … Y.) dan memakai istilah Narasumber", () => {
+      const all = [...RUNDOWN_DATA.hari1, ...RUNDOWN_DATA.hari2, ...RUNDOWN_DATA.hari3];
+      for (const item of all) {
+        expect(item.title, item.title).not.toMatch(/^[A-Z]\. /);
+        if (item.section) expect(item.section).not.toMatch(/^[A-Z]\. /);
+        for (const p of item.pic ?? []) expect(p.role).not.toBe("Pemateri");
       }
     });
 
