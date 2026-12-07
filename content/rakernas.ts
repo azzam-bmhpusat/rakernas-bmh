@@ -497,6 +497,77 @@ export const TRANSPORT_DATA = {
       mapsQuery: "Stasiun Pasar Senen, Jakarta Pusat",
       distance: "±13 km",
     },
+    // Rute umum dicek Des 2026: Koridor 1 Blok M–Kota sudah dihapus (koran-jakarta.com, 2024-12-23),
+    // 7B Kampung Rambutan–Blok M, MRT Lebak Bulus–Blok M BCA Rp8.000.
+    {
+      name: "Stasiun Gambir",
+      icon: "train",
+      accessInfo: "Transportasi online ke hotel",
+      distanceInfo: "Sekitar 10 km dari hotel",
+      transportMode: "Transportasi online",
+      estimatedFare: "Rp 45.000 – 70.000",
+      travelMode: "driving",
+      description: "Dari Stasiun Gambir, lanjutkan dengan taksi atau ojek online menuju Ambhara Hotel Jakarta di Jl. Iskandarsyah I, Melawai, Kebayoran Baru. Buka peta untuk rute berkendara dan estimasi waktu terkini.",
+      mapsQuery: "Stasiun Gambir, Jakarta Pusat",
+      distance: "±10 km",
+      publicTransit: [
+        {
+          title: "MRT dari Bundaran HI",
+          summary: "±45 menit · ojek ke MRT + tarif MRT",
+          steps: [
+            "Ojek atau taksi online dari Stasiun Gambir ke Stasiun MRT Bundaran HI Bank DKI (±3 km, 10–15 menit).",
+            "Naik MRT arah Lebak Bulus, turun di Stasiun Blok M BCA (±15 menit).",
+            "Jalan kaki ke hotel (±660 m).",
+          ],
+        },
+      ],
+    },
+    {
+      name: "Terminal Lebak Bulus",
+      icon: "bus",
+      accessInfo: "MRT langsung ke Blok M",
+      distanceInfo: "Sekitar 8 km dari hotel",
+      transportMode: "MRT atau transportasi online",
+      estimatedFare: "Rp 35.000 – 55.000",
+      travelMode: "driving",
+      description: "Terminal Lebak Bulus bersebelahan dengan Stasiun MRT Lebak Bulus Grab. Cara paling mudah: naik MRT ke Blok M BCA. Bila membawa banyak barang, lanjutkan dengan taksi atau ojek online ke hotel.",
+      mapsQuery: "Terminal Lebak Bulus, Jakarta Selatan",
+      distance: "±8 km",
+      publicTransit: [
+        {
+          title: "MRT Lebak Bulus – Blok M",
+          summary: "±15 menit · Rp8.000",
+          steps: [
+            "Jalan kaki dari terminal ke Stasiun MRT Lebak Bulus Grab di sebelahnya.",
+            "Naik MRT arah Bundaran HI, turun di Stasiun Blok M BCA (±15 menit, Rp8.000).",
+            "Jalan kaki ke hotel (±660 m).",
+          ],
+        },
+      ],
+      publicTransitTip: "MRT bebas macet dan paling hemat; pilih transportasi online bila membawa banyak koper.",
+    },
+    {
+      name: "Terminal Kampung Rambutan",
+      icon: "bus",
+      accessInfo: "Transportasi online ke hotel",
+      distanceInfo: "Sekitar 17 km dari hotel",
+      transportMode: "Transportasi online",
+      estimatedFare: "Rp 60.000 – 95.000",
+      travelMode: "driving",
+      description: "Dari Terminal Kampung Rambutan, lanjutkan dengan taksi atau ojek online menuju Ambhara Hotel Jakarta. Waktu tempuh bergantung lalu lintas; buka peta untuk estimasi terkini.",
+      mapsQuery: "Terminal Kampung Rambutan, Jakarta Timur",
+      distance: "±17 km",
+      publicTransit: [
+        {
+          title: "TransJakarta 7B",
+          summary: "Langsung ke Blok M · Rp3.500 · 1–1,5 jam (ikut macet)",
+          steps: [
+            "Naik TransJakarta rute 7B (Kampung Rambutan – Blok M) dari Terminal Kampung Rambutan.",
+            "Turun di Terminal Blok M, lalu jalan kaki ke hotel (±550 m).",
+          ],
+        },
+      ],
+    },
     // Halim terdekat dan CGK alternatif: turkishairlinesholidays.com/en-om/ambhara-hotel.
     {
       name: "Bandara Halim Perdanakusuma (HLP)",

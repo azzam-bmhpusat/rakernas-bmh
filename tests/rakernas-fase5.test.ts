@@ -54,12 +54,15 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
       expect(transportContent).toContain("lg:col-span-7");
     });
 
-    it("menampilkan tiga pemberhentian lokal dan Pasar Senen diikuti Halim dan Soekarno–Hatta", () => {
+    it("menampilkan tiga pemberhentian lokal, stasiun & terminal antarkota, lalu Halim dan Soekarno–Hatta", () => {
       expect(TRANSPORT_DATA.items.map((item) => item.name)).toEqual([
         "Halte Hotel Ambhara Blok M",
         "Terminal Blok M / Halte Transjakarta Blok M",
         "Stasiun MRT Blok M BCA",
         "Stasiun Pasar Senen",
+        "Stasiun Gambir",
+        "Terminal Lebak Bulus",
+        "Terminal Kampung Rambutan",
         "Bandara Halim Perdanakusuma (HLP)",
         "Bandara Soekarno–Hatta (CGK)",
       ]);
@@ -100,6 +103,9 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
       ["Terminal Blok M / Halte Transjakarta Blok M", "walking"],
       ["Stasiun MRT Blok M BCA", "walking"],
       ["Stasiun Pasar Senen", "driving"],
+      ["Stasiun Gambir", "driving"],
+      ["Terminal Lebak Bulus", "driving"],
+      ["Terminal Kampung Rambutan", "driving"],
       ["Bandara Halim Perdanakusuma (HLP)", "driving"],
       ["Bandara Soekarno–Hatta (CGK)", "driving"],
     ])("rute %s menggunakan moda %s menuju Ambhara", (name, mode) => {
