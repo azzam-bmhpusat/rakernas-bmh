@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
 import {
+  arrivalDateKey,
   formatArrival,
+  formatArrivalShort,
   isProfileComplete,
   isoToWibLocal,
   normalizeWhatsapp,
@@ -30,6 +32,16 @@ describe("profile-contact", () => {
   it("memformat hari, tanggal, tahun, jam", () => {
     expect(formatArrival("2026-11-20T07:00:00.000Z")).toBe("Jumat, 20 November 2026, 14.00 WIB");
     expect(formatArrival(null)).toBeNull();
+  });
+
+  it("memformat pendek untuk daftar kedatangan dan kunci tanggal WIB", () => {
+    expect(formatArrivalShort("2026-12-07T01:11:00.000Z")).toBe("Senin, 7-12-2026, 08.11 WIB");
+    expect(formatArrivalShort("2026-12-06T17:00:00.000Z")).toBe("Senin, 7-12-2026, 00.00 WIB");
+    expect(formatArrivalShort(null)).toBeNull();
+    // 23.30 WIB tanggal 7 = 16.30 UTC: tetap tanggal 7, bukan tanggal UTC.
+    expect(arrivalDateKey("2026-12-07T16:30:00.000Z")).toBe("2026-12-07");
+    expect(arrivalDateKey("2026-12-06T17:30:00.000Z")).toBe("2026-12-07");
+    expect(arrivalDateKey("")).toBeNull();
   });
 
   it("memvalidasi form kontak", () => {

@@ -54,6 +54,39 @@ export function formatArrival(iso: string | null | undefined): string | null {
   return `${day}, ${time} WIB`;
 }
 
+const WIB_PARTS = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  weekday: "long",
+  day: "numeric",
+  month: "numeric",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** Bagian tanggal & jam dalam WIB; null bila kosong/tidak valid. */
+function wibParts(iso: string | null | undefined): Record<string, string> | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return Object.fromEntries(WIB_PARTS.formatToParts(date).map((p) => [p.type, p.value]));
+}
+
+/** "Senin, 7-12-2026, 08.11 WIB". */
+export function formatArrivalShort(iso: string | null | undefined): string | null {
+  const p = wibParts(iso);
+  if (!p) return null;
+  return `${p.weekday}, ${Number(p.day)}-${Number(p.month)}-${p.year}, ${p.hour}.${p.minute} WIB`;
+}
+
+/** Tanggal WIB "2026-12-07", untuk mengelompokkan kedatangan per hari. */
+export function arrivalDateKey(iso: string | null | undefined): string | null {
+  const p = wibParts(iso);
+  if (!p) return null;
+  return `${p.year}-${p.month.padStart(2, "0")}-${p.day.padStart(2, "0")}`;
+}
+
 export const profileContactSchema = z.object({
   no_whatsapp: z
     .string()

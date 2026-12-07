@@ -1,11 +1,12 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { CalendarClock, MapPin, Search, X } from "lucide-react";
 import { cn } from "cn";
 import { WhatsAppIcon } from "@/components/icons/whatsapp-icon";
+import { Badge } from "@/components/ui/badge";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
-import { formatArrival, whatsappLink } from "@/lib/profile-contact";
+import { arrivalDateKey, formatArrivalShort, whatsappLink } from "@/lib/profile-contact";
 
 export type Peserta = {
   id: string;
@@ -24,6 +25,34 @@ export function filterPeserta(peserta: Peserta[], query: string): Peserta[] {
 
 function Empty({ children }: { children: string }) {
   return <span className="text-ink-muted italic">{children}</span>;
+}
+
+/** Warna label per tanggal kedatangan; dipakai berurutan, berputar bila tanggal lebih banyak. */
+const ARRIVAL_COLORS = [
+  "bg-sky-100 text-sky-800 ring-sky-200 dark:bg-sky-950 dark:text-sky-200 dark:ring-sky-800",
+  "bg-red-100 text-red-800 ring-red-200 dark:bg-red-950 dark:text-red-200 dark:ring-red-800",
+  "bg-amber-100 text-amber-900 ring-amber-200 dark:bg-amber-950 dark:text-amber-200 dark:ring-amber-800",
+  "bg-fuchsia-100 text-fuchsia-800 ring-fuchsia-200 dark:bg-fuchsia-950 dark:text-fuchsia-200 dark:ring-fuchsia-800",
+  "bg-violet-100 text-violet-800 ring-violet-200 dark:bg-violet-950 dark:text-violet-200 dark:ring-violet-800",
+  "bg-teal-100 text-teal-800 ring-teal-200 dark:bg-teal-950 dark:text-teal-200 dark:ring-teal-800",
+  "bg-orange-100 text-orange-800 ring-orange-200 dark:bg-orange-950 dark:text-orange-200 dark:ring-orange-800",
+  "bg-indigo-100 text-indigo-800 ring-indigo-200 dark:bg-indigo-950 dark:text-indigo-200 dark:ring-indigo-800",
+] as const;
+
+/** Tanggal kedatangan (WIB) -> kelas warna; tanggal sama = warna sama, urut dari tanggal terawal. */
+export function arrivalColorMap(peserta: Peserta[]): Map<string, string> {
+  const keys = [...new Set(peserta.map((p) => arrivalDateKey(p.rencana_kedatangan)).filter((k) => k !== null))].sort();
+  return new Map(keys.map((k, i) => [k, ARRIVAL_COLORS[i % ARRIVAL_COLORS.length]]));
+}
+
+function ArrivalBadge({ iso, colors }: { iso: string | null; colors: Map<string, string> }) {
+  const label = formatArrivalShort(iso);
+  if (!label) return <Empty>Belum diisi</Empty>;
+  return (
+    <Badge className={cn("h-auto whitespace-normal tabular-nums ring-1 ring-inset", colors.get(arrivalDateKey(iso)!))}>
+      {label}
+    </Badge>
+  );
 }
 
 function WaLink({ no, nama, className }: { no: string | null; nama: string; className?: string }) {
@@ -51,6 +80,8 @@ export function KedatanganList({ peserta }: { peserta: Peserta[] }) {
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
   const hasil = filterPeserta(peserta, deferred);
+  // Dari seluruh peserta, agar warna tidak berubah saat mencari.
+  const colors = useMemo(() => arrivalColorMap(peserta), [peserta]);
 
   return (
     <div className="space-y-4">
@@ -97,7 +128,7 @@ export function KedatanganList({ peserta }: { peserta: Peserta[] }) {
                     </div>
                     <div className="flex items-start gap-2">
                       <dt><CalendarClock className="mt-0.5 size-4 text-ink-muted" aria-label="Rencana kedatangan" /></dt>
-                      <dd className="min-w-0 wrap-anywhere text-ink">{formatArrival(p.rencana_kedatangan) ?? <Empty>Belum diisi</Empty>}</dd>
+                      <dd className="min-w-0"><ArrivalBadge iso={p.rencana_kedatangan} colors={colors} /></dd>
                     </div>
                   </dl>
                   {whatsappLink(p.no_whatsapp) && (
@@ -130,7 +161,7 @@ export function KedatanganList({ peserta }: { peserta: Peserta[] }) {
                       <td className="px-4 py-3 text-ink-muted tabular-nums">{i + 1}</td>
                       <td className="px-4 py-3 font-semibold wrap-anywhere text-ink">{nama}</td>
                       <td className="px-4 py-3 wrap-anywhere text-ink">{p.perwakilan_daerah || <Empty>Belum diisi</Empty>}</td>
-                      <td className="px-4 py-3 wrap-anywhere text-ink">{formatArrival(p.rencana_kedatangan) ?? <Empty>Belum diisi</Empty>}</td>
+                      <td className="px-4 py-3"><ArrivalBadge iso={p.rencana_kedatangan} colors={colors} /></td>
                       <td className="px-4 py-3"><WaLink no={p.no_whatsapp} nama={nama} /></td>
                     </tr>
                   );
