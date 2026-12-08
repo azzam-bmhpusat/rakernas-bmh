@@ -5,7 +5,8 @@ import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { toast } from "sonner";
 import { Volume2, VolumeX } from "lucide-react";
 import { recordScan, setVerificationVolume, type ScanResult } from "@/app/(admin)/scan-absen/actions";
-import { DEFAULT_SCAN_VOLUME, clampVolume } from "@/lib/qr-verification";
+import { DEFAULT_SCAN_VOLUME, clampVolume, hariLabel } from "@/lib/qr-verification";
+import { playScanSound, unlockScanSound, type ScanSound } from "@/lib/scan-sound";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -17,6 +18,13 @@ const COOLDOWN_MS = 2500;
 const SCAN_TOAST_ID = "scan-absen-result";
 const VOLUME_KEY = "scan-verify-volume";
 const VOLUME_DEBOUNCE_MS = 250;
+
+const SOUND_BY_STATUS: Record<ScanResult["status"], ScanSound> = { ok: "success", already: "already", error: "fail" };
+
+/** "Masuk Setelah Isoma · Hari Kedua" */
+function sessionText(res: { sesi: string; hari: number | null }): string {
+  return [res.sesi, hariLabel(res.hari)].filter(Boolean).join(" · ");
+}
 
 /** Slider remote: mengatur volume bunyi di layar Verifikasi QR (videotron), bukan di HP ini. */
 function VerificationVolume() {
@@ -93,8 +101,27 @@ export function QrScanner({ sessions }: { sessions: Session[] }) {
     sessionRef.current = sessionId;
   }, [sessionId]);
 
+  // Browser menahan audio sampai ada interaksi; ketukan pertama di halaman (mis. pilih sesi) membukanya.
+  useEffect(() => {
+    const unlock = () => {
+      void unlockScanSound().then((ok) => {
+        if (ok) {
+          document.removeEventListener("pointerdown", unlock);
+          document.removeEventListener("keydown", unlock);
+        }
+      });
+    };
+    document.addEventListener("pointerdown", unlock);
+    document.addEventListener("keydown", unlock);
+    return () => {
+      document.removeEventListener("pointerdown", unlock);
+      document.removeEventListener("keydown", unlock);
+    };
+  }, []);
+
   const showResult = useEffectEvent((res: ScanResult) => {
     setResult(res);
+    playScanSound(SOUND_BY_STATUS[res.status]);
     if (!isMobile) return;
 
     const options = { id: SCAN_TOAST_ID, duration: 5000, position: "top-center" as const };
@@ -103,7 +130,7 @@ export function QrScanner({ sessions }: { sessions: Session[] }) {
       return;
     }
 
-    const details = { ...options, description: `${res.nama} — ${res.daerah} · ${res.sesi}` };
+    const details = { ...options, description: `${res.nama} — ${res.daerah} · ${sessionText(res)}` };
     if (res.status === "ok") {
       toast.success("Hadir tercatat", details);
     } else {
@@ -231,7 +258,7 @@ export function QrScanner({ sessions }: { sessions: Session[] }) {
           ) : (
             <>
               <p className="font-semibold">
-                {result.status === "ok" ? "✅ Hadir tercatat" : "⚠️ Sudah tercatat sebelumnya"} — {result.sesi}
+                {result.status === "ok" ? "✅ Hadir tercatat" : "⚠️ Sudah tercatat sebelumnya"} — {sessionText(result)}
               </p>
               <p className="mt-1 text-base font-bold">{result.nama}</p>
               <p>{result.daerah}</p>

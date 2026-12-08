@@ -5,20 +5,23 @@ import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkAdmin } from "@/lib/auth/admin";
-import { verifyUserQrToken } from "@/lib/absen-token";
+import { createUserQrToken, verifyUserQrToken } from "@/lib/absen-token";
 import { avatarPublicUrl } from "@/lib/avatar";
 import {
+  PERSONAL_SCAN_EVENT,
   QR_VERIFY_CHANNEL,
   QR_VERIFY_EVENT,
   QR_VERIFY_VOLUME_EVENT,
   clampVolume,
+  personalScanChannel,
   toVerification,
+  type PersonalScanResult,
   type ScanIdentity,
 } from "@/lib/qr-verification";
 
 export type ScanResult =
-  | { status: "ok"; nama: string; daerah: string; sesi: string }
-  | { status: "already"; nama: string; daerah: string; sesi: string }
+  | { status: "ok"; nama: string; daerah: string; sesi: string; hari: number | null }
+  | { status: "already"; nama: string; daerah: string; sesi: string; hari: number | null }
   | { status: "error"; message: string };
 
 /** Admin men-scan QR pribadi user lalu mencatat kehadirannya di sesi terpilih. */
@@ -26,10 +29,16 @@ export async function recordScan(token: string, sessionId: number): Promise<Scan
   const { isAdmin } = await checkAdmin(await createClient());
   if (!isAdmin) return { status: "error", message: "Hanya admin yang dapat mencatat absensi." };
 
-  const { result, identity } = await scan(token, sessionId);
+  const { result, identity, profileId } = await scan(token, sessionId);
   // Layar Verifikasi QR Code menerima setiap scan admin; dikirim setelah respons agar scanner tidak tertunda.
   const payload = toVerification(result, identity, new Date(), randomUUID());
-  after(() => broadcast(QR_VERIFY_EVENT, payload));
+  after(async () => {
+    await Promise.all([
+      broadcast(QR_VERIFY_CHANNEL, QR_VERIFY_EVENT, payload),
+      // Dialog QR milik peserta menampilkan hasil scan-nya sendiri (berhasil / sudah absen / gagal).
+      profileId ? broadcast(personalScanChannel(createUserQrToken(profileId)), PERSONAL_SCAN_EVENT, toPersonal(result)) : null,
+    ]);
+  });
   return result;
 }
 
@@ -38,13 +47,21 @@ export async function setVerificationVolume(volume: number): Promise<{ ok: boole
   const { isAdmin } = await checkAdmin(await createClient());
   const value = clampVolume(volume);
   if (!isAdmin) return { ok: false, volume: value };
-  return { ok: await broadcast(QR_VERIFY_VOLUME_EVENT, { volume: value }), volume: value };
+  return { ok: await broadcast(QR_VERIFY_CHANNEL, QR_VERIFY_VOLUME_EVENT, { volume: value }), volume: value };
 }
 
-async function scan(token: string, sessionId: number): Promise<{ result: ScanResult; identity: ScanIdentity | null }> {
-  const fail = (message: string) => ({ result: { status: "error" as const, message }, identity: null });
+function toPersonal(result: ScanResult): PersonalScanResult {
+  if (result.status === "error") return { status: "error", message: result.message };
+  return { status: result.status, sesi: result.sesi, hari: result.hari };
+}
 
+type ScanOutcome = { result: ScanResult; identity: ScanIdentity | null; profileId: string | null };
+
+async function scan(token: string, sessionId: number): Promise<ScanOutcome> {
   const profileId = verifyUserQrToken(token);
+  // profileId ikut dikembalikan pada kegagalan agar peserta tetap diberi tahu (mis. sesi ditutup).
+  const fail = (message: string): ScanOutcome => ({ result: { status: "error", message }, identity: null, profileId });
+
   if (!profileId) return fail("QR tidak valid atau bukan QR absensi BMH.");
   if (!Number.isInteger(sessionId)) return fail("Pilih sesi terlebih dahulu.");
 
@@ -55,7 +72,7 @@ async function scan(token: string, sessionId: number): Promise<{ result: ScanRes
       .select("id, nama, nama_google, email, perwakilan_daerah, jabatan, kategori, avatar_url")
       .eq("id", profileId)
       .maybeSingle(),
-    db.from("sessions").select("id, nama, is_active").eq("id", sessionId).maybeSingle(),
+    db.from("sessions").select("id, nama, hari, is_active").eq("id", sessionId).maybeSingle(),
   ]);
 
   // Error query (mis. kolom hilang) jangan sampai terbaca sebagai "tidak ditemukan".
@@ -72,7 +89,7 @@ async function scan(token: string, sessionId: number): Promise<{ result: ScanRes
 
   const nama = profile.nama?.trim() || profile.nama_google?.trim() || profile.email || "Tanpa nama";
   const daerah = profile.perwakilan_daerah?.trim() || "-";
-  const info = { nama, daerah, sesi: session.nama as string };
+  const info = { nama, daerah, sesi: session.nama as string, hari: (session.hari as number | null) ?? null };
   const identity: ScanIdentity = {
     jabatan: profile.jabatan,
     kategori: profile.kategori,
@@ -90,21 +107,21 @@ async function scan(token: string, sessionId: number): Promise<{ result: ScanRes
   });
 
   if (error) {
-    if (error.code === "23505") return { result: { status: "already", ...info }, identity };
+    if (error.code === "23505") return { result: { status: "already", ...info }, identity, profileId };
     return fail("Gagal menyimpan absensi. Coba lagi.");
   }
-  return { result: { status: "ok", ...info }, identity };
+  return { result: { status: "ok", ...info }, identity, profileId };
 }
 
 /** Broadcast lewat REST; kegagalan tidak boleh memengaruhi absensi. */
-async function broadcast(event: string, payload: object): Promise<boolean> {
+async function broadcast(topic: string, event: string, payload: object): Promise<boolean> {
   try {
-    const channel = createAdminClient().channel(QR_VERIFY_CHANNEL);
+    const channel = createAdminClient().channel(topic);
     const res = await channel.httpSend(event, payload);
-    if (!res.success) console.error(`Broadcast verifikasi QR (${event}) gagal:`, res.status, res.error);
+    if (!res.success) console.error(`Broadcast ${topic} (${event}) gagal:`, res.status, res.error);
     return res.success;
   } catch (err) {
-    console.error(`Broadcast verifikasi QR (${event}) gagal:`, err);
+    console.error(`Broadcast ${topic} (${event}) gagal:`, err);
     return false;
   }
 }

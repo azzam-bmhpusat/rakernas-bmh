@@ -79,6 +79,45 @@ export function soundFor(status: VerificationStatus): "success" | "fail" {
   return status === "error" ? "fail" : "success";
 }
 
+const HARI_LABELS = ["Hari Pertama", "Hari Kedua", "Hari Ketiga"];
+
+/** "Hari Pertama" / "Hari Kedua" / "Hari Ketiga"; hari lain jadi "Hari n". */
+export function hariLabel(hari: number | null | undefined): string {
+  if (hari == null || !Number.isFinite(hari)) return "";
+  return HARI_LABELS[hari - 1] ?? `Hari ${hari}`;
+}
+
+// ---------- Hasil scan untuk dialog QR milik peserta ----------
+
+/** Event broadcast hasil scan ke kanal pribadi peserta. */
+export const PERSONAL_SCAN_EVENT = "hasil";
+
+export interface PersonalScanResult {
+  status: VerificationStatus;
+  sesi?: string;
+  hari?: number | null;
+  message?: string;
+}
+
+/**
+ * Kanal pribadi diturunkan dari tanda tangan HMAC di QR peserta (`BMH:<UUID>.<SIG>`),
+ * jadi hanya pemilik QR (dan server) yang tahu namanya. Server wajib memakai token kanonik.
+ */
+export function personalScanChannel(userQrToken: string): string {
+  const sig = userQrToken.slice(userQrToken.lastIndexOf(".") + 1).toUpperCase();
+  return `absen-saya:${sig}`;
+}
+
+export function isPersonalScanResult(value: unknown): value is PersonalScanResult {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Record<string, unknown>;
+  if (v.status !== "ok" && v.status !== "already" && v.status !== "error") return false;
+  if (v.sesi !== undefined && typeof v.sesi !== "string") return false;
+  if (v.message !== undefined && typeof v.message !== "string") return false;
+  if (v.hari !== undefined && v.hari !== null && typeof v.hari !== "number") return false;
+  return true;
+}
+
 /** Validasi ringan payload yang datang dari channel (data tidak tepercaya). */
 export function isVerification(value: unknown): value is QrVerification {
   if (!value || typeof value !== "object") return false;

@@ -1,8 +1,11 @@
 import { Suspense } from "react";
-import { createPublicServerClient } from "@/lib/supabase/server";
+import { createClient, createPublicServerClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { checkAdmin } from "@/lib/auth/admin";
 import {
   AttendanceRekapTable,
   type AttendanceItem,
+  type ParticipantItem,
 } from "@/components/admin/attendance-rekap-table";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,10 +19,30 @@ function RekapSkeleton() {
   );
 }
 
+/** Peserta (role `peserta`) untuk daftar "Belum Hadir"; profil privat, jadi hanya dibaca untuk admin. */
+async function loadParticipants(): Promise<ParticipantItem[]> {
+  const { isAdmin } = await checkAdmin(await createClient());
+  if (!isAdmin) return [];
+  const { data, error } = await createAdminClient()
+    .from("profiles")
+    .select("id, nama, nama_google, email, perwakilan_daerah, jabatan")
+    .eq("role", "peserta");
+  if (error) {
+    console.error("Rekap: gagal membaca peserta:", error);
+    return [];
+  }
+  return (data ?? []).map((p) => ({
+    id: p.id,
+    nama: p.nama?.trim() || p.nama_google?.trim() || p.email || "Tanpa nama",
+    perwakilan_daerah: p.perwakilan_daerah?.trim() || "-",
+    jabatan: p.jabatan,
+  }));
+}
+
 async function RekapContent() {
   const supabase = createPublicServerClient();
 
-  const [sessRes, attendancesRes] = await Promise.all([
+  const [sessRes, attendancesRes, participants] = await Promise.all([
     supabase
       .from("sessions")
       .select("id, slug, nama, tanggal, hari, is_active")
@@ -30,6 +53,7 @@ async function RekapContent() {
         "id, session_id, guest_id, nama, perwakilan_daerah, jabatan, kategori, is_walk_in, checked_in_at"
       )
       .order("checked_in_at", { ascending: false }),
+    loadParticipants(),
   ]);
 
   const rawSessions = sessRes.data || [];
@@ -56,7 +80,7 @@ async function RekapContent() {
   return (
     <Card className="rounded-3xl border-line bg-white/95 shadow-sm">
       <CardContent className="p-5 sm:p-6">
-        <AttendanceRekapTable attendances={attendances} sessions={sessions} />
+        <AttendanceRekapTable attendances={attendances} sessions={sessions} participants={participants} />
       </CardContent>
     </Card>
   );

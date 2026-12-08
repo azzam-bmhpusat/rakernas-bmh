@@ -43,9 +43,11 @@ import {
   Loader2,
   Award,
   AlertCircle,
+  UserX,
 } from "lucide-react";
 import { formatToWibDateTime, type SessionInfo } from "@/lib/csv";
-import { filterAttendances } from "@/lib/attendance-export";
+import { filterAbsentParticipants, filterAttendances } from "@/lib/attendance-export";
+import { cn } from "cn";
 import { RekapMenubar } from "@/components/admin/rekap-menubar";
 import { deleteAttendanceAction } from "@/app/admin/actions";
 import { toast } from "sonner";
@@ -63,10 +65,21 @@ export interface AttendanceItem {
   checked_in_at: string;
 }
 
+/** Akun role `peserta` (untuk daftar yang belum hadir). */
+export interface ParticipantItem {
+  id: string;
+  nama: string;
+  perwakilan_daerah: string;
+  jabatan?: string | null;
+}
+
 interface AttendanceRekapTableProps {
   attendances: AttendanceItem[];
   sessions: SessionInfo[];
+  participants?: ParticipantItem[];
 }
+
+type RekapView = "hadir" | "belum";
 
 const dayFilterItems = [
   { value: "all", label: "Semua Hari" },
@@ -99,12 +112,14 @@ const filterSeparatorClassName = "mx-1 my-1.5 bg-line";
 export function AttendanceRekapTable({
   attendances,
   sessions,
+  participants = [],
 }: AttendanceRekapTableProps) {
   const router = useRouter();
   const [selectedDay, setSelectedDay] = useState<string>("all");
   const [selectedSessionId, setSelectedSessionId] = useState<string>("all");
   const [selectedDaerah, setSelectedDaerah] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [view, setView] = useState<RekapView>("hadir");
   const [selectedDelete, setSelectedDelete] = useState<AttendanceItem | null>(null);
   const [isDeleting, startDeleteTransition] = useTransition();
 
@@ -114,8 +129,11 @@ export function AttendanceRekapTable({
     attendances.forEach((a) => {
       if (a.perwakilan_daerah) set.add(a.perwakilan_daerah);
     });
+    participants.forEach((p) => {
+      if (p.perwakilan_daerah && p.perwakilan_daerah !== "-") set.add(p.perwakilan_daerah);
+    });
     return Array.from(set).sort((a, b) => a.localeCompare(b, "id"));
-  }, [attendances]);
+  }, [attendances, participants]);
 
   // Sesi map untuk lookup cepat nama sesi dan hari
   const sessionInfoMap = useMemo(() => {
@@ -204,14 +222,26 @@ export function AttendanceRekapTable({
     [attendances, sessions, selectedDay, selectedSessionId, selectedDaerah, search]
   );
 
+  // Peserta yang belum hadir pada Hari/Sesi terpilih (ikut filter daerah & pencarian)
+  const absentParticipants = useMemo(
+    () =>
+      filterAbsentParticipants(participants, attendances, sessions, {
+        hari: selectedDay === "all" ? null : Number(selectedDay),
+        sessionId: selectedSessionId === "all" ? null : Number(selectedSessionId),
+        daerah: selectedDaerah === "all" ? null : selectedDaerah,
+        q: search,
+      }),
+    [participants, attendances, sessions, selectedDay, selectedSessionId, selectedDaerah, search]
+  );
+
   // Metrik statistik
   const metrics = useMemo(() => {
     const total = filteredAttendances.length;
     const registered = filteredAttendances.filter((a) => !a.is_walk_in).length;
     const walkIn = filteredAttendances.filter((a) => a.is_walk_in).length;
 
-    return { total, registered, walkIn };
-  }, [filteredAttendances]);
+    return { total, registered, walkIn, absent: absentParticipants.length };
+  }, [filteredAttendances, absentParticipants]);
 
   // Handle hapus absensi (FR-18)
   const handleConfirmDelete = () => {
@@ -234,7 +264,7 @@ export function AttendanceRekapTable({
   return (
     <div className="space-y-4">
       {/* Kartu Ringkasan Metrik */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="p-4 rounded-2xl bg-white border border-line shadow-2xs flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center text-primary">
             <CheckCircle className="w-5 h-5 text-brand-green-text" />
@@ -268,6 +298,18 @@ export function AttendanceRekapTable({
               {metrics.walkIn}
             </div>
             <div className="text-xs text-ink-muted">Tamu Baru (Walk-in)</div>
+          </div>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-white border border-line shadow-2xs flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center">
+            <UserX className="w-5 h-5 text-rose-700" />
+          </div>
+          <div>
+            <div className="text-2xl font-bold font-heading text-rose-700">
+              {metrics.absent}
+            </div>
+            <div className="text-xs text-ink-muted">Peserta Belum Hadir</div>
           </div>
         </div>
       </div>
@@ -405,7 +447,71 @@ export function AttendanceRekapTable({
         </div>
       </div>
 
-      {/* Tabel Data Rekap Kehadiran */}
+      {/* Pilihan tampilan: sudah hadir / peserta belum hadir */}
+      <div role="group" aria-label="Tampilan rekap" className="inline-flex rounded-xl border border-line bg-white p-1 shadow-2xs">
+        {([
+          { value: "hadir", label: "Sudah Hadir", count: filteredAttendances.length },
+          { value: "belum", label: "Peserta Belum Hadir", count: absentParticipants.length },
+        ] as const).map((tab) => (
+          <button
+            key={tab.value}
+            type="button"
+            aria-pressed={view === tab.value}
+            onClick={() => setView(tab.value)}
+            className={cn(
+              "min-h-10 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              view === tab.value ? "bg-primary text-white" : "text-ink-muted hover:bg-secondary hover:text-primary"
+            )}
+          >
+            {tab.label} <span className="tabular-nums opacity-80">({tab.count})</span>
+          </button>
+        ))}
+      </div>
+
+      {view === "belum" ? (
+        <div className="border border-line rounded-2xl overflow-hidden bg-white shadow-2xs">
+          <Table>
+            <TableHeader className="bg-muted">
+              <TableRow className="border-line hover:bg-muted">
+                <TableHead className="w-12 text-center text-xs font-bold text-primary">No</TableHead>
+                <TableHead className="text-xs font-bold text-primary">Nama Peserta</TableHead>
+                <TableHead className="text-xs font-bold text-primary">Perwakilan / Asal</TableHead>
+                <TableHead className="text-xs font-bold text-primary">Jabatan</TableHead>
+                <TableHead className="w-28 text-center text-xs font-bold text-primary">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {absentParticipants.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-36 text-center text-xs text-ink-muted py-8">
+                    <UserCheck className="w-8 h-8 text-ink-muted/40 mx-auto mb-2" />
+                    {participants.length === 0
+                      ? "Belum ada akun peserta terdaftar."
+                      : "Semua peserta sudah hadir untuk kriteria filter ini."}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                absentParticipants.map((p, idx) => (
+                  <TableRow key={p.id} className="border-line hover:bg-surface/60 transition-colors">
+                    <TableCell className="text-center text-xs text-ink-muted font-medium">{idx + 1}</TableCell>
+                    <TableCell className="text-xs font-semibold text-primary">{p.nama}</TableCell>
+                    <TableCell className="text-xs text-ink-muted">{p.perwakilan_daerah}</TableCell>
+                    <TableCell className="text-xs text-ink-muted">
+                      {p.jabatan ? p.jabatan : <span className="text-[10px] text-ink-muted/60">-</span>}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Badge className="bg-rose-100 text-rose-800 border-rose-300 text-[10px] font-semibold hover:bg-rose-100">
+                        Belum Hadir
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      ) : (
+      /* Tabel Data Rekap Kehadiran */
       <div className="border border-line rounded-2xl overflow-hidden bg-white shadow-2xs">
         <Table>
           <TableHeader className="bg-muted">
@@ -544,6 +650,7 @@ export function AttendanceRekapTable({
           </TableBody>
         </Table>
       </div>
+      )}
 
       {/* Dialog Konfirmasi Hapus Kehadiran (FR-18) */}
       <Dialog

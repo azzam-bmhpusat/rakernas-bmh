@@ -240,14 +240,6 @@ export const RUNDOWN_DATA: Record<"hari1" | "hari2" | "hari3", RundownItem[]> = 
       core: true,
       pic: [{ role: "Narasumber", name: "Tri Winarno, S.E., M.M." }, { role: "MC", name: "IAZ" }, NOTULENSI, ADMIN_ZOOM],
     },
-
-    {
-      section: "Paparan Strategi 2027",
-      time: "20.30 - 21.30",
-      title: "Paparan Strategi 2027",
-      core: true,
-      pic: [{ role: "Narasumber", name: "Supendi, S.Kom., M.M" }, { role: "MC", name: "Bati" }, NOTULENSI, ADMIN_ZOOM],
-    },
   ],
   hari2: [
     { time: "03.00 - 04.00", title: "Sholat Lail", pic: [{ role: "Imam", name: "Ustadz. Kadir" }] },
@@ -255,8 +247,9 @@ export const RUNDOWN_DATA: Record<"hari1" | "hari2" | "hari3", RundownItem[]> = 
     { time: "04.30 - 06.00", title: "Tausiyah (1)", core: true, pic: [{ role: "Narasumber", name: "K.H. Naspi Arsyad, Lc." }, { role: "MC", name: "IAZ" }] },
     { time: "06.00 - 08.00", title: "Olahraga, sarapan dan persiapan" },
     { time: "08.00 - 09.00", title: "Presentasi Pengawasan", core: true, pic: [{ role: "Narasumber", name: "Drs. Wahyu Rahman, M.E." }, { role: "MC", name: "IAZ" }, NOTULENSI, ADMIN_ZOOM] },
-    { time: "09.00 - 10.30", title: "Presentasi Direktorat Prodaya", core: true, pic: [{ role: "Narasumber", name: "Kadir, S.Pd., M.M. & Rama W., S.Sos" }, NOTULENSI, ADMIN_ZOOM] },
-    { time: "10.30 - 12.00", title: "Presentasi Direktorat Marketing", core: true, pic: [{ role: "Narasumber", name: "Zainal Abidin, S.M. & Tri Winarno, S.E., M.M." }, NOTULENSI, ADMIN_ZOOM] },
+    { time: "09.00 - 10.00", title: "Paparan Strategi 2027", core: true, pic: [{ role: "Narasumber", name: "Supendi, S.Kom., M.M" }, { role: "MC", name: "Bati" }, NOTULENSI, ADMIN_ZOOM] },
+    { time: "10.00 - 11.00", title: "Presentasi Direktorat Prodaya", core: true, pic: [{ role: "Narasumber", name: "Kadir, S.Pd., M.M. & Rama W., S.Sos" }, NOTULENSI, ADMIN_ZOOM] },
+    { time: "11.00 - 12.00", title: "Presentasi Direktorat Marketing", core: true, pic: [{ role: "Narasumber", name: "Zainal Abidin, S.M. & Tri Winarno, S.E., M.M." }, NOTULENSI, ADMIN_ZOOM] },
     { time: "12.00 - 13.00", title: "Ishoma" },
     { time: "13.00 - 15.00", title: "Presentasi Direktorat Seklem", core: true, pic: [{ role: "Narasumber", name: "Bati, S.Psi., M.M. & Rama Wijaya, S.Sos" }, NOTULENSI, ADMIN_ZOOM] },
     { time: "15.00 - 16.00", title: "Coffee Break" },

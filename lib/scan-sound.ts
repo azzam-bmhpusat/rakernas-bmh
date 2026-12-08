@@ -47,11 +47,17 @@ function tone(c: AudioContext, out: GainNode, freq: number, start: number, dur: 
   osc.stop(t0 + dur + 0.02);
 }
 
-export function playScanSound(kind: "success" | "fail") {
+export type ScanSound = "success" | "already" | "fail";
+
+export function playScanSound(kind: ScanSound) {
   if (!ctx || !master || ctx.state !== "running") return;
   if (kind === "success") {
     tone(ctx, master, 988, 0, 0.15, "square", 0.12);
     tone(ctx, master, 1319, 0.12, 2.88, "square", 0.12);
+  } else if (kind === "already") {
+    // Dua beep sedang yang sama: sah, tapi berbeda dari bunyi berhasil.
+    tone(ctx, master, 660, 0, 0.18, "sine", 0.35);
+    tone(ctx, master, 660, 0.25, 0.35, "sine", 0.35);
   } else {
     tone(ctx, master, 330, 0, 0.8, "triangle", 0.45);
     tone(ctx, master, 262, 0.7, 2.3, "triangle", 0.45);

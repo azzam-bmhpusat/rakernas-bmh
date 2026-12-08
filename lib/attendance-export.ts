@@ -97,6 +97,35 @@ export function filterAttendances<T extends ExportAttendance>(
   });
 }
 
+/**
+ * Peserta yang belum hadir pada cakupan filter Hari/Sesi, lalu disaring daerah & pencarian.
+ * Tanpa filter sesi/hari: belum pernah hadir di sesi mana pun.
+ */
+export function filterAbsentParticipants<T extends ExportGuest>(
+  participants: T[],
+  attendances: ExportAttendance[],
+  sessions: ExportSession[],
+  filter: AttendanceFilter
+): T[] {
+  const inScope = filterAttendances(attendances, sessions, { hari: filter.hari, sessionId: filter.sessionId });
+  const isPresent = buildPresenceLookup(inScope);
+  const q = filter.q?.trim().toLowerCase() ?? "";
+  return sortGuests(
+    participants.filter((p) => {
+      if (isPresent(p)) return false;
+      if (filter.daerah && p.perwakilan_daerah !== filter.daerah) return false;
+      if (q) {
+        return (
+          p.nama.toLowerCase().includes(q) ||
+          p.perwakilan_daerah.toLowerCase().includes(q) ||
+          Boolean(p.jabatan?.toLowerCase().includes(q))
+        );
+      }
+      return true;
+    })
+  );
+}
+
 /** Apakah tamu undangan tercatat hadir (cocok guest_id, atau fallback nama + daerah). */
 function buildPresenceLookup(attendances: ExportAttendance[]) {
   const guestIds = new Set<string>();
