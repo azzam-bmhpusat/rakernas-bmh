@@ -33,9 +33,11 @@ export type MateriPresentasi = {
 };
 export type KeputusanKunci = { nilai: string; label: string };
 export type FotoKontributor = { id: number; url: string; uploaderName: string; createdAt: string };
+/** Satu sesi/narasumber dalam notula rapat (kolom jsonb meeting_minutes.sesi). */
+export type NotulaSesi = { tema: string; pengisi: string; isi: string };
 export type NotulaRapat = {
-  judul: string; tanggal: string; tanggalIso: string; waktu: string; tempat: string; pimpinan: string; notulis: string;
-  jumlahPeserta: number; keputusan: string[]; status: "Final" | "Draf"; driveUrl: string | null;
+  judul: string; tanggal: string; tanggalIso: string; waktu: string; tempat: string; notulis: string;
+  jumlahPeserta: number; sesi: NotulaSesi[]; status: "Final" | "Draf"; driveUrl: string | null;
 };
 
 // ---- Baris DB ----
@@ -57,8 +59,8 @@ export type MateriRow = {
   format: "PDF" | "PPTX"; ukuran: string; deskripsi: string; drive_url: string | null; urutan: number;
 };
 export type NotulaRow = {
-  id: number; judul: string; tanggal: string; waktu: string; tempat: string; pimpinan: string; notulis: string;
-  jumlah_peserta: number; keputusan: string[]; status: "Final" | "Draf"; drive_url: string | null; urutan: number;
+  id: number; judul: string; tanggal: string; waktu: string; tempat: string; notulis: string;
+  jumlah_peserta: number; sesi: NotulaSesi[]; status: "Final" | "Draf"; drive_url: string | null; urutan: number;
 };
 
 /** '2027-02-15' -> 'Senin, 15 Februari 2027' (sama dengan teks dummy sebelumnya). */
@@ -107,8 +109,8 @@ export const materiToView = (r: MateriRow): MateriPresentasi => ({
   format: r.format, ukuran: r.ukuran, deskripsi: r.deskripsi, driveUrl: r.drive_url,
 });
 export const notulaToView = (r: NotulaRow): NotulaRapat => ({
-  judul: r.judul, tanggal: formatTanggal(r.tanggal), tanggalIso: r.tanggal, waktu: r.waktu, tempat: r.tempat, pimpinan: r.pimpinan,
-  notulis: r.notulis, jumlahPeserta: r.jumlah_peserta, keputusan: r.keputusan ?? [], status: r.status, driveUrl: r.drive_url,
+  judul: r.judul, tanggal: formatTanggal(r.tanggal), tanggalIso: r.tanggal, waktu: r.waktu, tempat: r.tempat,
+  notulis: r.notulis, jumlahPeserta: r.jumlah_peserta, sesi: r.sesi ?? [], status: r.status, driveUrl: r.drive_url,
 });
 
 // ---- Skema input admin ----
@@ -154,10 +156,18 @@ export const materiSchema = z.object({
   driveUrl: optionalLink, urutan,
 });
 export const notulaSchema = z.object({
-  judul: text("Judul"), tanggal: isoDate, waktu: text("Waktu", 50), tempat: text("Tempat"), pimpinan: text("Pimpinan"),
+  judul: text("Judul"), tanggal: isoDate, waktu: text("Waktu", 50), tempat: text("Tempat"),
   notulis: text("Notulis"), jumlahPeserta: int("Jumlah peserta", 0, 100000),
-  keputusan: z.string().transform((v) => v.split("\n").map((s) => s.trim()).filter(Boolean))
-    .pipe(z.array(z.string().max(500, "Satu poin keputusan maksimal 500 karakter.")).max(50)),
+  sesi: z.string().default("[]").transform((v, ctx) => {
+    try { return JSON.parse(v || "[]") as unknown; } catch {
+      ctx.addIssue({ code: "custom", message: "Data sesi tidak valid." });
+      return z.NEVER;
+    }
+  }).pipe(z.array(z.object({
+    tema: text("Tema"),
+    pengisi: text("Narasumber"),
+    isi: optText(5000),
+  }), { error: "Data sesi tidak valid." }).max(50, "Maksimal 50 sesi.")),
   status: z.enum(["Final", "Draf"], { error: "Pilih status." }), driveUrl: optionalLink, urutan,
 });
 

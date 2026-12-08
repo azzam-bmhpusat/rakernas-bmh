@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { CheckCircle2, Clock, FileText, MapPin, Search, Sparkles, User, Users } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { CheckCircle2, ChevronDown, Clock, FileText, MapPin, Mic, Search, Sparkles, User, Users } from "lucide-react";
 import { cn } from "cn";
 import type { KeputusanKunci, NotulaRapat } from "@/lib/content/schema";
 import {
@@ -24,6 +24,32 @@ function StatusBadge({ status }: { status: NotulaRapat["status"] }) {
   );
 }
 
+/** Isi sesi: ringkas 4 baris, tombol di bawah untuk membuka seluruh isi. */
+function SesiIsi({ isi }: { isi: string }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const long = isi.length > 320 || isi.split("\n").length > 4;
+  return (
+    <div className="mt-2">
+      <p id={id} className={cn("text-sm whitespace-pre-line text-ink dark:text-foreground", long && !open && "line-clamp-4")}>
+        {isi}
+      </p>
+      {long && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((v) => !v)}
+          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-brand-green/30 bg-white/70 px-3 py-2 text-sm font-semibold text-brand-green-deep transition-colors hover:bg-white dark:border-white/15 dark:bg-white/5 dark:text-brand-gold-soft dark:hover:bg-white/10"
+        >
+          {open ? "Tutup" : "Lihat selengkapnya"}
+          <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function NotulaRapatList({ notula, kunci }: { notula: NotulaRapat[]; kunci: KeputusanKunci[] }) {
   const [status, setStatus] = useState<Status>("Semua");
   const [q, setQ] = useState("");
@@ -37,7 +63,7 @@ export function NotulaRapatList({ notula, kunci }: { notula: NotulaRapat[]; kunc
       ...g,
       items: g.items.filter((n) =>
         (status === "Semua" || n.status === status) &&
-        (!needle || `${n.judul} ${n.pimpinan} ${n.notulis} ${n.tempat} ${n.keputusan.join(" ")}`.toLowerCase().includes(needle))),
+        (!needle || `${n.judul} ${n.notulis} ${n.tempat} ${n.sesi.map((s) => `${s.tema} ${s.pengisi} ${s.isi}`).join(" ")}`.toLowerCase().includes(needle))),
     }))
     .filter((g) => g.items.length > 0);
 
@@ -53,9 +79,9 @@ export function NotulaRapatList({ notula, kunci }: { notula: NotulaRapat[]; kunc
           ))}
         </div>
         <label className="relative w-full md:w-80">
-          <span className="sr-only">Cari rapat, pimpinan, keputusan</span>
+          <span className="sr-only">Cari rapat, notulis, tema</span>
           <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari rapat, pimpinan, keputusan…" className={searchInputClass} />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari rapat, notulis, tema…" className={searchInputClass} />
         </label>
       </div>
 
@@ -101,18 +127,23 @@ export function NotulaRapatList({ notula, kunci }: { notula: NotulaRapat[]; kunc
                   <h3 className="font-heading text-lg font-bold text-ink md:text-xl dark:text-foreground">{n.judul}</h3>
                   <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-muted">
                     <li className="flex items-center gap-1.5"><MapPin className="size-4 shrink-0" aria-hidden />{n.tempat}</li>
-                    <li className="flex items-center gap-1.5"><User className="size-4 shrink-0" aria-hidden />{n.pimpinan} · Notulis: {n.notulis}</li>
+                    <li className="flex items-center gap-1.5"><User className="size-4 shrink-0" aria-hidden />Notulis: {n.notulis}</li>
                     <li className="flex items-center gap-1.5"><Users className="size-4 shrink-0" aria-hidden />{n.jumlahPeserta} peserta</li>
                   </ul>
-                  {n.keputusan.length > 0 && (
-                    <div className="rounded-2xl bg-green-50 p-4 dark:bg-white/5">
-                      <p className="text-[11px] font-semibold tracking-wider text-brand-green-deep dark:text-brand-gold-soft">POKOK KEPUTUSAN</p>
-                      <ul className="mt-2 space-y-1.5 text-sm text-ink dark:text-foreground">
-                        {n.keputusan.map((k) => (
-                          <li key={k} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand-green" aria-hidden />{k}</li>
-                        ))}
-                      </ul>
-                    </div>
+                  {n.sesi.length > 0 && (
+                    <ol className="space-y-3">
+                      {n.sesi.map((s, i) => (
+                        <li key={i} className="rounded-2xl bg-green-50 p-4 dark:bg-white/5">
+                          <p className="text-[11px] font-semibold tracking-wider text-brand-green-deep dark:text-brand-gold-soft">TEMA</p>
+                          <p className="mt-1 font-semibold text-ink dark:text-foreground">{s.tema}</p>
+                          <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-muted">
+                            <Mic className="size-4 shrink-0 text-brand-green" aria-hidden />
+                            <span>Narasumber: <span className="font-medium text-ink dark:text-foreground">{s.pengisi}</span></span>
+                          </p>
+                          {s.isi && <SesiIsi isi={s.isi} />}
+                        </li>
+                      ))}
+                    </ol>
                   )}
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
                     <MaybeLink href={n.driveUrl} label={`Lihat notula ${n.judul}`} className="bg-brand-green-deep text-white hover:bg-brand-green-deep/90">

@@ -2,7 +2,7 @@
 
 export type ContentKind = "room" | "info" | "album" | "materi" | "notula" | "highlight";
 
-export type FieldType = "text" | "textarea" | "number" | "date" | "url" | "lines" | "select" | "image";
+export type FieldType = "text" | "textarea" | "number" | "date" | "url" | "lines" | "select" | "image" | "sesi";
 export type FieldConfig = {
   name: string;
   label: string;
@@ -87,10 +87,9 @@ export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
       { name: "tanggal", label: "Tanggal", type: "date", required: true },
       { name: "waktu", label: "Waktu", type: "text", required: true, placeholder: "09.00–12.00 WIB" },
       { name: "tempat", label: "Tempat", type: "text", required: true },
-      { name: "pimpinan", label: "Pimpinan rapat", type: "text", required: true },
       { name: "notulis", label: "Notulis", type: "text", required: true },
       { name: "jumlahPeserta", label: "Jumlah peserta", type: "number", required: true },
-      { name: "keputusan", label: "Keputusan", type: "lines", hint: "Satu baris satu poin keputusan." },
+      { name: "sesi", label: "Narasumber", type: "sesi", hint: "Isi tema, nama narasumber, dan isi. Klik \"Tambah narasumber\" untuk menambah." },
       { name: "status", label: "Status", type: "select", options: ["Final", "Draf"], required: true },
       { name: "driveUrl", label: "Link (Google Drive atau lainnya)", type: "url", placeholder: "https://drive.google.com/…", hint: "Kosongkan bila belum ada; tombol di halaman publik nonaktif." },
       urutan,
@@ -111,11 +110,13 @@ export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
 export const toSnake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 export const toCamel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
 
-/** Baris DB (snake_case) -> nilai form (camelCase, string). */
+/** Baris DB (snake_case) -> nilai form (camelCase, string). Array objek (jsonb) -> JSON. */
 export function rowToFormValues(row: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(row)) {
-    out[toCamel(k)] = Array.isArray(v) ? v.join("\n") : v == null ? "" : String(v);
+    out[toCamel(k)] = Array.isArray(v)
+      ? v.some((x) => x !== null && typeof x === "object") ? JSON.stringify(v) : v.join("\n")
+      : v == null ? "" : String(v);
   }
   return out;
 }

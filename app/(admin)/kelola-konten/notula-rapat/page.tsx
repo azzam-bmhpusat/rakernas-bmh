@@ -12,7 +12,7 @@ export default async function KelolaNotulaRapatPage() {
   ]);
   return (
     <>
-      <KontenHeader title="Notula Rapat" description="Notula, keputusan rapat, dan poin Keputusan Kunci Rakernas." publicHref="/publikasi/notula-rapat" />
+      <KontenHeader title="Notula Rapat" description="Notula, sesi &amp; narasumber, dan poin Keputusan Kunci Rakernas." publicHref="/publikasi/notula-rapat" />
       <ContentManager kind="notula" rows={rows} />
       <ContentManager kind="highlight" rows={highlights} />
     </>

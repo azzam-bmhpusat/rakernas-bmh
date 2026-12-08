@@ -1,4 +1,4 @@
-import { CalendarDays, Gavel, NotebookPen } from "lucide-react";
+import { CalendarDays, Mic, NotebookPen } from "lucide-react";
 import { PublikasiHero } from "@/components/rakernas/publikasi-ui";
 import { getKeputusanKunci, getNotulaRapat } from "@/lib/content/server";
 import { NotulaRapatList } from "@/components/rakernas/notula-rapat-list";
@@ -21,7 +21,7 @@ export async function NotulaHero({ title }: { title: string }) {
       image="/galeri-fasilitas-hotel/belakang-gedung.jpg"
       stats={[
         { icon: NotebookPen, value: notula.length, label: "Notula" },
-        { icon: Gavel, value: notula.reduce((n, x) => n + x.keputusan.length, 0), label: "Keputusan" },
+        { icon: Mic, value: notula.reduce((n, x) => n + x.sesi.length, 0), label: "Narasumber" },
         { icon: CalendarDays, value: new Set(notula.map((n) => n.tanggalIso)).size, label: "Hari" },
       ]}
     />

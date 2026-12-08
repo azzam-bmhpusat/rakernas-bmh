@@ -77,12 +77,16 @@ describe("konten dinamis: validasi input admin", () => {
     expect(off).toContain('disabled=""');
   });
 
-  it("notula: keputusan satu baris satu poin", () => {
-    const res = notulaSchema.parse({
-      judul: "J", tanggal: "2027-02-15", waktu: "09.00", tempat: "T", pimpinan: "P", notulis: "N",
-      jumlahPeserta: "10", keputusan: "Poin 1\n\n  Poin 2  ", status: "Final", driveUrl: "https://drive.google.com/",
-    });
-    expect(res.keputusan).toEqual(["Poin 1", "Poin 2"]);
+  it("notula: sesi tema/pengisi/isi dari JSON", () => {
+    const base = {
+      judul: "J", tanggal: "2027-02-15", waktu: "09.00", tempat: "T", notulis: "N",
+      jumlahPeserta: "10", status: "Final", driveUrl: "https://drive.google.com/",
+    };
+    const res = notulaSchema.parse({ ...base, sesi: JSON.stringify([{ tema: " Tema 1 ", pengisi: "Ust. A", isi: "Isi\nbaris" }]) });
+    expect(res.sesi).toEqual([{ tema: "Tema 1", pengisi: "Ust. A", isi: "Isi\nbaris" }]);
+    expect(notulaSchema.parse(base).sesi).toEqual([]);
+    expect(notulaSchema.safeParse({ ...base, sesi: JSON.stringify([{ tema: "", pengisi: "A", isi: "" }]) }).success).toBe(false);
+    expect(notulaSchema.safeParse({ ...base, sesi: "{rusak" }).success).toBe(false);
   });
 
   it("kontak: nomor 08… dinormalisasi ke 62…", () => {
@@ -91,7 +95,8 @@ describe("konten dinamis: validasi input admin", () => {
 
   it("nama field form = camelCase kolom DB", () => {
     expect(toSnake("jumlahPeserta")).toBe("jumlah_peserta");
-    expect(rowToFormValues({ drive_url: "u", keputusan: ["a", "b"] })).toEqual({ driveUrl: "u", keputusan: "a\nb" });
+    expect(rowToFormValues({ drive_url: "u", baris: ["a", "b"] })).toEqual({ driveUrl: "u", baris: "a\nb" });
+    expect(rowToFormValues({ sesi: [{ tema: "T", pengisi: "P", isi: "" }] })).toEqual({ sesi: '[{"tema":"T","pengisi":"P","isi":""}]' });
     expect(Object.keys(CONTENT_KINDS)).toEqual(["room", "info", "album", "materi", "notula", "highlight"]);
   });
 });

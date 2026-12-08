@@ -14,7 +14,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CONTENT_KINDS, rowToFormValues, type ContentKind, type FieldConfig } from "@/lib/content/admin-config";
 import Image from "next/image";
-import { CONTENT_IMAGE_MAX_BYTES, CONTENT_IMAGE_MIME, contentImageUrl, type ContentResult, type FieldErrors } from "@/lib/content/schema";
+import { CONTENT_IMAGE_MAX_BYTES, CONTENT_IMAGE_MIME, contentImageUrl, type ContentResult, type FieldErrors, type NotulaSesi } from "@/lib/content/schema";
 import { deleteContent, saveContent } from "@/app/(admin)/kelola-konten/actions";
 import { IMAGE_ACCEPT, UNREADABLE_IMAGE, shrinkImage } from "@/lib/shrink-image";
 
@@ -228,6 +228,72 @@ function ContentFormDialog({
   );
 }
 
+const EMPTY_SESI: NotulaSesi = { tema: "", pengisi: "", isi: "" };
+
+function parseSesi(value: string): NotulaSesi[] {
+  try {
+    const arr: unknown = JSON.parse(value || "[]");
+    if (Array.isArray(arr)) {
+      return arr.map((s: Partial<NotulaSesi>) => ({ tema: s?.tema ?? "", pengisi: s?.pengisi ?? "", isi: s?.isi ?? "" }));
+    }
+  } catch { /* nilai lama tidak valid: mulai kosong */ }
+  return [];
+}
+
+/** Daftar sesi berulang (Tema / Narasumber / Isi); dikirim sebagai JSON di satu input tersembunyi. */
+function SesiEditor({ name, defaultValue, invalid, describedBy }: { name: string; defaultValue: string; invalid: boolean; describedBy?: string }) {
+  const [items, setItems] = useState<NotulaSesi[]>(() => {
+    const parsed = parseSesi(defaultValue);
+    return parsed.length ? parsed : [{ ...EMPTY_SESI }];
+  });
+  const update = (i: number, key: keyof NotulaSesi, v: string) =>
+    setItems((prev) => prev.map((s, j) => (j === i ? { ...s, [key]: v } : s)));
+  // Blok yang seluruhnya kosong tidak ikut disimpan.
+  const filled = items.filter((s) => s.tema.trim() || s.pengisi.trim() || s.isi.trim());
+
+  return (
+    <div className="space-y-3">
+      <input type="hidden" name={name} value={JSON.stringify(filled)} />
+      {items.map((s, i) => {
+        const base = `${name}-${i}`;
+        return (
+          <div key={i} className="space-y-3 rounded-2xl border border-line p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-ink-muted">Narasumber {i + 1}</span>
+              {items.length > 1 && (
+                <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 rounded-lg text-danger"
+                  onClick={() => setItems((prev) => prev.filter((_, j) => j !== i))}>
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                  Hapus
+                </Button>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${base}-tema`}>Tema</Label>
+              <Input id={`${base}-tema`} value={s.tema} onChange={(e) => update(i, "tema", e.target.value)}
+                aria-invalid={invalid || undefined} aria-describedby={describedBy} className="h-11 rounded-xl" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${base}-pengisi`}>Narasumber</Label>
+              <Input id={`${base}-pengisi`} value={s.pengisi} onChange={(e) => update(i, "pengisi", e.target.value)}
+                aria-invalid={invalid || undefined} aria-describedby={describedBy} className="h-11 rounded-xl" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${base}-isi`}>Isi</Label>
+              <Textarea id={`${base}-isi`} value={s.isi} onChange={(e) => update(i, "isi", e.target.value)} rows={4} />
+            </div>
+          </div>
+        );
+      })}
+      <Button type="button" variant="outline" className="h-10 w-full gap-2 rounded-xl"
+        onClick={() => setItems((prev) => [...prev, { ...EMPTY_SESI }])} disabled={items.length >= 50}>
+        <Plus className="size-4" aria-hidden="true" />
+        Tambah narasumber
+      </Button>
+    </div>
+  );
+}
+
 const selectClass =
   "h-11 w-full rounded-xl border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
@@ -250,6 +316,9 @@ function Field({ field: f, defaultValue, error, isEdit }: { field: FieldConfig; 
     case "image":
       control = <Input {...common} type="file" accept={IMAGE_ACCEPT} className="h-11 rounded-xl" />;
       break;
+    case "sesi":
+      control = <SesiEditor name={f.name} defaultValue={defaultValue} invalid={Boolean(error)} describedBy={common["aria-describedby"]} />;
+      break;
     default:
       control = (
         <Input
@@ -261,6 +330,17 @@ function Field({ field: f, defaultValue, error, isEdit }: { field: FieldConfig; 
           className="h-11 rounded-xl"
         />
       );
+  }
+  if (f.type === "sesi") {
+    return (
+      <fieldset className="space-y-2" aria-describedby={common["aria-describedby"]}>
+        <legend className="text-sm font-medium">{f.label}</legend>
+        {(error || f.hint) && (
+          <p id={`${id}-desc`} className={error ? "text-xs text-danger" : "text-xs text-ink-muted"}>{error ?? f.hint}</p>
+        )}
+        {control}
+      </fieldset>
+    );
   }
   return (
     <div className="space-y-1.5">
