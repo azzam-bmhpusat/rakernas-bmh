@@ -25,7 +25,7 @@ async function loadParticipants(): Promise<ParticipantItem[]> {
   if (!isAdmin) return [];
   const { data, error } = await createAdminClient()
     .from("profiles")
-    .select("id, nama, nama_google, email, perwakilan_daerah, jabatan")
+    .select("id, nama, nama_google, email, perwakilan_daerah, jabatan, keterangan_kehadiran")
     .eq("role", "peserta");
   if (error) {
     console.error("Rekap: gagal membaca peserta:", error);
@@ -36,6 +36,7 @@ async function loadParticipants(): Promise<ParticipantItem[]> {
     nama: p.nama?.trim() || p.nama_google?.trim() || p.email || "Tanpa nama",
     perwakilan_daerah: p.perwakilan_daerah?.trim() || "-",
     jabatan: p.jabatan,
+    keterangan_kehadiran: p.keterangan_kehadiran ?? null,
   }));
 }
 

@@ -71,7 +71,14 @@ export interface ParticipantItem {
   nama: string;
   perwakilan_daerah: string;
   jabatan?: string | null;
+  /** profiles.keterangan_kehadiran: "offline" | "online" | null. */
+  keterangan_kehadiran?: string | null;
 }
+
+const KEHADIRAN_BADGE: Record<string, { label: string; className: string }> = {
+  offline: { label: "Offline", className: "bg-green-100 text-green-800 border-green-300 hover:bg-green-100" },
+  online: { label: "Online", className: "bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-100" },
+};
 
 interface AttendanceRekapTableProps {
   attendances: AttendanceItem[];
@@ -477,13 +484,14 @@ export function AttendanceRekapTable({
                 <TableHead className="text-xs font-bold text-primary">Nama Peserta</TableHead>
                 <TableHead className="text-xs font-bold text-primary">Perwakilan / Asal</TableHead>
                 <TableHead className="text-xs font-bold text-primary">Jabatan</TableHead>
+                <TableHead className="w-36 text-center text-xs font-bold text-primary">Keterangan Kehadiran</TableHead>
                 <TableHead className="w-28 text-center text-xs font-bold text-primary">Status</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {absentParticipants.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-36 text-center text-xs text-ink-muted py-8">
+                  <TableCell colSpan={6} className="h-36 text-center text-xs text-ink-muted py-8">
                     <UserCheck className="w-8 h-8 text-ink-muted/40 mx-auto mb-2" />
                     {participants.length === 0
                       ? "Belum ada akun peserta terdaftar."
@@ -498,6 +506,15 @@ export function AttendanceRekapTable({
                     <TableCell className="text-xs text-ink-muted">{p.perwakilan_daerah}</TableCell>
                     <TableCell className="text-xs text-ink-muted">
                       {p.jabatan ? p.jabatan : <span className="text-[10px] text-ink-muted/60">-</span>}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      {p.keterangan_kehadiran && KEHADIRAN_BADGE[p.keterangan_kehadiran] ? (
+                        <Badge className={cn("text-[10px] font-semibold", KEHADIRAN_BADGE[p.keterangan_kehadiran].className)}>
+                          {KEHADIRAN_BADGE[p.keterangan_kehadiran].label}
+                        </Badge>
+                      ) : (
+                        <span className="text-[10px] text-ink-muted/60">-</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-center">
                       <Badge className="bg-rose-100 text-rose-800 border-rose-300 text-[10px] font-semibold hover:bg-rose-100">
