@@ -75,7 +75,7 @@ describe("Fase 6 — QA & Penyelesaian: Landing Page Rakernas BMH", () => {
       expect(hari3[2].title).toBe("Tausiyah (2)");
       const penutupan = hari3[7];
       expect(penutupan.title).toBe("Penutupan");
-      expect(penutupan.time).toBe("10.30 - 12.00");
+      expect(penutupan.time).toBe("11.00 - 12.00");
       expect(penutupan.details).toBeUndefined();
       for (const item of [...hari2, ...hari3]) expect(item.title).not.toContain("segera diumumkan");
     });

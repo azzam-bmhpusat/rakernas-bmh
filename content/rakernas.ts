@@ -262,12 +262,12 @@ export const RUNDOWN_DATA: Record<"hari1" | "hari2" | "hari3", RundownItem[]> = 
     { time: "03.00 - 04.00", title: "Sholat Lail", pic: [{ role: "Imam", name: "Ustadz. Bati" }] },
     { time: "04.00 - 04.30", title: "Sholat Shubuh & Wirid", pic: [{ role: "Imam & Wirid", name: "Ustadz. Ismail" }] },
     { time: "04.30 - 06.00", title: "Tausiyah (2)", core: true, pic: [{ role: "Narasumber", name: "K.H. Dr. Nashrul Haq, Lc., M.A." }, { role: "MC", name: "Syam" }] },
-    { time: "06.00 - 07.00", title: "Olahraga, sarapan dan persiapan" },
-    { time: "07.00 - 08.30", title: "Workshop Project Manajemen", core: true, pic: [{ role: "Narasumber", name: "Nurhadi + Rizky As'ady" }] },
-    { time: "08.30 - 10.00", title: "Leadership Training", core: true, pic: [{ role: "Narasumber", name: "Mazz Reza Pranata" }] },
-    { time: "10.00 - 10.30", title: "Pembacaan Rekomendasi", core: true, pic: [{ role: "PIC", name: "Sekretaris Pengurus" }] },
+    { time: "06.00 - 08.00", title: "Olahraga, sarapan dan persiapan" },
+    { time: "08.00 - 09.15", title: "Workshop Project Manajemen", core: true, pic: [{ role: "Narasumber", name: "Nurhadi + Rizky As'ady" }] },
+    { time: "09.15 - 10.30", title: "Leadership Training", core: true, pic: [{ role: "Narasumber", name: "Mazz Reza Pranata" }] },
+    { time: "10.30 - 11.00", title: "Pembacaan Rekomendasi", core: true, pic: [{ role: "PIC", name: "Sekretaris Pengurus" }] },
     {
-      time: "10.30 - 12.00",
+      time: "11.00 - 12.00",
       title: "Penutupan",
       core: true,
       pic: [
