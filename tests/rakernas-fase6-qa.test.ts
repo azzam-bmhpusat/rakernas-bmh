@@ -64,13 +64,13 @@ describe("Fase 6 — QA & Penyelesaian: Landing Page Rakernas BMH", () => {
 
     it("Rundown Hari 2 dan Hari 3 memuat jadwal resmi tanpa placeholder", () => {
       const { hari2, hari3 } = RUNDOWN_DATA;
-      expect(hari2).toHaveLength(14);
+      expect(hari2).toHaveLength(15);
       expect(hari2[0]).toMatchObject({ time: "03.00 - 04.00", title: "Sholat Lail" });
       expect(hari2[2].title).toBe("Tausiyah (1)");
       expect(hari2[4]).toMatchObject({ time: "08.00 - 09.00", title: "Presentasi Pengawasan" });
       expect(hari2[5]).toMatchObject({ time: "09.00 - 10.00", title: "Paparan Strategi 2027" });
-      expect(hari2[6]).toMatchObject({ time: "10.00 - 11.00", title: "Presentasi Direktorat Prodaya" });
-      expect(hari2[13]).toMatchObject({ time: "19.30 - 20.25", title: "Presentasi Direktorat Jaringan" });
+      expect(hari2[7]).toMatchObject({ time: "10.30 - 12.00", title: "Presentasi Direktorat Prodaya" });
+      expect(hari2[14]).toMatchObject({ time: "20.30 - 22.00", title: "Presentasi Direktorat Jaringan" });
       expect(hari3).toHaveLength(8);
       expect(hari3[2].title).toBe("Tausiyah (2)");
       const penutupan = hari3[7];

@@ -15,7 +15,7 @@ describe("Fase 1 — Konten Bertipe (PRD Rakernas BMH)", () => {
   describe("Kuantitas Item (PRD A.5 & Fase 1 DoD)", () => {
     it("rundown resmi: 24 agenda Hari 1, 14 agenda Hari 2, 8 agenda Hari 3", () => {
       expect(RUNDOWN_DATA.hari1).toHaveLength(24);
-      expect(RUNDOWN_DATA.hari2).toHaveLength(14);
+      expect(RUNDOWN_DATA.hari2).toHaveLength(15);
       expect(RUNDOWN_DATA.hari3).toHaveLength(8);
     });
 
