@@ -31,6 +31,8 @@ export interface UserRow {
   role: UserRole;
   /** Data peserta dari tabel profiles; kolom kosong bernilai null. */
   profile: UserProfile;
+  /** Nomor kamar hotel (hotel_room_occupants); null bila belum mendapat kamar. */
+  kamar: string | null;
   /** true bila akun dinonaktifkan (diblokir) di Supabase Auth. */
   banned: boolean;
   lastSignInAt: string | null;
@@ -67,12 +69,18 @@ export const NO_JABATAN = "__none__";
 export const KEHADIRAN_FILTERS = ["all", "offline", "online", "none"] as const;
 export type KehadiranFilter = (typeof KEHADIRAN_FILTERS)[number];
 
+/** Filter kamar hotel: semua, sudah ada kamar, atau belum ada kamar. */
+export const KAMAR_FILTERS = ["all", "ada", "belum"] as const;
+export type KamarFilter = (typeof KAMAR_FILTERS)[number];
+
 export interface UserFilter {
   status: UserStatusFilter;
   jabatan: string;
   q: string;
   /** Default "all". */
   kehadiran?: KehadiranFilter;
+  /** Default "all". */
+  kamar?: KamarFilter;
 }
 
 /** Field profil yang ikut dicari oleh kotak pencarian. */
@@ -87,12 +95,13 @@ const SEARCH_FIELDS = [
   "keterangan_kehadiran",
 ] as const satisfies readonly (keyof UserProfile)[];
 
-type SearchableUser = Pick<UserRow, "email" | "role" | "banned" | "profile">;
+type SearchableUser = Pick<UserRow, "email" | "role" | "banned" | "profile" | "kamar">;
 
-/** Cocokkan teks bebas ke email, peran, status, dan data profil (tidak peka huruf besar/kecil). */
+/** Cocokkan teks bebas ke email, peran, status, nomor kamar, dan data profil (tidak peka huruf besar/kecil). */
 function matchesSearch(u: SearchableUser, needle: string): boolean {
   const haystack = [
     u.email,
+    u.kamar ?? "",
     ROLE_LABEL[u.role],
     u.banned ? "nonaktif" : "aktif",
     PROFILE_STATUS_LABEL[profileStatus(u.profile).status],
@@ -109,13 +118,14 @@ function matchesSearch(u: SearchableUser, needle: string): boolean {
 /** Filter yang sama dipakai tabel (client) dan ekspor Excel/PDF (server). */
 export function filterUsers<T extends SearchableUser>(
   users: T[],
-  { status, jabatan, q, kehadiran = "all" }: UserFilter
+  { status, jabatan, q, kehadiran = "all", kamar = "all" }: UserFilter
 ): T[] {
   const needle = q.trim().toLowerCase();
   return users.filter((u) => {
     if (status === "inactive" ? !u.banned : status !== "all" && u.role !== status) return false;
     if (jabatan === NO_JABATAN ? u.profile.jabatan : jabatan !== ALL_JABATAN && u.profile.jabatan !== jabatan) return false;
     if (kehadiran !== "all" && (u.profile.keterangan_kehadiran ?? "none") !== kehadiran) return false;
+    if (kamar !== "all" && (u.kamar !== null) !== (kamar === "ada")) return false;
     return !needle || matchesSearch(u, needle);
   });
 }

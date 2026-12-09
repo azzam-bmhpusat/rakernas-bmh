@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { checkAdmin } from "@/lib/auth/admin";
 import { loadUsers } from "@/lib/user-list";
-import { ALL_JABATAN, KEHADIRAN_FILTERS, filterUsers } from "@/lib/user-row";
+import { ALL_JABATAN, KAMAR_FILTERS, KEHADIRAN_FILTERS, filterUsers } from "@/lib/user-row";
 import { USER_ROLES } from "@/lib/user-schema";
 import { buildUserWorkbook } from "@/lib/user-xlsx";
 import { buildUserPdf } from "@/lib/user-pdf";
@@ -19,6 +19,7 @@ const querySchema = z.discriminatedUnion("mode", [
     status: z.enum(["all", "inactive", ...USER_ROLES]).default("all"),
     jabatan: z.string().trim().max(200).default(ALL_JABATAN),
     kehadiran: z.enum(KEHADIRAN_FILTERS).default("all"),
+    kamar: z.enum(KAMAR_FILTERS).default("all"),
     q: z.string().trim().max(200).default(""),
   }),
 ]);
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
     const scope: UserExportScope =
       query.mode === "all"
         ? { kind: "all" }
-        : { kind: "filter", filter: { status: query.status, jabatan: query.jabatan || ALL_JABATAN, q: query.q, kehadiran: query.kehadiran } };
+        : { kind: "filter", filter: { status: query.status, jabatan: query.jabatan || ALL_JABATAN, q: query.q, kehadiran: query.kehadiran, kamar: query.kamar } };
     const rows = scope.kind === "all" ? users : filterUsers(users, scope.filter);
     const generatedAt = new Date();
     const buffer = query.format === "pdf"

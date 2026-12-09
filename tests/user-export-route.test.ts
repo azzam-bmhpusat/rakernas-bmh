@@ -19,6 +19,7 @@ const user = (id: string, over: Partial<UserRow> = {}, jabatan: string | null = 
   email: `${id}@bmh.or.id`,
   role: "peserta",
   profile: { ...EMPTY_PROFILE, nama: id.toUpperCase(), jabatan, no_whatsapp: "08123" },
+  kamar: null,
   banned: false,
   lastSignInAt: null,
   createdAt: "2026-11-01T01:00:00Z",
@@ -26,7 +27,7 @@ const user = (id: string, over: Partial<UserRow> = {}, jabatan: string | null = 
 });
 
 const users: UserRow[] = [
-  user("andi", {}, "Ketua"),
+  user("andi", { kamar: "305" }, "Ketua"),
   user("budi", { role: "admin" }),
   user("cici", { banned: true }, "Ketua"),
 ];
@@ -56,6 +57,14 @@ describe("filterUsers", () => {
     expect(ids("081 23")).toEqual(["andi", "budi", "cici"]);
     expect(ids("tidak-ada")).toEqual([]);
   });
+
+  it("filter kamar memisahkan user yang sudah dan belum punya kamar; nomor kamar bisa dicari", () => {
+    const ids = (kamar: "all" | "ada" | "belum", q = "") => filterUsers(users, { status: "all", jabatan: "all", q, kamar }).map((u) => u.id);
+    expect(ids("all")).toEqual(["andi", "budi", "cici"]);
+    expect(ids("ada")).toEqual(["andi"]);
+    expect(ids("belum")).toEqual(["budi", "cici"]);
+    expect(ids("all", "305")).toEqual(["andi"]);
+  });
 });
 
 describe("GET /api/admin/manajemen-user/export", () => {
@@ -84,6 +93,13 @@ describe("GET /api/admin/manajemen-user/export", () => {
     expect((await GET(req("mode=filter&format=html"))).status).toBe(400);
     expect((await GET(req("mode=x"))).status).toBe(400);
     expect((await GET(req("mode=filter&status=superadmin"))).status).toBe(400);
+    expect((await GET(req("mode=filter&kamar=xyz"))).status).toBe(400);
+  });
+
+  it("mode=filter&kamar=belum hanya mengekspor user tanpa kamar", async () => {
+    const res = await GET(req("mode=filter&kamar=belum"));
+    expect(res.status).toBe(200);
+    expect(await readSheet(res)).toEqual(["BUDI", "CICI"]);
   });
 
   it("mode=all mengekspor semua user sebagai xlsx", async () => {

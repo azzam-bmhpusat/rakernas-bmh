@@ -66,6 +66,7 @@ import {
   ALL_JABATAN,
   filterUsers,
   formatUserDate,
+  type KamarFilter,
   type KehadiranFilter,
   type UserFilter,
   type UserProfile,
@@ -102,6 +103,7 @@ function buildUserExportUrl(mode: "all" | "filter", filter: UserFilter, format: 
     params.set("status", filter.status);
     params.set("jabatan", filter.jabatan);
     params.set("kehadiran", filter.kehadiran ?? "all");
+    params.set("kamar", filter.kamar ?? "all");
     if (filter.q.trim()) params.set("q", filter.q.trim());
   }
   return `${EXPORT_ENDPOINT}?${params.toString()}`;
@@ -159,6 +161,16 @@ function KehadiranBadge({ profile, hideEmpty }: { profile: UserProfile; hideEmpt
   return (
     <span className={cn("inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold", MODE_BADGE[mode].className)}>
       {MODE_BADGE[mode].label}
+    </span>
+  );
+}
+
+/** Nomor kamar hotel; "—" (atau disembunyikan di kartu mobile) bila belum ada kamar. */
+function KamarBadge({ kamar, hideEmpty }: { kamar: string | null; hideEmpty?: boolean }) {
+  if (!kamar) return hideEmpty ? null : <span className="text-xs text-ink-muted">—</span>;
+  return (
+    <span className="inline-flex whitespace-nowrap rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-primary tabular-nums">
+      Kamar {kamar}
     </span>
   );
 }
@@ -280,6 +292,7 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [kehadiran, setKehadiran] = useState<KehadiranFilter>("all");
+  const [kamar, setKamar] = useState<KamarFilter>("all");
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState<UserRow | null>(null);
@@ -298,9 +311,14 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
   );
 
   const visible = useMemo(
-    () => filterUsers(users, { status: filter, jabatan: ALL_JABATAN, q: search, kehadiran }),
-    [users, filter, search, kehadiran]
+    () => filterUsers(users, { status: filter, jabatan: ALL_JABATAN, q: search, kehadiran, kamar }),
+    [users, filter, search, kehadiran, kamar]
   );
+
+  const kamarCounts = useMemo(() => {
+    const ada = users.filter((u) => u.kamar !== null).length;
+    return { all: users.length, ada, belum: users.length - ada } satisfies Record<KamarFilter, number>;
+  }, [users]);
 
   const kehadiranCounts = useMemo(() => {
     const c: Record<KehadiranFilter, number> = { all: users.length, offline: 0, online: 0, none: 0 };
@@ -318,7 +336,7 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
     const label = format === "pdf" ? "PDF" : "Excel";
     try {
       await downloadFromEndpoint(
-        buildUserExportUrl(mode, { status: filter, jabatan: ALL_JABATAN, q: search, kehadiran }, format),
+        buildUserExportUrl(mode, { status: filter, jabatan: ALL_JABATAN, q: search, kehadiran, kamar }, format),
         `manajemen-user-bmh.${format}`
       );
       toast.success(`${label} ${mode === "all" ? "semua user" : "sesuai filter"} berhasil diunduh.`);
@@ -379,6 +397,12 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
     { value: "offline", label: "Offline" },
     { value: "online", label: "Online" },
     { value: "none", label: "Belum diisi" },
+  ];
+
+  const kamarFilters: { value: KamarFilter; label: string }[] = [
+    { value: "all", label: "Semua kamar" },
+    { value: "ada", label: "Sudah ada kamar" },
+    { value: "belum", label: "Belum ada kamar" },
   ];
 
   return (
@@ -460,8 +484,8 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama, email, daerah…"
-            title="Cari nama, email, daerah, jabatan, no. WA"
+            placeholder="Cari nama, email, daerah, kamar…"
+            title="Cari nama, email, daerah, jabatan, no. WA, nomor kamar"
             aria-label="Cari pengguna"
             className="h-10 rounded-xl border-line pl-9 text-base focus-visible:ring-ring lg:text-xs"
           />
@@ -479,6 +503,14 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
             onChange={setKehadiran}
             options={kehadiranFilters.map((f) => ({ ...f, count: kehadiranCounts[f.value] }))}
           />
+          <div className="col-span-2 lg:contents">
+            <FilterSelect
+              label="Filter kamar"
+              value={kamar}
+              onChange={setKamar}
+              options={kamarFilters.map((f) => ({ ...f, count: kamarCounts[f.value] }))}
+            />
+          </div>
         </div>
       </div>
 
@@ -491,6 +523,7 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
               <TableHead className="text-xs font-semibold text-primary">Nama</TableHead>
               <TableHead className="text-xs font-semibold text-primary">Perwakilan daerah</TableHead>
               <TableHead className="text-xs font-semibold text-primary">Keterangan kehadiran</TableHead>
+              <TableHead className="text-xs font-semibold text-primary">Kamar</TableHead>
               <TableHead className="text-xs font-semibold text-primary">Status profil</TableHead>
               <TableHead className="text-right text-xs font-semibold text-primary">Aksi</TableHead>
             </TableRow>
@@ -498,7 +531,7 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
           <TableBody>
             {visible.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-sm text-ink-muted">
+                <TableCell colSpan={7}className="py-10 text-center text-sm text-ink-muted">
                   {EMPTY_RESULT}
                 </TableCell>
               </TableRow>
@@ -514,6 +547,9 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
                   </TableCell>
                   <TableCell>
                     <KehadiranBadge profile={u.profile} />
+                  </TableCell>
+                  <TableCell>
+                    <KamarBadge kamar={u.kamar} />
                   </TableCell>
                   <TableCell>
                     <ProfileStatusBadge profile={u.profile} />
@@ -545,6 +581,7 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
                 </p>
                 <div className="flex flex-wrap items-center gap-1.5 pl-[2.625rem]">
                   <KehadiranBadge profile={u.profile} hideEmpty />
+                  <KamarBadge kamar={u.kamar} hideEmpty />
                   <ProfileStatusBadge profile={u.profile} />
                 </div>
               </div>
