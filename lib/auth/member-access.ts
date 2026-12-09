@@ -3,10 +3,9 @@ import type { User } from "@supabase/supabase-js";
 import { checkAdmin } from "@/lib/auth/admin";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isProfileComplete } from "@/lib/profile-contact";
 import { hasSiteWideAccess, toUserRole } from "@/lib/user-schema";
 
-export type MemberAccessStatus = "ok" | "login" | "not_participant" | "incomplete";
+export type MemberAccessStatus = "ok" | "login" | "not_participant";
 
 export type MemberProfile = {
   role: string | null;
@@ -29,8 +28,8 @@ export type MemberAccess = {
 
 /**
  * Aturan akses halaman anggota (dipakai ProfileGate dan server action halaman tersebut):
- * admin, direksi & pengurus, pengawas & pembina, tamu undangan, pengisi acara -> ok;
- * role `user` (akun Google baru) -> not_participant; peserta dengan profil belum lengkap -> incomplete.
+ * admin, direksi & pengurus, pengawas & pembina, tamu undangan, pengisi acara, peserta -> ok
+ * (tanpa syarat kelengkapan profil); role `user` (akun Google baru) -> not_participant.
  */
 export async function checkMemberAccess(): Promise<MemberAccess> {
   const { user, isAdmin } = await checkAdmin(await createClient());
@@ -48,6 +47,5 @@ export async function checkMemberAccess(): Promise<MemberAccess> {
   const role = toUserRole(profile?.role);
   if (hasSiteWideAccess(role)) return { user, isAdmin, status: "ok", profile };
   if (role === "user") return { user, isAdmin, status: "not_participant", profile };
-  if (!isProfileComplete(profile)) return { user, isAdmin, status: "incomplete", profile };
   return { user, isAdmin, status: "ok", profile };
 }

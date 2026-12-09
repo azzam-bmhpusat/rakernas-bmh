@@ -61,8 +61,8 @@ beforeEach(() => {
 });
 
 describe("uploadContribution", () => {
-  it("menolak bila belum login, role user, atau profil belum lengkap", async () => {
-    for (const status of ["login", "not_participant", "incomplete"] as const) {
+  it("menolak bila belum login atau role user", async () => {
+    for (const status of ["login", "not_participant"] as const) {
       mocks.access.mockResolvedValueOnce({ user: status === "login" ? null : user, isAdmin: false, status, profile: null });
       const res = await uploadContribution(form(jpeg()));
       expect(res.success).toBe(false);

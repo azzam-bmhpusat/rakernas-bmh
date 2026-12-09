@@ -29,7 +29,6 @@ export async function uploadContribution(formData: FormData): Promise<ContentRes
   const { user, status, profile } = await checkMemberAccess();
   if (!user || status === "login") return { success: false, error: "Sesi berakhir. Silakan login ulang." };
   if (status === "not_participant") return { success: false, error: "Akun Anda belum terdaftar sebagai peserta." };
-  if (status === "incomplete") return { success: false, error: "Lengkapi profil Anda terlebih dahulu." };
 
   const file = formData.get("foto");
   const fileError = contentImageError(file);

@@ -3,7 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { PROFILE_COMPLETE_COLUMNS, PROFILE_LOCKED_MESSAGE, arrivalSchema, isProfileComplete, selfProfileSchema } from "@/lib/profile-contact";
+import { selfProfileSchema } from "@/lib/profile-contact";
 import { AVATAR_BUCKET, avatarFileError, avatarObjectPath } from "@/lib/avatar";
 import { CONTENT_TAGS } from "@/lib/content/schema";
 import { toUserRole } from "@/lib/user-schema";
@@ -14,17 +14,18 @@ export interface ProfileActionResult {
   message?: string;
 }
 
-/** Field yang boleh diubah peserta. Email & jabatan sengaja tidak dibaca dari form (dikunci, diatur admin). */
+/** Field yang boleh diubah peserta. Email sengaja tidak dibaca dari form (akun login, diatur admin). */
 const FIELDS = [
   "nama",
   "perwakilan_daerah",
+  "jabatan",
   "ukuran_baju",
   "no_whatsapp",
   "rencana_kedatangan",
   "keterangan_kehadiran",
 ] as const;
 
-/** Menyimpan data profil milik akun yang sedang login (tanpa email & jabatan). */
+/** Menyimpan data profil milik akun yang sedang login (tanpa email). */
 export async function updateProfile(
   _prev: ProfileActionResult | null,
   formData: FormData
@@ -38,7 +39,7 @@ export async function updateProfile(
   // Role `user` (belum peserta) tidak boleh mengisi data peserta: `nama` membuat profil tampil publik.
   const { data: account, error: roleError } = await createAdminClient()
     .from("profiles")
-    .select(`role, ${PROFILE_COMPLETE_COLUMNS}`)
+    .select("role")
     .eq("id", user.id)
     .maybeSingle();
   if (roleError) return { success: false, error: "Terjadi kesalahan saat menyimpan profil." };
@@ -49,13 +50,7 @@ export async function updateProfile(
     };
   }
 
-  // Peserta dengan profil lengkap: data lain dikunci (hanya lewat panitia), rencana kedatangan tetap bisa diubah.
-  const locked = toUserRole(account?.role) === "peserta" && isProfileComplete(account);
-  // Rencana kedatangan hanya untuk peserta offline: peserta online yang terkunci tidak punya field yang bisa diubah.
-  if (locked && account?.keterangan_kehadiran !== "offline") return { success: false, error: PROFILE_LOCKED_MESSAGE };
-  const parsed = locked
-    ? arrivalSchema.safeParse({ rencana_kedatangan: formData.get("rencana_kedatangan")?.toString() ?? "" })
-    : selfProfileSchema.safeParse(Object.fromEntries(FIELDS.map((f) => [f, formData.get(f)?.toString() ?? ""])));
+  const parsed = selfProfileSchema.safeParse(Object.fromEntries(FIELDS.map((f) => [f, formData.get(f)?.toString() ?? ""])));
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
   }
@@ -76,7 +71,7 @@ export async function updateProfile(
 
   revalidatePath("/profile");
   revalidatePath("/kedatangan-peserta");
-  return { success: true, message: locked ? "Rencana kedatangan berhasil diperbarui." : "Profil berhasil disimpan." };
+  return { success: true, message: "Profil berhasil disimpan." };
 }
 
 /** Pemilik foto = akun yang sedang login. */

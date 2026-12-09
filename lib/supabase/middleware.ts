@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { checkAdmin } from "@/lib/auth/admin";
 import { isLinkPreviewBot, isOgImagePath } from "@/lib/link-preview";
 
-/** Halaman yang hanya untuk admin / peserta dengan profil lengkap. */
+/** Halaman yang hanya untuk admin / peserta (wajib login). */
 const MEMBER_PATHS = [
   "/informasi-kamar-hotel",
   "/kedatangan-peserta",
@@ -99,7 +99,7 @@ function guard(
     }
     return response;
   }
-  // Halaman khusus peserta: wajib login (kelengkapan profil dicek di ProfileGate)
+  // Halaman khusus peserta: wajib login (role dicek di ProfileGate)
   const memberPath = MEMBER_PATHS.find((p) => pathname === p || pathname.startsWith(`${p}/`));
   if (memberPath) {
     // Pratinjau tautan: gambar OG (judul + tema saja) dan bot pratinjau boleh membaca tag OG.

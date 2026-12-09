@@ -36,6 +36,7 @@ function validForm() {
   const data = new FormData();
   data.set("nama", "Budi Santoso");
   data.set("perwakilan_daerah", "Jawa Timur");
+  data.set("jabatan", "Kepala Cabang");
   data.set("ukuran_baju", "L");
   data.set("no_whatsapp", "081234567890");
   data.set("rencana_kedatangan", "2026-12-07T10:00");
@@ -68,7 +69,7 @@ describe("role user tidak bisa mengisi profil peserta", () => {
   });
 });
 
-describe("profil peserta yang sudah lengkap dikunci", () => {
+describe("profil peserta yang sudah lengkap tetap bisa diedit (kecuali email)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
@@ -87,26 +88,30 @@ describe("profil peserta yang sudah lengkap dikunci", () => {
     };
   });
 
-  it("peserta dengan profil lengkap hanya bisa mengubah rencana kedatangan", async () => {
-    const res = await updateProfile(null, validForm());
-    expect(res).toMatchObject({ success: true, message: "Rencana kedatangan berhasil diperbarui." });
-    // Field lain di form diabaikan: hanya rencana kedatangan yang disimpan.
-    expect(mocks.update).toHaveBeenCalledExactlyOnceWith({ rencana_kedatangan: "2026-12-07T03:00:00.000Z" });
-  });
-
-  it("rencana kedatangan kosong ditolak tanpa mengubah data", async () => {
-    const data = new FormData();
-    data.set("nama", "Nama Baru");
+  it("peserta dengan profil lengkap bisa mengubah semua field termasuk jabatan", async () => {
+    const data = validForm();
+    data.set("email", "lain@bmh.or.id");
     const res = await updateProfile(null, data);
-    expect(res.error).toMatch(/Rencana kedatangan wajib diisi/);
-    expect(mocks.update).not.toHaveBeenCalled();
+    expect(res).toMatchObject({ success: true, message: "Profil berhasil disimpan." });
+    const saved = mocks.update.mock.calls[0]?.[0];
+    expect(saved).toMatchObject({
+      nama: "Budi Santoso",
+      perwakilan_daerah: "Jawa Timur",
+      jabatan: "Kepala Cabang",
+      ukuran_baju: "L",
+      keterangan_kehadiran: "offline",
+      rencana_kedatangan: "2026-12-07T03:00:00.000Z",
+    });
+    expect(saved).not.toHaveProperty("email");
   });
 
-  it("peserta online yang terkunci tidak bisa mengubah apa pun", async () => {
+  it("peserta online dengan profil lengkap tetap bisa menyimpan", async () => {
     mocks.row = { ...mocks.row, keterangan_kehadiran: "online", ukuran_baju: "", rencana_kedatangan: "" };
-    const res = await updateProfile(null, validForm());
-    expect(res.error).toMatch(/sudah lengkap dan dikunci/);
-    expect(mocks.update).not.toHaveBeenCalled();
+    const data = validForm();
+    data.set("keterangan_kehadiran", "online");
+    const res = await updateProfile(null, data);
+    expect(res).toMatchObject({ success: true });
+    expect(mocks.update).toHaveBeenCalledOnce();
   });
 
   it("field rencana kedatangan hanya dirender saat Offline dipilih", () => {
@@ -116,12 +121,11 @@ describe("profil peserta yang sudah lengkap dikunci", () => {
     expect(form.match(/id="rencana_kedatangan"/g)).toHaveLength(2); // IconField + input, hanya di blok offline
   });
 
-  it("form profil terkunci tetap membuka field rencana kedatangan", () => {
+  it("form profil tidak punya mode terkunci; jabatan dapat diedit di /profile", () => {
     const form = read("components/profile/profile-form.tsx");
-    expect(form).toContain("const off = isPending || locked;");
-    expect(form).toMatch(/onChange=\{\(e\) => setArrival\(e\.target\.value\)\}[\s\S]{0,120}disabled=\{isPending\}/);
-    expect(form).toContain("Simpan Rencana Kedatangan");
-    expect(form).not.toContain("<fieldset disabled={readOnly}");
+    expect(form).toContain("const off = isPending;");
+    expect(form).toContain("export function ProfileForm({ initial }: { initial: ProfileInitial })");
+    expect(form).toMatch(/profileEmail=\{initial\.email\}[^/]*jabatanEditable/);
   });
 
   it("/kedatangan-peserta punya tombol Ubah Rencana Kedatangan ke field profil", () => {
@@ -154,9 +158,8 @@ describe("tampilan untuk role user", () => {
     expect(card).toContain("Masuk dengan akun BMH (@bmh.or.id)");
     expect(page).not.toContain("Silakan ajukan diri Anda");
     expect(card).toContain("action={logoutUser}");
-    const dialog = read("components/rakernas/complete-profile-dialog.tsx");
-    expect(dialog).not.toContain("Khusus Peserta");
-    // Dialog tetap untuk peserta yang profilnya belum lengkap.
-    expect(dialog).toContain("Lengkapi Profil Anda");
+    // Peserta tidak lagi diblokir karena profil belum lengkap.
+    expect(gate).not.toContain("incomplete");
+    expect(access).not.toContain("isProfileComplete");
   });
 });

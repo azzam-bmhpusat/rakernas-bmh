@@ -3,7 +3,6 @@ import Link from "next/link";
 import { BedDouble, Building2, Hotel, Users } from "lucide-react";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
-import { WhatsAppIcon } from "@/components/icons/whatsapp-icon";
 
 /** Shared by the streamed content and its fallback to keep the page geometry stable. */
 export function ProfileHero({ avatar, identity, actions }: {
@@ -72,11 +71,11 @@ export function ArrivalsLink() {
 }
 
 /**
- * Lokasi penginapan di luar hari acara. Dengan `whatsappChangeUrl` (halaman profil),
- * kartu juga menampilkan tautan ke daftar kedatangan peserta dan kontak ubah data.
+ * Lokasi penginapan di luar hari acara. Dengan `showArrivalsLink` (halaman profil),
+ * kartu juga menampilkan tautan ke daftar kedatangan peserta.
  * `children` dirender di bawah daftar (mis. slot tombol kedatangan di beranda).
  */
-export function ProfileLodgingCard({ whatsappChangeUrl, children }: { whatsappChangeUrl?: string; children?: ReactNode }) {
+export function ProfileLodgingCard({ showArrivalsLink = false, children }: { showArrivalsLink?: boolean; children?: ReactNode }) {
   return (
     <section aria-labelledby="profile-lodging" className="rounded-3xl border border-line bg-white p-5 shadow-sm lg:p-6">
       <h2 id="profile-lodging" className="font-heading text-base font-semibold text-primary">Layanan Penginapan</h2>
@@ -94,21 +93,7 @@ export function ProfileLodgingCard({ whatsappChangeUrl, children }: { whatsappCh
         ))}
       </ul>
       {children}
-      {whatsappChangeUrl && (
-        <>
-          <ArrivalsLink />
-          <a
-            href={whatsappChangeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Ingin merubah data? Hubungi panitia via WhatsApp (tab baru)"
-            className={cn(buttonVariants({ variant: "outline" }), "mt-3 h-auto min-h-11 w-full gap-2 rounded-xl px-4 py-2.5 text-center whitespace-normal")}
-          >
-            <WhatsAppIcon className="size-[18px] shrink-0 text-[#25D366]" />
-            Ingin Merubah Data?
-          </a>
-        </>
-      )}
+      {showArrivalsLink && <ArrivalsLink />}
     </section>
   );
 }

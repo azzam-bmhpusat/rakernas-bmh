@@ -92,7 +92,7 @@ export function ProfileSkeleton() {
                     <FieldSkeleton label="Nama lengkap (beserta gelar akademik)" icon={User} />
                   </div>
                   <FieldSkeleton label="Perwakilan Daerah" icon={MapPinned} />
-                  <FieldSkeleton label="Jabatan" icon={Briefcase} locked hint="Dikunci. Hubungi panitia untuk mengubahnya." />
+                  <FieldSkeleton label="Jabatan" icon={Briefcase} />
                 </div>
                 <div className="mt-5 space-y-2">
                   <p className="text-[13px] font-semibold text-ink">Ukuran Baju</p>

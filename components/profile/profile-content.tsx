@@ -14,12 +14,9 @@ import { createUserQrToken } from "@/lib/absen-token";
 import { avatarPublicUrl } from "@/lib/avatar";
 import { toUserRole } from "@/lib/user-schema";
 import { FOOTER_DATA } from "@/content/rakernas";
-import { getEventSettings } from "@/lib/event-settings-server";
 import { logoutUser } from "@/app/(site)/login/actions";
 import { buttonVariants } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/icons/whatsapp-icon";
-
-const LOCKED_PAGES = ["Informasi Kamar Hotel", "Foto Galeri Kegiatan", "Materi Presentasi"];
 
 function SummaryRow({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string | null }) {
   return (
@@ -47,21 +44,16 @@ export async function ProfileContent() {
 
   // Kolom no_whatsapp / rencana_kedatangan privat: dibaca server-side untuk akun sendiri saja.
   const admin = createAdminClient();
-  const [{ data: profile }, { footerUrl }] = await Promise.all([
-    admin
-      .from("profiles")
-      .select("role, nama, nama_google, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan, keterangan_kehadiran, avatar_url")
-      .eq("id", user.id)
-      .maybeSingle(),
-    getEventSettings(),
-  ]);
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("role, nama, nama_google, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan, keterangan_kehadiran, avatar_url")
+    .eq("id", user.id)
+    .maybeSingle();
 
   // Role `user` (akun Google baru) belum peserta: tanpa form, hanya ajakan menghubungi panitia.
   const role = toUserRole(profile?.role);
   const isApplicant = role === "user";
   const complete = isProfileComplete(profile);
-  // Peserta dengan profil lengkap: form hanya dibaca (updateProfile juga menolak).
-  const locked = role === "peserta" && complete;
   const { filled, total } = profileStatus(profile);
   const percent = Math.round((filled / total) * 100);
   // Akun dari Google: nama Google (privat) hanya sebagai sapaan; tidak pernah menjadi `nama` publik.
@@ -154,34 +146,11 @@ export async function ProfileContent() {
                   <SummaryRow icon={Shirt} label="Ukuran baju" value={profile?.ukuran_baju ?? null} />
                   <SummaryRow icon={Phone} label="No WhatsApp" value={profile?.no_whatsapp ?? null} />
                 </ProfileSummaryCard>
-                <ProfileLodgingCard whatsappChangeUrl={footerUrl} />
-                {role === "peserta" && !complete && (
-                  <>
-                    <div className="flex gap-3 rounded-2xl border border-brand-gold/50 bg-gold-50 p-4 text-sm text-ink">
-                      <CircleAlert className="mt-0.5 size-5 shrink-0 text-brand-gold-text" aria-hidden="true" />
-                      <p>
-                        <strong className="block">Lengkapi profil Anda</strong>
-                        Untuk membuka halaman Informasi Kamar Hotel dan Publikasi.
-                      </p>
-                    </div>
-                    <section aria-labelledby="profile-locked-pages" className="rounded-2xl border border-line bg-white p-5 text-ink lg:px-6">
-                      <h2 id="profile-locked-pages" className="mb-3 text-xs font-semibold tracking-wide text-ink-muted uppercase">Akses terkunci</h2>
-                      <ul className="space-y-2.5 text-sm">
-                        {LOCKED_PAGES.map((label) => (
-                          <li key={label} className="flex items-center gap-2">
-                            <Lock className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
-                            {label}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  </>
-                )}
+                <ProfileLodgingCard showArrivalsLink />
               </>
             }
             form={
               <ProfileForm
-                readOnly={locked}
                 key={`${user.email}-${profile?.nama}-${profile?.rencana_kedatangan}`}
                 initial={{
                   email: user.email ?? "",

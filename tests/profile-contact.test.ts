@@ -116,7 +116,7 @@ describe("profile-contact", () => {
     expect(isProfileComplete({ ...base(), rencana_kedatangan: null })).toBe(false);
   });
 
-  it("selfProfileSchema: email & jabatan dikunci (dibuang walau dikirim)", () => {
+  it("selfProfileSchema: email dikunci (dibuang walau dikirim), jabatan dapat diubah", () => {
     const sent = {
       email: "penyusup@contoh.id",
       jabatan: "Ketua Umum",
@@ -131,14 +131,14 @@ describe("profile-contact", () => {
     expect(parsed.success).toBe(true);
     if (!parsed.success) return;
     expect(parsed.data).not.toHaveProperty("email");
-    expect(parsed.data).not.toHaveProperty("jabatan");
-    expect(parsed.data).toMatchObject({ nama: "Budi Santoso", ukuran_baju: "XL" });
+    expect(parsed.data).toMatchObject({ nama: "Budi Santoso", jabatan: "Ketua Umum", ukuran_baju: "XL" });
   });
 
-  it("updateProfile tidak membaca email/jabatan dari form dan tidak mengubah email akun", () => {
+  it("updateProfile tidak membaca email dari form dan tidak mengubah email akun", () => {
     const src = fs.readFileSync(path.join(process.cwd(), "app", "(site)", "profile", "actions.ts"), "utf-8");
     const fields = src.match(/const FIELDS = \[([\s\S]*?)\]/)?.[1] ?? "";
-    expect(fields).not.toMatch(/"email"|"jabatan"/);
+    expect(fields).not.toMatch(/"email"/);
+    expect(fields).toMatch(/"jabatan"/);
     expect(src).toContain("selfProfileSchema");
     expect(src).not.toContain("updateUserById");
   });

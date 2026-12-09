@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { updateProfile, type ProfileActionResult } from "@/app/(site)/profile/actions";
-import { PROFILE_LOCKED_MESSAGE, formatArrival, wibLocalToIso } from "@/lib/profile-contact";
+import { formatArrival, wibLocalToIso } from "@/lib/profile-contact";
 import { MODE_KEHADIRAN, MODE_KEHADIRAN_LABEL, UKURAN_BAJU } from "@/lib/participant-options";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
@@ -189,7 +189,6 @@ export function ProfileFields({
   lockedEmail,
   profileEmail,
   missing = new Set<string>(),
-  locked = false,
 }: {
   initial: Omit<ProfileInitial, "email">;
   isPending: boolean;
@@ -197,14 +196,12 @@ export function ProfileFields({
   jabatanEditable?: boolean;
   /** Dipakai /form: email, nama, dan perwakilan daerah ditampilkan terkunci (tidak terkirim). */
   lockedEmail?: string;
-  /** /profile: email terkunci, nama dan daerah tetap dapat diedit bila profil belum lengkap. */
+  /** /profile: hanya email yang terkunci; field lain selalu dapat diedit. */
   profileEmail?: string;
   /** Nama field kosong saat dikirim (dari useMissingFields). */
   missing?: ReadonlySet<string>;
-  /** Profil peserta lengkap: semua field dikunci kecuali rencana kedatangan. */
-  locked?: boolean;
 }) {
-  const off = isPending || locked;
+  const off = isPending;
   const [arrival, setArrival] = useState(initial.rencanaKedatangan);
   const preview = formatArrival(wibLocalToIso(arrival));
   // Rencana kedatangan & ukuran baju hanya untuk peserta yang hadir offline (baju dibagikan di lokasi acara).
@@ -429,12 +426,10 @@ export function SubmitBar({
   );
 }
 
-export function ProfileForm({ initial, readOnly = false }: { initial: ProfileInitial; readOnly?: boolean }) {
+export function ProfileForm({ initial }: { initial: ProfileInitial }) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState<ProfileActionResult | null, FormData>(updateProfile, null);
   const { missing, formProps } = useMissingFields();
-  // Profil terkunci: hanya peserta offline yang masih punya field rencana kedatangan untuk disimpan.
-  const arrivalEditable = readOnly && initial.keteranganKehadiran === "offline";
 
   useEffect(() => {
     if (state?.success) {
@@ -453,29 +448,20 @@ export function ProfileForm({ initial, readOnly = false }: { initial: ProfileIni
 
   return (
     <form action={formAction} {...formProps}>
-      {/* Peserta dengan profil lengkap: semua field dikunci kecuali rencana kedatangan. */}
+      {/* Semua field dapat diedit kapan saja, kecuali email. */}
       <div className="min-w-0">
-        <ProfileFields initial={initial} isPending={isPending} firstStep={1} profileEmail={initial.email} missing={missing} locked={readOnly} />
+        <ProfileFields initial={initial} isPending={isPending} firstStep={1} profileEmail={initial.email} missing={missing} jabatanEditable />
       </div>
 
-      {readOnly && (
-        <div className={cn(
-          "flex items-start gap-2.5 border-t border-line bg-surface px-5 text-sm text-ink-muted sm:px-7",
-          arrivalEditable ? "pt-4" : "rounded-b-3xl py-4",
-        )}>
-          <LockKeyhole className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-          <p>{PROFILE_LOCKED_MESSAGE}{arrivalEditable && " Rencana kedatangan masih dapat diubah."}</p>
-        </div>
-      )}
-      {(!readOnly || arrivalEditable) && <SubmitBar
+      <SubmitBar
         error={state?.error}
         isPending={isPending}
-        hint={readOnly ? "Perbarui bila jadwal kedatangan Anda berubah." : "Pastikan data sudah benar sebelum disimpan."}
-        label={readOnly ? "Simpan Rencana Kedatangan" : "Simpan Perubahan"}
+        hint="Pastikan data sudah benar sebelum disimpan."
+        label="Simpan Perubahan"
         pendingLabel="Menyimpan..."
         icon={Save}
         inFlow
-      />}
+      />
     </form>
   );
 }
