@@ -2,8 +2,11 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { History, RotateCcw } from "lucide-react";
 import { cn } from "cn";
+import { buttonVariants } from "@/components/ui/button";
+import { ATTENDANCE_HISTORY_PATH } from "@/lib/attendance-history";
 import { RoundedQr } from "@/components/admin/rounded-qr";
 import {
   Dialog,
@@ -130,6 +133,14 @@ function QrAbsenBody({ token }: { token: string }) {
           ) : null}
         </AnimatePresence>
       </div>
+
+      <Link
+        href={ATTENDANCE_HISTORY_PATH}
+        className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full gap-2 rounded-xl")}
+      >
+        <History className="size-4" aria-hidden="true" />
+        Lihat riwayat absensi
+      </Link>
     </div>
   );
 }

@@ -94,7 +94,7 @@ function guard(
     if (!user) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/login";
-      loginUrl.search = `?next=${encodeURIComponent("/profile")}`;
+      loginUrl.search = `?next=${encodeURIComponent(pathname)}`;
       return NextResponse.redirect(loginUrl);
     }
     return response;
