@@ -74,7 +74,7 @@ export function MateriPresentasiList({ materi }: { materi: MateriPresentasi[] })
       {showUtama && (
         <section aria-label="Materi utama" className="grid overflow-hidden rounded-[28px] bg-brand-green-deep text-white shadow-lg lg:grid-cols-[620px_1fr]">
           <div className="relative m-1.5 aspect-video overflow-hidden rounded-[22px]">
-            <Image src="/galeri-fasilitas-hotel/ruang-acara.png" alt="" fill sizes="(min-width: 1024px) 620px, 100vw" className="object-cover" />
+            <Image src="/materi/materi-utama.png" alt="" fill sizes="(min-width: 1024px) 620px, 100vw" className="object-cover" />
             <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1 text-xs text-white backdrop-blur">
               <Presentation className="size-3.5" aria-hidden /> {utama.format}{utama.ukuran && ` · ${utama.ukuran}`}
             </span>
