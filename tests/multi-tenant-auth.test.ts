@@ -455,13 +455,14 @@ describe("Rundown dinamis, halaman notula baru, dan pembatasan dashboard/QR", ()
     ).toBe(true);
   });
 
-  it("halaman notula mengarahkan tombol tambah & edit ke rute terpisah", () => {
+  it("halaman notula mengarahkan tombol tambah & edit ke rute terpisah tanpa function prop RSC", () => {
     const notulaPage = fs.readFileSync(
       path.join(process.cwd(), "app", "(admin)", "kelola-konten", "notula-rapat", "page.tsx"),
       "utf-8"
     );
     expect(notulaPage).toContain('createHref="/kelola-konten/notula-rapat/baru"');
-    expect(notulaPage).toContain("/kelola-konten/notula-rapat/${row.id}/edit");
+    expect(notulaPage).toContain('editHrefTemplate="/kelola-konten/notula-rapat/[id]/edit"');
+    expect(notulaPage).not.toContain("editHref={");
   });
 
   it("dashboard menghapus tombol Cetak QR Absen & Videotron Aula dan middleware memblokir /admin/qr untuk Admin Daerah", () => {

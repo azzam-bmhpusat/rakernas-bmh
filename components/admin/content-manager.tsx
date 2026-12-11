@@ -27,7 +27,7 @@ export function ContentManager({
   rows,
   renderActions,
   createHref,
-  editHref,
+  editHrefTemplate,
 }: {
   kind: ContentKind;
   rows: ContentRowData[];
@@ -35,8 +35,8 @@ export function ContentManager({
   renderActions?: (row: ContentRowData) => React.ReactNode;
   /** Jika diisi, tombol "Tambah ..." menavigasi ke halaman terpisah alih-alih membuka dialog. */
   createHref?: string;
-  /** Jika diisi, tombol "Edit" per baris menavigasi ke halaman terpisah alih-alih membuka dialog. */
-  editHref?: (row: ContentRowData) => string;
+  /** Jika diisi, template URL edit per baris (mis. "/kelola-konten/notula-rapat/[id]/edit"). */
+  editHrefTemplate?: string;
 }) {
   const cfg = CONTENT_KINDS[kind];
   const router = useRouter();
@@ -120,9 +120,9 @@ export function ContentManager({
                     <TableCell>
                       <div className="flex flex-wrap justify-end gap-2">
                         {renderActions?.(row)}
-                        {editHref ? (
+                        {editHrefTemplate ? (
                           <Link
-                            href={editHref(row)}
+                            href={editHrefTemplate.replace("[id]", String(row.id))}
                             className={buttonVariants({ variant: "outline", size: "sm", className: "gap-1.5 rounded-lg" })}
                           >
                             <Pencil className="size-3.5" aria-hidden="true" />

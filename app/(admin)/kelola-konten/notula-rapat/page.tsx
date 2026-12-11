@@ -23,7 +23,7 @@ export default async function KelolaNotulaRapatPage() {
         kind="notula"
         rows={rows}
         createHref="/kelola-konten/notula-rapat/baru"
-        editHref={(row) => `/kelola-konten/notula-rapat/${row.id}/edit`}
+        editHrefTemplate="/kelola-konten/notula-rapat/[id]/edit"
       />
       <ContentManager kind="highlight" rows={highlights} />
     </>
