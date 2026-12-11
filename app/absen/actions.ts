@@ -5,6 +5,7 @@ import { attendanceSchema, type AttendanceInput } from "@/lib/schemas";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { normalizeCompare, normalizeString } from "@/lib/normalize";
+import { getTenantBySlug } from "@/lib/tenant-server";
 import {
   DEVICE_COOKIE,
   TICKET_COOKIE,
@@ -22,17 +23,6 @@ export type SubmitAttendanceResponse =
   | { status: "error"; message?: string; fieldErrors?: Record<string, string[]> };
 
 function getSessionLabel(sessionId: number): string {
-  const hariNames = ["Hari Pertama", "Hari Kedua", "Hari Ketiga"];
-  const sesiNames = [
-    "Absen Masuk Pagi",
-    "Masuk Setelah Isoma",
-    "Masuk Setelah Makan Malam",
-  ];
-  const hariIdx = Math.floor((sessionId - 1) / 3);
-  const sesiIdx = (sessionId - 1) % 3;
-  if (hariIdx >= 0 && hariIdx < 3 && sesiIdx >= 0 && sesiIdx < 3) {
-    return `${hariNames[hariIdx]} - ${sesiNames[sesiIdx]}`;
-  }
   return `Sesi ${sessionId}`;
 }
 
@@ -78,22 +68,52 @@ export async function submitAttendance(
   }
   const deviceHash = hashDeviceId(deviceId);
 
+  const tenant = await getTenantBySlug(ticket.tenantSlug);
+  if (!tenant) {
+    return { status: "error", message: SCAN_AGAIN_MESSAGE };
+  }
+
   const { sessionId, nama, perwakilanDaerah } = parsed.data;
   let guestId: string | null = parsed.data.guestId ?? null;
   let finalNama = nama;
   let finalDaerah = perwakilanDaerah;
   let finalJabatan: string | null = parsed.data.jabatan ?? null;
-  let finalKategori: string = parsed.data.kategori ?? "daerah";
+  let finalKategori: string = parsed.data.kategori ?? (tenant.isPusat ? "daerah" : "peserta");
   let isWalkIn = false;
 
   const supabase = createAdminClient();
 
-  // 4. Tentukan tamu (guestId atau exact match)
+  // 4. Verifikasi sesi milik tenant tiket & masih aktif
+  const { data: sessionData } = await supabase
+    .from("sessions")
+    .select("id, nama, is_active, tenant_id")
+    .eq("id", sessionId)
+    .eq("tenant_id", tenant.id)
+    .maybeSingle();
+
+  if (!sessionData) {
+    return {
+      status: "error",
+      message: "Sesi absensi tidak ditemukan untuk wilayah acara ini.",
+    };
+  }
+
+  if (!sessionData.is_active) {
+    return {
+      status: "error",
+      message: `Sesi ${sessionData.nama} saat ini sedang ditutup oleh panitia.`,
+    };
+  }
+
+  const sesiLabel = sessionData.nama || getSessionLabel(sessionId);
+
+  // 5. Tentukan tamu (guestId atau exact match) HANYA di dalam tenant terkait
   if (guestId) {
     const { data: guest } = await supabase
       .from("profiles")
       .select("id, nama, perwakilan_daerah, jabatan, kategori")
       .eq("id", guestId)
+      .eq("tenant_id", tenant.id)
       .not("nama", "is", null)
       .maybeSingle();
 
@@ -108,13 +128,13 @@ export async function submitAttendance(
   }
 
   if (!guestId) {
-    // Cari kecocokan persis lower(trim(nama)) + lower(trim(daerah))
     const normNama = normalizeCompare(nama);
     const normDaerah = normalizeCompare(perwakilanDaerah);
 
     const { data: matchedGuests } = await supabase
       .from("profiles")
       .select("id, nama, perwakilan_daerah, jabatan, kategori")
+      .eq("tenant_id", tenant.id)
       .not("nama", "is", null);
 
     const matched = (matchedGuests || []).find(
@@ -135,26 +155,11 @@ export async function submitAttendance(
     }
   }
 
-  // 4b. Verifikasi status sesi aktif
-  const { data: sessionData } = await supabase
-    .from("sessions")
-    .select("id, nama, is_active")
-    .eq("id", sessionId)
-    .maybeSingle();
-
-  if (sessionData && !sessionData.is_active) {
-    return {
-      status: "error",
-      message: `Sesi ${sessionData.nama} saat ini sedang ditutup oleh panitia.`,
-    };
-  }
-
-  const sesiLabel = sessionData?.nama || getSessionLabel(sessionId);
-
-  // 5. Insert ke tabel attendances
+  // 6. Insert ke tabel attendances dengan tenant_id eksplisit
   const { data: inserted, error } = await supabase
     .from("attendances")
     .insert({
+      tenant_id: tenant.id,
       session_id: sessionId,
       guest_id: guestId,
       nama: finalNama,
@@ -169,7 +174,6 @@ export async function submitAttendance(
     .maybeSingle();
 
   if (error) {
-    // Unique violation constraint code 23505
     if (error.code === "23505") {
       const detail = `${error.message ?? ""} ${error.details ?? ""}`;
       if (detail.includes("attendances_unique_ticket")) {
@@ -199,7 +203,6 @@ export async function submitAttendance(
     };
   }
 
-  // 6. Sukses
   return {
     status: "ok",
     nama: finalNama,

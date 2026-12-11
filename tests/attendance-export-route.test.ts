@@ -4,8 +4,21 @@ import { NextRequest } from "next/server";
 vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), from: vi.fn() }));
+const PUSAT = { id: "t-pusat", slug: "pusat", nama: "BMH Pusat (Nasional)", kota: "Jakarta", isPusat: true, isActive: true };
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc, from: mocks.from }),
+}));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({ from: mocks.from }),
+}));
+vi.mock("@/lib/auth/admin-context", () => ({
+  getAdminContext: async () => {
+    const { data: { user }, error } = await mocks.getUser();
+    if (error || !user) return null;
+    const { data: ok } = await mocks.rpc("is_admin");
+    if (!ok) return null;
+    return { user, isSuperAdmin: true, ownTenant: PUSAT, activeTenant: PUSAT, activeTenantId: PUSAT.id, isAllScope: false, allTenants: [PUSAT] };
+  },
 }));
 
 import { GET } from "@/app/api/admin/rekap-kehadiran/export/route";
@@ -59,7 +72,7 @@ describe("GET /api/admin/rekap-kehadiran/export", () => {
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
-  it.each(["", "mode=hapus", "mode=session", "mode=session&sesi=abc", "mode=filter&hari=7"])(
+  it.each(["", "mode=hapus", "mode=session", "mode=session&sesi=abc", "mode=filter&hari=31"])(
     "400 untuk parameter tidak valid (%s)",
     async (qs) => {
       expect((await GET(req(qs))).status).toBe(400);

@@ -11,6 +11,10 @@ export const CONTENT_TAGS = {
   kontribusi: "content-kontribusi",
 } as const;
 
+export function contentTag(key: keyof typeof CONTENT_TAGS, tenantId: string): string {
+  return `${CONTENT_TAGS[key]}:${tenantId}`;
+}
+
 /** Prefix objek foto kontributor di bucket CONTENT_BUCKET. */
 export const KONTRIBUSI_PREFIX = "kontribusi";
 

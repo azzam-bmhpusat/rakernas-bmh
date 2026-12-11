@@ -27,14 +27,14 @@ export default function AdminLoginPage({ searchParams }: { searchParams: LoginSe
 
   return (
     <main className="page-bg min-h-screen flex flex-col items-center justify-center p-5 relative">
-      {/* Tombol kembali ke halaman absen */}
+      {/* Tombol kembali ke beranda */}
       <div className="absolute top-6 left-6">
         <Link
-          href="/absen"
+          href="/"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-primary transition-colors py-1.5 px-3 rounded-lg hover:bg-white/80"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Halaman Presensi
+          Kembali ke Beranda
         </Link>
       </div>
 

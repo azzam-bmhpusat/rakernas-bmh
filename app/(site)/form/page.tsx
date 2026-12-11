@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getParticipantPassword } from "@/lib/participant-account";
+import { getPusatTenant } from "@/lib/tenant-server";
 import { PROFILE_COMPLETE_COLUMNS, isProfileComplete } from "@/lib/profile-contact";
 import { PublicFooter } from "@/components/rakernas/public-page";
 import { ParticipantForm, type ParticipantOption } from "@/components/form/participant-form";
@@ -14,10 +15,11 @@ export const metadata: Metadata = {
 
 async function FormContent() {
   await connection();
-  // Kolom privat hanya dipakai di server untuk menandai profil lengkap; ke browser hanya dikirim id, nama, daerah, dan status.
+  const pusat = await getPusatTenant();
   const { data } = await createAdminClient()
     .from("profiles")
     .select(`id, ${PROFILE_COMPLETE_COLUMNS}`)
+    .eq("tenant_id", pusat.id)
     .eq("role", "peserta")
     .not("nama", "is", null)
     .order("nama", { ascending: true });

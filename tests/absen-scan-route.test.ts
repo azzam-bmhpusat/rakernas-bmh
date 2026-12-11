@@ -2,6 +2,16 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/tenant-server", () => ({
+  getTenantBySlug: async (slug: string) => ({
+    id: `tenant-${slug}`,
+    slug,
+    nama: "BMH Pusat (Nasional)",
+    kota: "Jakarta",
+    isPusat: slug === "pusat",
+    isActive: true,
+  }),
+}));
 
 import { GET } from "@/app/absen/scan/route";
 import { DEVICE_COOKIE, TICKET_COOKIE, createQrToken, verifyTicket } from "@/lib/absen-token";

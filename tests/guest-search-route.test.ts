@@ -1,14 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildGuestSearchFilter } from "@/lib/guest-search";
 
+vi.mock("server-only", () => ({}));
+
+const PUSAT = { id: "pusat-tenant", slug: "pusat", nama: "BMH Pusat (Nasional)", kota: "Jakarta", isPusat: true, isActive: true };
+
 const mock = vi.hoisted(() => ({
   create: vi.fn(),
   createAdmin: vi.fn(),
-  query: { from: vi.fn(), select: vi.fn(), not: vi.fn(), or: vi.fn(), order: vi.fn(), range: vi.fn(), abortSignal: vi.fn() },
+  query: { from: vi.fn(), select: vi.fn(), eq: vi.fn(), not: vi.fn(), or: vi.fn(), order: vi.fn(), range: vi.fn(), abortSignal: vi.fn() },
   avatars: { from: vi.fn(), select: vi.fn(), in: vi.fn(), not: vi.fn(), abortSignal: vi.fn() },
 }));
 vi.mock("@/lib/supabase/server", () => ({ createPublicServerClient: mock.create }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mock.createAdmin }));
+vi.mock("@/lib/tenant-server", () => ({
+  getPusatTenant: async () => PUSAT,
+  getTenantBySlug: async (slug?: string | null) => (!slug || slug === "pusat" ? PUSAT : null),
+}));
 
 import { GET } from "@/app/api/guests/search/route";
 
@@ -17,7 +25,7 @@ describe("GET /api/guests/search", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mock.create.mockReturnValue(mock.query);
-    for (const method of ["from", "select", "not", "or", "order", "range"] as const) mock.query[method].mockReturnValue(mock.query);
+    for (const method of ["from", "select", "eq", "not", "or", "order", "range"] as const) mock.query[method].mockReturnValue(mock.query);
     mock.query.abortSignal.mockResolvedValue({ data: [], count: 0, error: null });
     mock.createAdmin.mockReturnValue(mock.avatars);
     for (const method of ["from", "select", "in", "not"] as const) mock.avatars[method].mockReturnValue(mock.avatars);

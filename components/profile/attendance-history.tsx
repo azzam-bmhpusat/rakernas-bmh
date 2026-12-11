@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { ArrowLeft, CircleCheck, CircleDashed, ChevronRight } from "lucide-react";
 import { cn } from "cn";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { ATTENDANCE_HISTORY_PATH, buildAttendanceHistory, type HistoryAttendance, type HistorySession } from "@/lib/attendance-history";
@@ -48,8 +49,19 @@ export async function AttendanceHistory() {
   } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(ATTENDANCE_HISTORY_PATH)}`);
 
+  const admin = createAdminClient();
+  const { data: profileRow } = await admin
+    .from("profiles")
+    .select("tenant_id")
+    .eq("id", user.id)
+    .maybeSingle();
+  const tenantId = (profileRow?.tenant_id as string | undefined) ?? null;
+
+  let sessionsQuery = admin.from("sessions").select("id, nama, hari").order("hari").order("id");
+  if (tenantId) sessionsQuery = sessionsQuery.eq("tenant_id", tenantId);
+
   const [{ data: sessions }, { data: attendances }] = await Promise.all([
-    supabase.from("sessions").select("id, nama, hari"),
+    sessionsQuery,
     supabase.from("attendances").select("session_id, checked_in_at").eq("guest_id", user.id),
   ]);
 

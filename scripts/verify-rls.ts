@@ -72,8 +72,11 @@ async function runRlsTests() {
   const { data: sessions, error: sessErr } = await anon.from("sessions").select("id, slug, nama");
   assert("Anon dapat membaca sessions", !sessErr && Array.isArray(sessions), sessErr?.message);
 
-  const { data: guests, error: guestErr } = await anon.from("profiles").select("id, nama").not("nama", "is", null).limit(5);
-  assert("Anon dapat membaca peserta (profiles)", !guestErr && Array.isArray(guests), guestErr?.message);
+  const { data: guests, error: guestErr } = await anon.from("profiles").select("id, nama, tenant_id").not("nama", "is", null).limit(5);
+  assert("Anon dapat membaca peserta + tenant_id (profiles)", !guestErr && Array.isArray(guests), guestErr?.message);
+
+  const { data: tenants, error: tenantErr } = await anon.from("tenants").select("id, slug, nama, is_pusat, is_active").eq("slug", "pusat");
+  assert("Anon dapat membaca tenants aktif (slug='pusat')", !tenantErr && Array.isArray(tenants) && tenants.length === 1, tenantErr?.message);
 
   const { error: emailErr } = await anon.from("profiles").select("email").limit(1);
   assert("Anon DITOLAK membaca email di profiles", !!emailErr, emailErr ? `code: ${emailErr.code}` : "Lolos!");
@@ -91,12 +94,21 @@ async function runRlsTests() {
   const { error: insGuestErr } = await anon.from("profiles").insert({ nama: "Hacker Guest", perwakilan_daerah: "DarkWeb" });
   assert("Anon DITOLAK insert ke profiles", !!insGuestErr, insGuestErr ? `code: ${insGuestErr.code}` : "Lolos!");
 
+  const { error: insTenantErr } = await anon.from("tenants").insert({ slug: "hack-daerah", nama: "Hack Daerah" });
+  assert("Anon DITOLAK insert ke tenants", !!insTenantErr, insTenantErr ? `code: ${insTenantErr.code}` : "Lolos!");
+
   const { error: insAttErr } = await anon.from("attendances").insert({ session_id: 1, nama: "Hacker Attendance", perwakilan_daerah: "DarkWeb" });
   assert("Anon DITOLAK insert ke attendances", !!insAttErr, insAttErr ? `code: ${insAttErr.code}` : "Lolos!");
 
   // 3. UPDATE & DELETE restrictions for anon
   console.log("\n[3] Proteksi Modifikasi Anon (UPDATE & DELETE)");
   const dummyUuid = "00000000-0000-0000-0000-000000000000";
+
+  const { data: updTenants, error: updTenantErr } = await anon.from("tenants").update({ nama: "Hacked" }).eq("slug", "pusat").select("id");
+  assert("Anon DITOLAK update tenants (atau 0 baris terpengaruh)", !updTenants || updTenants.length === 0, updTenantErr?.message);
+
+  const { data: delTenants, error: delTenantErr } = await anon.from("tenants").delete().eq("slug", "pusat").select("id");
+  assert("Anon DITOLAK delete tenants (atau 0 baris terhapus)", !delTenants || delTenants.length === 0, delTenantErr?.message);
 
   const { data: updProfiles, error: updProfileErr } = await anon.from("profiles").update({ nama: "Hacked" }).eq("id", dummyUuid).select("id");
   assert("Anon DITOLAK update profiles (atau 0 baris terpengaruh)", !updProfiles || updProfiles.length === 0, updProfileErr?.message);

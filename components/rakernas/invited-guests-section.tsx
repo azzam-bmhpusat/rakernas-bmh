@@ -163,7 +163,7 @@ function ResultGroup({ title, cards, query }: { title: string; cards: PublicGues
   );
 }
 
-export function InvitedGuestsSection() {
+export function InvitedGuestsSection({ daerahSlug }: { daerahSlug?: string } = {}) {
   const lenis = useLenis();
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -172,7 +172,7 @@ export function InvitedGuestsSection() {
   const inputRef = useRef<HTMLInputElement>(null);
   const normalizedQuery = normalizeString(query);
   const canSearch = normalizedQuery.length >= GUEST_SEARCH_MIN_LENGTH;
-  const requestKey = JSON.stringify([normalizedQuery, page, retry]);
+  const requestKey = JSON.stringify([normalizedQuery, page, retry, daerahSlug ?? "pusat"]);
   const currentResult = result?.key === requestKey ? result : null;
   const loading = canSearch && currentResult === null;
   const data = canSearch && currentResult?.status === "success" ? currentResult.data : null;
@@ -213,6 +213,7 @@ export function InvitedGuestsSection() {
     const timer = setTimeout(async () => {
       try {
         const params = new URLSearchParams({ q: normalizedQuery, page: String(page) });
+        if (daerahSlug) params.set("daerah", daerahSlug);
         const response = await fetch(`/api/guests/search?${params}`, {
           signal: controller.signal,
           cache: "no-store",
@@ -232,7 +233,7 @@ export function InvitedGuestsSection() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [normalizedQuery, page, retry, requestKey]);
+  }, [normalizedQuery, page, retry, requestKey, daerahSlug]);
 
   const announcement = !canSearch ? copy.searchHint
     : loading ? copy.loading

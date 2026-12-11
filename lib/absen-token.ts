@@ -4,7 +4,7 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 /**
  * Pengaman alur absen:
  * - Token QR berputar: QR di layar lokasi berganti tiap QR_WINDOW_MS, link yang dibagikan cepat kedaluwarsa.
- * - Tiket scan: cookie httpOnly sekali pakai yang didapat setelah scan QR valid.
+ * - Tiket scan: cookie httpOnly sekali pakai yang didapat setelah scan QR valid (mengikat tenantSlug).
  * - ID perangkat: cookie acak per HP, disimpan di DB dalam bentuk hash agar tidak bisa disalahgunakan.
  */
 
@@ -16,6 +16,7 @@ export const TICKET_COOKIE = "absen_ticket";
 export const DEVICE_COOKIE = "absen_device";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function getSecret(): string {
   const secret = process.env.ABSEN_TOKEN_SECRET;
@@ -41,24 +42,59 @@ export function currentQrWindow(now = Date.now()): number {
   return Math.floor(now / QR_WINDOW_MS);
 }
 
-export function createQrToken(now = Date.now()): { token: string; expiresAt: number } {
+export function createQrToken(
+  tenantSlugOrNow: string | number = "pusat",
+  maybeNow?: number
+): { token: string; expiresAt: number; tenantSlug: string } {
+  const tenantSlug = typeof tenantSlugOrNow === "string" ? tenantSlugOrNow.trim().toLowerCase() || "pusat" : "pusat";
+  const now = typeof tenantSlugOrNow === "number" ? tenantSlugOrNow : (maybeNow ?? Date.now());
   const window = currentQrWindow(now);
+  const expiresAt = (window + 2) * QR_WINDOW_MS;
+  if (tenantSlug === "pusat") {
+    return {
+      token: `${window}.${sign("qr", String(window))}`,
+      expiresAt,
+      tenantSlug,
+    };
+  }
   return {
-    token: `${window}.${sign("qr", String(window))}`,
-    // Diterima sampai akhir window berikutnya (lihat verifyQrToken)
-    expiresAt: (window + 2) * QR_WINDOW_MS,
+    token: `${window}.${tenantSlug}.${sign("qr", `${window}.${tenantSlug}`)}`,
+    expiresAt,
+    tenantSlug,
   };
+}
+
+/**
+ * Memverifikasi token QR dan mengembalikan `tenantSlug` ("pusat" atau slug daerah), atau `null` bila tidak valid.
+ * Menerima format 2 bagian (`<window>.<sig>` -> "pusat") dan 3 bagian (`<window>.<slug>.<sig>`).
+ */
+export function verifyQrTokenTenant(token: string | null | undefined, now = Date.now()): string | null {
+  if (!token) return null;
+  const parts = token.split(".");
+  const current = currentQrWindow(now);
+
+  if (parts.length === 2) {
+    const [windowStr, sig] = parts;
+    if (!windowStr || !sig || !/^\d+$/.test(windowStr)) return null;
+    const window = Number(windowStr);
+    if (window !== current && window !== current - 1) return null;
+    return safeEqual(sig, sign("qr", windowStr)) ? "pusat" : null;
+  }
+
+  if (parts.length === 3) {
+    const [windowStr, tenantSlug, sig] = parts;
+    if (!windowStr || !tenantSlug || !sig || !/^\d+$/.test(windowStr) || !SLUG_RE.test(tenantSlug)) return null;
+    const window = Number(windowStr);
+    if (window !== current && window !== current - 1) return null;
+    return safeEqual(sig, sign("qr", `${windowStr}.${tenantSlug}`)) ? tenantSlug : null;
+  }
+
+  return null;
 }
 
 /** Menerima token window sekarang dan satu window sebelumnya (masa berlaku 30–60 detik). */
 export function verifyQrToken(token: string | null | undefined, now = Date.now()): boolean {
-  if (!token) return false;
-  const [windowStr, sig, ...rest] = token.split(".");
-  if (rest.length > 0 || !windowStr || !sig || !/^\d+$/.test(windowStr)) return false;
-  const window = Number(windowStr);
-  const current = currentQrWindow(now);
-  if (window !== current && window !== current - 1) return false;
-  return safeEqual(sig, sign("qr", windowStr));
+  return verifyQrTokenTenant(token, now) !== null;
 }
 
 // ---------- Tiket scan sekali pakai ----------
@@ -66,24 +102,56 @@ export function verifyQrToken(token: string | null | undefined, now = Date.now()
 export interface ScanTicket {
   nonce: string;
   expiresAt: number;
+  tenantSlug: string;
 }
 
-export function createTicket(now = Date.now()): { value: string; ticket: ScanTicket } {
+export function createTicket(
+  tenantSlugOrNow: string | number = "pusat",
+  maybeNow?: number
+): { value: string; ticket: ScanTicket } {
+  const tenantSlug = typeof tenantSlugOrNow === "string" ? tenantSlugOrNow.trim().toLowerCase() || "pusat" : "pusat";
+  const now = typeof tenantSlugOrNow === "number" ? tenantSlugOrNow : (maybeNow ?? Date.now());
   const nonce = randomUUID();
   const expiresAt = now + TICKET_TTL_MS;
-  const payload = `${nonce}.${expiresAt}`;
-  return { value: `${payload}.${sign("ticket", payload)}`, ticket: { nonce, expiresAt } };
+  if (tenantSlug === "pusat") {
+    const payload = `${nonce}.${expiresAt}`;
+    return {
+      value: `${payload}.${sign("ticket", payload)}`,
+      ticket: { nonce, expiresAt, tenantSlug },
+    };
+  }
+  const payload = `${nonce}.${expiresAt}.${tenantSlug}`;
+  return {
+    value: `${payload}.${sign("ticket", payload)}`,
+    ticket: { nonce, expiresAt, tenantSlug },
+  };
 }
 
 export function verifyTicket(value: string | null | undefined, now = Date.now()): ScanTicket | null {
   if (!value) return null;
-  const [nonce, expStr, sig, ...rest] = value.split(".");
-  if (rest.length > 0 || !nonce || !expStr || !sig) return null;
-  if (!UUID_RE.test(nonce) || !/^\d+$/.test(expStr)) return null;
-  if (!safeEqual(sig, sign("ticket", `${nonce}.${expStr}`))) return null;
-  const expiresAt = Number(expStr);
-  if (now > expiresAt) return null;
-  return { nonce, expiresAt };
+  const parts = value.split(".");
+
+  if (parts.length === 3) {
+    const [nonce, expStr, sig] = parts;
+    if (!nonce || !expStr || !sig) return null;
+    if (!UUID_RE.test(nonce) || !/^\d+$/.test(expStr)) return null;
+    if (!safeEqual(sig, sign("ticket", `${nonce}.${expStr}`))) return null;
+    const expiresAt = Number(expStr);
+    if (now > expiresAt) return null;
+    return { nonce, expiresAt, tenantSlug: "pusat" };
+  }
+
+  if (parts.length === 4) {
+    const [nonce, expStr, tenantSlug, sig] = parts;
+    if (!nonce || !expStr || !tenantSlug || !sig) return null;
+    if (!UUID_RE.test(nonce) || !/^\d+$/.test(expStr) || !SLUG_RE.test(tenantSlug)) return null;
+    if (!safeEqual(sig, sign("ticket", `${nonce}.${expStr}.${tenantSlug}`))) return null;
+    const expiresAt = Number(expStr);
+    if (now > expiresAt) return null;
+    return { nonce, expiresAt, tenantSlug };
+  }
+
+  return null;
 }
 
 // ---------- ID perangkat ----------

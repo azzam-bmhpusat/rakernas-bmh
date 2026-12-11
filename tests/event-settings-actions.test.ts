@@ -2,8 +2,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_EVENT_SETTINGS } from "@/lib/event-settings";
 import { eventSettingsToRow, toEventSettingsForm } from "@/lib/event-settings-validation";
 
+vi.mock("server-only", () => ({}));
+
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), from: vi.fn(), update: vi.fn(), eq: vi.fn(), select: vi.fn(), single: vi.fn(), updateTag: vi.fn(), revalidatePath: vi.fn(), redirect: vi.fn() }));
+const PUSAT = { id: "pusat-tenant", slug: "pusat", nama: "BMH Pusat (Nasional)", kota: "Jakarta", isPusat: true, isActive: true };
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc, from: mocks.from }) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: mocks.from }) }));
+vi.mock("@/lib/auth/admin-context", () => ({
+  getAdminContext: async () => {
+    const { data: { user }, error } = await mocks.getUser();
+    if (error || !user) return null;
+    const { data: ok } = await mocks.rpc("is_admin");
+    if (!ok) return null;
+    return { user, isSuperAdmin: true, ownTenant: PUSAT, activeTenant: PUSAT, activeTenantId: PUSAT.id, isAllScope: false, allTenants: [PUSAT] };
+  },
+}));
 vi.mock("next/cache", () => ({ updateTag: mocks.updateTag, revalidatePath: mocks.revalidatePath }));
 import { saveEventSettings } from "@/app/(admin)/pengaturan/actions";
 
@@ -53,7 +66,8 @@ describe("saveEventSettings authorization and persistence", () => {
     expect(result.settings.endsAt).toBe("2027-01-02T08:00:00.000Z");
     expect(mocks.from).toHaveBeenCalledWith("event_settings");
     expect(mocks.update).toHaveBeenCalledWith(eventSettingsToRow(result.settings));
-    expect(mocks.eq).toHaveBeenCalledWith("id", 1);
+    expect(mocks.eq).toHaveBeenCalledWith("tenant_id", PUSAT.id);
+    expect(mocks.updateTag).toHaveBeenCalledWith("event-settings:pusat-tenant");
     expect(mocks.updateTag).toHaveBeenCalledWith("event-settings");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/pengaturan");

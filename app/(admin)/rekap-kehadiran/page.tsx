@@ -1,7 +1,8 @@
 import { Suspense } from "react";
-import { createClient, createPublicServerClient } from "@/lib/supabase/server";
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { checkAdmin } from "@/lib/auth/admin";
+import { getAdminContext } from "@/lib/auth/admin-context";
 import {
   AttendanceRekapTable,
   type AttendanceItem,
@@ -19,42 +20,41 @@ function RekapSkeleton() {
   );
 }
 
-/** Peserta (role `peserta`) untuk daftar "Belum Hadir"; profil privat, jadi hanya dibaca untuk admin. */
-async function loadParticipants(): Promise<ParticipantItem[]> {
-  const { isAdmin } = await checkAdmin(await createClient());
-  if (!isAdmin) return [];
-  const { data, error } = await createAdminClient()
+async function RekapContent() {
+  await connection();
+  const ctx = await getAdminContext({ allowAllScope: true });
+  if (!ctx) redirect("/admin/login?error=forbidden");
+
+  const db = createAdminClient();
+  const tenantId = ctx.activeTenantId;
+
+  let sessQuery = db
+    .from("sessions")
+    .select("id, slug, nama, tanggal, hari, is_active")
+    .order("hari", { ascending: true })
+    .order("id", { ascending: true });
+  let attQuery = db
+    .from("attendances")
+    .select(
+      "id, session_id, guest_id, nama, perwakilan_daerah, jabatan, kategori, is_walk_in, checked_in_at"
+    )
+    .order("checked_in_at", { ascending: false });
+  let partQuery = db
     .from("profiles")
     .select("id, nama, nama_google, email, perwakilan_daerah, jabatan, keterangan_kehadiran")
-    .eq("role", "peserta");
-  if (error) {
-    console.error("Rekap: gagal membaca peserta:", error);
-    return [];
+    .eq("role", "peserta")
+    .not("nama", "is", null);
+
+  if (tenantId) {
+    sessQuery = sessQuery.eq("tenant_id", tenantId);
+    attQuery = attQuery.eq("tenant_id", tenantId);
+    partQuery = partQuery.eq("tenant_id", tenantId);
   }
-  return (data ?? []).map((p) => ({
-    id: p.id,
-    nama: p.nama?.trim() || p.nama_google?.trim() || p.email || "Tanpa nama",
-    perwakilan_daerah: p.perwakilan_daerah?.trim() || "-",
-    jabatan: p.jabatan,
-    keterangan_kehadiran: p.keterangan_kehadiran ?? null,
-  }));
-}
 
-async function RekapContent() {
-  const supabase = createPublicServerClient();
-
-  const [sessRes, attendancesRes, participants] = await Promise.all([
-    supabase
-      .from("sessions")
-      .select("id, slug, nama, tanggal, hari, is_active")
-      .order("id", { ascending: true }),
-    supabase
-      .from("attendances")
-      .select(
-        "id, session_id, guest_id, nama, perwakilan_daerah, jabatan, kategori, is_walk_in, checked_in_at"
-      )
-      .order("checked_in_at", { ascending: false }),
-    loadParticipants(),
+  const [sessRes, attendancesRes, participantsRes] = await Promise.all([
+    sessQuery,
+    attQuery,
+    partQuery,
   ]);
 
   const rawSessions = sessRes.data || [];
@@ -76,6 +76,14 @@ async function RekapContent() {
     kategori: a.kategori,
     is_walk_in: a.is_walk_in,
     checked_in_at: a.checked_in_at,
+  }));
+
+  const participants: ParticipantItem[] = (participantsRes.data ?? []).map((p) => ({
+    id: p.id,
+    nama: p.nama?.trim() || p.nama_google?.trim() || p.email || "Tanpa nama",
+    perwakilan_daerah: p.perwakilan_daerah?.trim() || "-",
+    jabatan: p.jabatan,
+    keterangan_kehadiran: p.keterangan_kehadiran ?? null,
   }));
 
   return (

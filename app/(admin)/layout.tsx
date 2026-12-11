@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { createPublicServerClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminContext } from "@/lib/auth/admin-context";
 import {
   SidebarProvider,
   SidebarInset,
@@ -8,8 +10,6 @@ import {
 import { AppSidebar } from "@/components/admin/app-sidebar";
 import { AdminHeader } from "@/components/admin/admin-header";
 
-// Admin routes depend on live Supabase data; allow a blocking render
-// instead of requiring every data access to be wrapped in Suspense.
 export const instant = false;
 
 export const metadata: Metadata = {
@@ -27,16 +27,26 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Sesi admin (cookie) memakai waktu sekarang untuk cek token: tandai render per-request dulu
   await connection();
-  const supabase = createPublicServerClient();
+  const ctx = await getAdminContext({ allowAllScope: true });
+  if (!ctx) redirect("/admin/login?error=forbidden");
 
-  const [attendancesRes, sessionsRes] = await Promise.all([
-    supabase.from("attendances").select("id"),
-    supabase.from("sessions").select("id, nama, is_active").order("id", { ascending: true }),
-  ]);
+  const db = createAdminClient();
+  let attQuery = db.from("attendances").select("id", { count: "exact", head: true });
+  let sessQuery = db
+    .from("sessions")
+    .select("id, nama, is_active")
+    .order("hari", { ascending: true })
+    .order("id", { ascending: true });
 
-  const attendancesCount = (attendancesRes.data || []).length;
+  if (ctx.activeTenantId) {
+    attQuery = attQuery.eq("tenant_id", ctx.activeTenantId);
+    sessQuery = sessQuery.eq("tenant_id", ctx.activeTenantId);
+  }
+
+  const [attendancesRes, sessionsRes] = await Promise.all([attQuery, sessQuery]);
+
+  const attendancesCount = attendancesRes.count ?? 0;
   const activeSessionsCount = (sessionsRes.data || []).filter(
     (s) => s.is_active !== false
   ).length;
@@ -50,9 +60,19 @@ export default async function AdminLayout({
           id: s.id as number,
           nama: (s.nama as string | null) ?? `Sesi ${s.id}`,
         }))}
+        isSuperAdmin={ctx.isSuperAdmin}
+        activeTenantSlug={ctx.activeTenant?.slug ?? null}
+        activeTenantName={ctx.activeTenant?.nama ?? null}
+        isAllScope={ctx.isAllScope}
       />
       <SidebarInset className="page-bg min-w-0">
-        <AdminHeader />
+        <AdminHeader
+          isSuperAdmin={ctx.isSuperAdmin}
+          ownTenant={ctx.ownTenant}
+          activeTenant={ctx.activeTenant}
+          isAllScope={ctx.isAllScope}
+          tenants={ctx.allTenants}
+        />
         <div className="min-w-0 w-full flex-1 px-4 py-4 sm:py-6 lg:py-8">
           <div className="min-w-0 w-full space-y-6">{children}</div>
         </div>

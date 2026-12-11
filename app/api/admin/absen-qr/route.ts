@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { checkAdmin } from "@/lib/auth/admin";
+import { getAdminContext } from "@/lib/auth/admin-context";
 import { createQrToken } from "@/lib/absen-token";
 
 const headers = { "Cache-Control": "no-store" };
@@ -16,9 +17,22 @@ export async function GET(request: Request) {
     return Response.json({ message: "Hanya admin yang dapat membuka QR presensi." }, { status: 403, headers });
   }
 
+  const ctx = await getAdminContext();
+  if (!ctx) {
+    return Response.json({ message: "Hanya admin yang dapat membuka QR presensi." }, { status: 403, headers });
+  }
+
+  const requestedSlug = new URL(request.url).searchParams.get("daerah")?.trim().toLowerCase();
+  const targetTenant =
+    ctx.isSuperAdmin && requestedSlug
+      ? ctx.allTenants.find((t) => t.slug === requestedSlug && (t.isPusat || t.isActive)) ??
+        ctx.activeTenant ??
+        ctx.ownTenant
+      : ctx.activeTenant ?? ctx.ownTenant;
+
   let qr: ReturnType<typeof createQrToken>;
   try {
-    qr = createQrToken();
+    qr = createQrToken(targetTenant.slug);
   } catch (err) {
     console.error("Gagal membuat token QR presensi:", err);
     return Response.json(
@@ -33,5 +47,8 @@ export async function GET(request: Request) {
   const url = new URL("/absen/scan", new URL(request.url).origin);
   url.searchParams.set("t", qr.token);
 
-  return Response.json({ url: url.toString(), expiresAt: qr.expiresAt, serverNow: Date.now() }, { headers });
+  return Response.json(
+    { url: url.toString(), expiresAt: qr.expiresAt, serverNow: Date.now(), tenantSlug: targetTenant.slug },
+    { headers }
+  );
 }

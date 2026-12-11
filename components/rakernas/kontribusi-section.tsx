@@ -1,17 +1,12 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Camera } from "lucide-react";
-import { checkAdmin } from "@/lib/auth/admin";
-import { createClient } from "@/lib/supabase/server";
+import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getFotoKontributor } from "@/lib/content/server";
 import { KontribusiGaleri } from "@/components/rakernas/kontribusi-galeri";
 import { KontribusiUpload } from "@/components/rakernas/kontribusi-upload";
 
 export const KONTRIBUTOR_PATH = "/publikasi/foto-galeri-kegiatan/kontributor";
 const PREVIEW_COUNT = 6;
-
-async function isAdminViewer() {
-  return (await checkAdmin(await createClient())).isAdmin;
-}
 
 function EmptyState() {
   return (
@@ -25,7 +20,9 @@ function EmptyState() {
 
 /** Ringkasan di halaman galeri: 6 foto terbaru + tombol kirim + tautan ke semua foto. */
 export async function KontribusiPreview() {
-  const [photos, isAdmin] = await Promise.all([getFotoKontributor(), isAdminViewer()]);
+  const access = await checkMemberAccess();
+  const photos = await getFotoKontributor(access.tenantId);
+  const isAdmin = access.isAdmin;
   return (
     <section aria-labelledby="kontribusi-heading" className="mt-12 space-y-5 border-t border-line pt-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -56,7 +53,9 @@ export async function KontribusiPreview() {
 
 /** Halaman semua foto kontributor. */
 export async function KontribusiSemua() {
-  const [photos, isAdmin] = await Promise.all([getFotoKontributor(), isAdminViewer()]);
+  const access = await checkMemberAccess();
+  const photos = await getFotoKontributor(access.tenantId);
+  const isAdmin = access.isAdmin;
   return (
     <div className="space-y-6">
       <Link

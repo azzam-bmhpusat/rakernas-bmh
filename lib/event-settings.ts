@@ -1,6 +1,7 @@
 import { EVENT_INFO, FOOTER_DATA, LOCATION_DATA } from "@/content/rakernas";
 
 export interface EventSettings {
+  eventName?: string;
   venueName: string;
   venueAddress: string;
   mapsUrl: string;
@@ -12,6 +13,7 @@ export interface EventSettings {
 }
 
 export const DEFAULT_EVENT_SETTINGS: EventSettings = {
+  eventName: EVENT_INFO.title,
   venueName: EVENT_INFO.hotel,
   venueAddress: EVENT_INFO.address,
   mapsUrl: EVENT_INFO.mapsUrl,
@@ -23,6 +25,9 @@ export const DEFAULT_EVENT_SETTINGS: EventSettings = {
 };
 
 export const EVENT_SETTINGS_CACHE_TAG = "event-settings";
+export function eventSettingsTag(tenantId: string): string {
+  return `${EVENT_SETTINGS_CACHE_TAG}:${tenantId}`;
+}
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 /** ISO calendar fields in WIB, independent of the browser/server timezone. */

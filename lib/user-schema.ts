@@ -3,6 +3,8 @@ import { z } from "zod";
 /** Sama dengan enum public.app_role. Role default akun baru adalah 'peserta'; 'user' dipertahankan (lama). */
 export const USER_ROLES = ["admin", "direksi_pengurus", "pengawas_pembina", "tamu_undangan", "pengisi_acara", "peserta", "user"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
+export const DAERAH_ROLES = ["admin", "peserta"] as const;
+export type DaerahRole = (typeof DAERAH_ROLES)[number];
 export const DEFAULT_ROLE: UserRole = "peserta";
 
 export const ROLE_LABEL: Record<UserRole, string> = {
@@ -14,6 +16,16 @@ export const ROLE_LABEL: Record<UserRole, string> = {
   peserta: "Peserta",
   user: "User",
 };
+
+/** Daftar role yang valid untuk tenant (Pusat = 7 role; Daerah = admin & peserta saja). */
+export function allowedRolesForTenant(isPusat: boolean): readonly UserRole[] {
+  return isPusat ? USER_ROLES : DAERAH_ROLES;
+}
+
+/** Cek apakah role diizinkan pada tenant tsb. */
+export function isRoleAllowedForTenant(role: UserRole, isPusat: boolean): boolean {
+  return isPusat || role === "admin" || role === "peserta";
+}
 
 /** Direksi & Pengurus, Pengawas & Pembina, Tamu Undangan & Pengisi Acara: semua halaman situs tanpa syarat profil (bukan dashboard admin). */
 export function hasSiteWideAccess(role: UserRole): boolean {
@@ -46,6 +58,7 @@ export const createUserSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
   role: roleSchema,
+  tenantId: userIdSchema.optional(),
 });
 
 export const updateUserSchema = z

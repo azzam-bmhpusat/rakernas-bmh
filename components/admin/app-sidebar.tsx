@@ -6,11 +6,12 @@ import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
 import { logoutAdmin } from "@/app/admin/actions";
 import {
-  ArrowUpRight, BadgeCheck, BedDouble, CalendarClock, ChevronDown, ClipboardList, FilePen, Images,
+  ArrowUpRight, BadgeCheck, BedDouble, Building2, CalendarClock, ChevronDown, ClipboardList, FilePen, Images,
   NotebookPen, Presentation,
   LayoutDashboard, LogOut, Monitor, QrCode, ScanLine, Settings,
   Theater, UserCog, X, type LucideIcon,
 } from "lucide-react";
+import { tenantDisplayPath } from "@/lib/tenant";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel,
   SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
@@ -21,6 +22,10 @@ interface AppSidebarProps {
   attendancesCount?: number;
   activeSessionsCount?: number;
   sessions?: { id: number; nama: string }[];
+  isSuperAdmin?: boolean;
+  activeTenantSlug?: string | null;
+  activeTenantName?: string | null;
+  isAllScope?: boolean;
 }
 
 interface NavigationItem {
@@ -43,6 +48,10 @@ export function AppSidebar({
   attendancesCount,
   activeSessionsCount,
   sessions = [],
+  isSuperAdmin = false,
+  activeTenantSlug = null,
+  activeTenantName = null,
+  isAllScope = false,
 }: AppSidebarProps) {
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
@@ -53,15 +62,21 @@ export function AppSidebar({
     if (isMobile) setOpenMobile(false);
   };
 
+  const displayHref = tenantDisplayPath(activeTenantSlug, "display");
+  const displayAbsenHref = tenantDisplayPath(activeTenantSlug, "display-absen");
+
+  const adminItems: NavigationItem[] = [
+    { label: "Dashboard Analitik", href: "/dashboard", icon: LayoutDashboard },
+    ...(isSuperAdmin ? [{ label: "Kelola Daerah", href: "/kelola-daerah", icon: Building2 }] : []),
+    { label: "Manajemen User", href: "/manajemen-user", icon: UserCog },
+    { label: "Pengaturan", href: "/pengaturan", icon: Settings },
+  ];
+
   const groups: { label: string; icon: LucideIcon; items: NavigationItem[] }[] = [
     {
       label: "Administrasi",
       icon: LayoutDashboard,
-      items: [
-        { label: "Dashboard Analitik", href: "/dashboard", icon: LayoutDashboard },
-        { label: "Manajemen User", href: "/manajemen-user", icon: UserCog },
-        { label: "Pengaturan", href: "/pengaturan", icon: Settings },
-      ],
+      items: adminItems,
     },
     {
       label: "Absensi",
@@ -94,8 +109,8 @@ export function AppSidebar({
       label: "Videotron",
       icon: Monitor,
       items: [
-        { label: "Buka Videotron", href: "/display", icon: Monitor, external: true },
-        { label: "Videotron Aula", href: "/display-absen", icon: Theater, external: true },
+        { label: "Buka Videotron", href: displayHref, icon: Monitor, external: true },
+        { label: "Videotron Aula", href: displayAbsenHref, icon: Theater, external: true },
         { label: "Verifikasi QR Code", href: "/admin/verifikasi-qr", icon: BadgeCheck, external: true },
       ],
     },
@@ -122,7 +137,9 @@ export function AppSidebar({
           </Link>
           <div className="min-w-0 flex-1 leading-snug">
             <p className="text-sm font-semibold text-sidebar-foreground">Panel Admin</p>
-            <p className="mt-0.5 text-[11px] text-brand-gold-soft">Rakernas BMH 2027</p>
+            <p className="mt-0.5 truncate text-[11px] text-brand-gold-soft">
+              {isAllScope ? "Semua Daerah (Nasional)" : activeTenantName ?? "Rakernas BMH 2027"}
+            </p>
           </div>
           {isMobile && (
             <button
@@ -154,7 +171,7 @@ export function AppSidebar({
                     {group.items.map((item) => {
                       const active = !item.external &&
                         (pathname === item.href || (item.href !== "/admin/qr" && pathname.startsWith(`${item.href}/`)));
-                      const isAula = item.href === "/display-absen";
+                      const isAula = item.href === displayAbsenHref;
                       return (
                         <SidebarMenuSubItem key={item.href}>
                           <div className="flex items-center gap-1">
@@ -203,7 +220,7 @@ export function AppSidebar({
                                     className={`${subButtonClass} h-auto min-h-11 py-2`}
                                     render={
                                       <Link
-                                        href={`/display-absen?sesi=${session.id}`}
+                                        href={tenantDisplayPath(activeTenantSlug, "display-absen", session.id)}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         onClick={closeMobile}

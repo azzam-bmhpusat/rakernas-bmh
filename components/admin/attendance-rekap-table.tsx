@@ -88,12 +88,10 @@ interface AttendanceRekapTableProps {
 
 type RekapView = "hadir" | "belum";
 
-const dayFilterItems = [
-  { value: "all", label: "Semua Hari" },
-  { value: "1", label: "Hari Pertama" },
-  { value: "2", label: "Hari Kedua" },
-  { value: "3", label: "Hari Ketiga" },
-];
+const HARI_LABELS = ["Hari Pertama", "Hari Kedua", "Hari Ketiga"];
+function getDayLabel(hari: number) {
+  return HARI_LABELS[hari - 1] ?? `Hari ke-${hari}`;
+}
 
 const filterTriggerClassName = "w-full min-w-0 gap-2 rounded-xl border-line text-base lg:text-sm data-[size=default]:h-11 *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:block";
 
@@ -192,6 +190,23 @@ export function AttendanceRekapTable({
     return result;
   }, [attendances]);
 
+  // Daftar hari dinamis berdasarkan sesi yang ada (default minimal [1, 2, 3] bila kosong)
+  const dayNumbers = useMemo(() => {
+    const set = new Set<number>();
+    for (const s of sessions) {
+      set.add(s.hari ?? (s.id <= 3 ? 1 : s.id <= 6 ? 2 : 3));
+    }
+    return set.size > 0 ? Array.from(set).sort((a, b) => a - b) : [1, 2, 3];
+  }, [sessions]);
+
+  const dayFilterItems = useMemo(
+    () => [
+      { value: "all", label: "Semua Hari" },
+      ...dayNumbers.map((d) => ({ value: String(d), label: getDayLabel(d) })),
+    ],
+    [dayNumbers]
+  );
+
   // Sesi yang tersedia di dropdown sesi sesuai filter hari yang dipilih
   const availableSessions = useMemo(() => {
     if (selectedDay === "all") return sessions;
@@ -201,13 +216,25 @@ export function AttendanceRekapTable({
     );
   }, [sessions, selectedDay]);
 
+  const sessionOrderInDay = useMemo(() => {
+    const map = new Map<number, number>();
+    const perDay = new Map<number, number>();
+    for (const s of sessions) {
+      const d = s.hari ?? (s.id <= 3 ? 1 : s.id <= 6 ? 2 : 3);
+      const ord = (perDay.get(d) ?? 0) + 1;
+      perDay.set(d, ord);
+      map.set(s.id, ord);
+    }
+    return map;
+  }, [sessions]);
+
   const selectedDayLabel = dayFilterItems.find((item) => item.value === selectedDay)?.label ?? "Semua Hari";
   const allSessionsLabel = selectedDay === "all" ? "Semua Sesi" : `Semua Sesi ${selectedDayLabel}`;
   const sessionFilterItems = [
     { value: "all", label: allSessionsLabel },
     ...availableSessions.map((session) => ({
       value: String(session.id),
-      label: `Sesi ${((session.id - 1) % 3) + 1}: ${session.nama}`,
+      label: `Sesi ${sessionOrderInDay.get(session.id) ?? session.id}: ${session.nama}`,
     })),
   ];
   const daerahFilterItems = [
@@ -376,20 +403,19 @@ export function AttendanceRekapTable({
                     {selectedDay === "all" ? `Semua Sesi (${sessions.length} Sesi)` : allSessionsLabel}
                   </SelectItem>
                 </SelectGroup>
-                {(selectedDay === "all" ? [1, 2, 3] : [Number(selectedDay)]).map((dayNum) => {
+                {(selectedDay === "all" ? dayNumbers : [Number(selectedDay)]).map((dayNum) => {
                   const daySessions = sessions.filter(
                     (s) => (s.hari ?? (s.id <= 3 ? 1 : s.id <= 6 ? 2 : 3)) === dayNum
                   );
                   if (daySessions.length === 0) return null;
-                  const dayTitle =
-                    dayFilterItems.find((item) => item.value === String(dayNum))?.label ?? `Hari ${dayNum}`;
+                  const dayTitle = getDayLabel(dayNum);
 
                   return (
                     <SelectGroup key={`group-day-${dayNum}`} className={filterGroupClassName}>
                       <SelectSeparator className={filterSeparatorClassName} />
                       <SelectLabel className={filterLabelClassName}>{dayTitle}</SelectLabel>
                       {daySessions.map((s) => {
-                        const label = `Sesi ${((s.id - 1) % 3) + 1}: ${s.nama}`;
+                        const label = `Sesi ${sessionOrderInDay.get(s.id) ?? s.id}: ${s.nama}`;
                         return (
                           <SelectItem key={s.id} value={String(s.id)} title={label} className={filterNestedItemClassName}>
                             {label}

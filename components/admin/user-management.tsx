@@ -90,7 +90,8 @@ import {
   type AdminProfileInput,
 } from "@/lib/profile-contact";
 import { MODE_KEHADIRAN, MODE_KEHADIRAN_LABEL, UKURAN_BAJU } from "@/lib/participant-options";
-import { DEFAULT_ROLE, generatePassword, ROLE_LABEL, USER_ROLES, type UserRole } from "@/lib/user-schema";
+import { allowedRolesForTenant, DEFAULT_ROLE, generatePassword, ROLE_LABEL, USER_ROLES, type UserRole } from "@/lib/user-schema";
+import type { TenantInfo } from "@/lib/tenant";
 
 type Filter = UserStatusFilter;
 
@@ -285,14 +286,28 @@ function FilterSelect<T extends string>({
 interface UserManagementProps {
   users: UserRow[];
   currentUserId: string;
+  allowedRoles?: readonly UserRole[];
+  isSuperAdmin?: boolean;
+  isAllScope?: boolean;
+  activeTenant?: TenantInfo | null;
+  tenants?: TenantInfo[];
 }
 
-export function UserManagement({ users, currentUserId }: UserManagementProps) {
+export function UserManagement({
+  users,
+  currentUserId,
+  allowedRoles = USER_ROLES,
+  isSuperAdmin = false,
+  isAllScope = false,
+  activeTenant = null,
+  tenants = [],
+}: UserManagementProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [kehadiran, setKehadiran] = useState<KehadiranFilter>("all");
   const [kamar, setKamar] = useState<KamarFilter>("all");
+  const [tenantFilter, setTenantFilter] = useState<string>("all");
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState<UserRow | null>(null);
@@ -311,9 +326,28 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
   );
 
   const visible = useMemo(
-    () => filterUsers(users, { status: filter, jabatan: ALL_JABATAN, q: search, kehadiran, kamar }),
-    [users, filter, search, kehadiran, kamar]
+    () =>
+      filterUsers(users, {
+        status: filter,
+        jabatan: ALL_JABATAN,
+        q: search,
+        kehadiran,
+        kamar,
+        tenant: isAllScope ? tenantFilter : "all",
+      }),
+    [users, filter, search, kehadiran, kamar, isAllScope, tenantFilter]
   );
+
+  const tenantFilterOptions = useMemo(() => {
+    const countsByTenant = new Map<string, number>();
+    for (const u of users) {
+      if (u.tenantId) countsByTenant.set(u.tenantId, (countsByTenant.get(u.tenantId) ?? 0) + 1);
+    }
+    return [
+      { value: "all", label: "Semua wilayah", count: users.length },
+      ...tenants.map((t) => ({ value: t.id, label: t.nama, count: countsByTenant.get(t.id) ?? 0 })),
+    ];
+  }, [users, tenants]);
 
   const kamarCounts = useMemo(() => {
     const ada = users.filter((u) => u.kamar !== null).length;
@@ -388,7 +422,7 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
 
   const filters: { value: Filter; label: string }[] = [
     { value: "all", label: "Semua peran" },
-    ...USER_ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] })),
+    ...allowedRoles.map((r) => ({ value: r, label: ROLE_LABEL[r] })),
     { value: "inactive", label: "Nonaktif" },
   ];
 
@@ -511,6 +545,16 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
               options={kamarFilters.map((f) => ({ ...f, count: kamarCounts[f.value] }))}
             />
           </div>
+          {isAllScope && tenants.length > 0 && (
+            <div className="col-span-2 lg:contents">
+              <FilterSelect
+                label="Filter wilayah"
+                value={tenantFilter}
+                onChange={setTenantFilter}
+                options={tenantFilterOptions}
+              />
+            </div>
+          )}
         </div>
       </div>
 
@@ -591,18 +635,32 @@ export function UserManagement({ users, currentUserId }: UserManagementProps) {
         )}
       </ul>
 
-      <CreateUserDialog open={creating} onClose={() => setCreating(false)} finish={finish} />
+      <CreateUserDialog
+        open={creating}
+        onClose={() => setCreating(false)}
+        finish={finish}
+        isSuperAdmin={isSuperAdmin}
+        isAllScope={isAllScope}
+        activeTenant={activeTenant}
+        tenants={tenants}
+      />
       <EditUserDialog
         key={editing?.id ?? "none"}
         user={editing}
         isSelf={editing?.id === currentUserId}
         onClose={() => setEditing(null)}
         finish={finish}
+        tenants={tenants}
+        activeTenant={activeTenant}
       />
       <ImportUsersDialog
         open={importing}
         onClose={() => setImporting(false)}
         onImported={() => router.refresh()}
+        isSuperAdmin={isSuperAdmin}
+        isAllScope={isAllScope}
+        activeTenant={activeTenant}
+        tenants={tenants}
       />
       <ProfileDetailDialog
         user={viewing}
@@ -651,14 +709,20 @@ function RoleChoice({
   value,
   onChange,
   disabled,
+  roles = USER_ROLES,
 }: {
   value: UserRole;
   onChange: (role: UserRole) => void;
   disabled?: boolean;
+  roles?: readonly UserRole[];
 }) {
   return (
-    <div role="radiogroup" aria-label="Peran" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {USER_ROLES.map((r) => (
+    <div
+      role="radiogroup"
+      aria-label="Peran"
+      className={cn("grid gap-2", roles.length <= 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4")}
+    >
+      {roles.map((r) => (
         <button
           key={r}
           type="button"
@@ -850,18 +914,46 @@ function ProfileFields({
   );
 }
 
-function CreateUserDialog({ open, onClose, finish }: { open: boolean; onClose: () => void; finish: FinishFn }) {
+function CreateUserDialog({
+  open,
+  onClose,
+  finish,
+  isSuperAdmin,
+  isAllScope,
+  activeTenant,
+  tenants,
+}: {
+  open: boolean;
+  onClose: () => void;
+  finish: FinishFn;
+  isSuperAdmin: boolean;
+  isAllScope: boolean;
+  activeTenant: TenantInfo | null;
+  tenants: TenantInfo[];
+}) {
+  const defaultTenantId = activeTenant?.id ?? tenants[0]?.id ?? "";
+  const [selectedTenantId, setSelectedTenantId] = useState(defaultTenantId);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<UserRole>(DEFAULT_ROLE);
-  const [profile, setProfile] = useState<ProfileDraft>(EMPTY_DRAFT);
+  const initialRegionDraft = (): ProfileDraft => ({
+    ...EMPTY_DRAFT,
+    perwakilan_daerah: activeTenant && !activeTenant.isPusat ? activeTenant.nama : "",
+  });
+  const [profile, setProfile] = useState<ProfileDraft>(initialRegionDraft);
   const [isPending, startTransition] = useTransition();
 
+  const targetTenant = isAllScope
+    ? tenants.find((t) => t.id === selectedTenantId) ?? activeTenant ?? tenants[0] ?? null
+    : activeTenant;
+  const roles = allowedRolesForTenant(targetTenant?.isPusat ?? true);
+
   const reset = () => {
+    setSelectedTenantId(defaultTenantId);
     setEmail("");
     setPassword("");
     setRole(DEFAULT_ROLE);
-    setProfile(EMPTY_DRAFT);
+    setProfile(initialRegionDraft());
   };
   const close = () => {
     reset();
@@ -871,7 +963,15 @@ function CreateUserDialog({ open, onClose, finish }: { open: boolean; onClose: (
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     startTransition(async () => {
-      const res = await createUserAction({ email, password, role }, profileChanges(profile, EMPTY_DRAFT));
+      const res = await createUserAction(
+        {
+          email,
+          password,
+          role: roles.includes(role) ? role : DEFAULT_ROLE,
+          ...(isSuperAdmin && targetTenant ? { tenantId: targetTenant.id } : {}),
+        },
+        profileChanges(profile, EMPTY_DRAFT)
+      );
       finish(res, close);
     });
   };
@@ -881,7 +981,9 @@ function CreateUserDialog({ open, onClose, finish }: { open: boolean; onClose: (
       <DialogContent className={dialogClassName}>
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle className="font-heading text-lg font-bold text-primary">Tambah User</DialogTitle>
+            <DialogTitle className="font-heading text-lg font-bold text-primary">
+              Tambah User {targetTenant && !isAllScope ? `(${targetTenant.nama})` : ""}
+            </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-ink-muted">
               Buat akun baru. Bagikan kata sandi kepada pengguna secara aman; akun langsung aktif tanpa verifikasi email.
               Data profil boleh dikosongkan dan dilengkapi peserta sendiri di halaman Profil.
@@ -889,6 +991,31 @@ function CreateUserDialog({ open, onClose, finish }: { open: boolean; onClose: (
           </DialogHeader>
           <SectionTitle>Akun</SectionTitle>
           <div className="grid gap-4">
+            {isSuperAdmin && isAllScope && tenants.length > 0 && (
+              <div className="space-y-1.5">
+                <Label htmlFor="new-user-tenant" className="text-xs font-semibold text-primary">Wilayah</Label>
+                <select
+                  id="new-user-tenant"
+                  value={targetTenant?.id ?? ""}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setSelectedTenantId(nextId);
+                    const nextTenant = tenants.find((t) => t.id === nextId);
+                    if (nextTenant && !nextTenant.isPusat) {
+                      if (role !== "admin" && role !== "peserta") setRole(DEFAULT_ROLE);
+                      setProfile((prev) => ({ ...prev, perwakilan_daerah: nextTenant.nama }));
+                    }
+                  }}
+                  className="h-11 w-full rounded-xl border border-line bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {tenants.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nama}{!t.isActive ? " (Nonaktif)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="new-user-email" className="text-xs font-semibold text-primary">Email</Label>
               <Input
@@ -904,7 +1031,7 @@ function CreateUserDialog({ open, onClose, finish }: { open: boolean; onClose: (
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-primary">Peran</Label>
-              <RoleChoice value={role} onChange={setRole} />
+              <RoleChoice value={roles.includes(role) ? role : DEFAULT_ROLE} onChange={setRole} roles={roles} />
             </div>
           </div>
           <PasswordField id="new-user-password" value={password} onChange={setPassword} />
@@ -928,11 +1055,15 @@ function EditUserDialog({
   isSelf,
   onClose,
   finish,
+  tenants,
+  activeTenant,
 }: {
   user: UserRow | null;
   isSelf: boolean;
   onClose: () => void;
   finish: FinishFn;
+  tenants: TenantInfo[];
+  activeTenant: TenantInfo | null;
 }) {
   const [email, setEmail] = useState(user?.email ?? "");
   const [role, setRole] = useState<UserRole>(user?.role ?? DEFAULT_ROLE);
@@ -940,6 +1071,10 @@ function EditUserDialog({
   const [initialProfile] = useState(() => profileToDraft(user?.profile));
   const [profile, setProfile] = useState<ProfileDraft>(initialProfile);
   const [isPending, startTransition] = useTransition();
+
+  const userTenant =
+    (user?.tenantId ? tenants.find((t) => t.id === user.tenantId) : undefined) ?? activeTenant;
+  const roles = allowedRolesForTenant(userTenant?.isPusat ?? true);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -984,7 +1119,7 @@ function EditUserDialog({
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-primary">Peran</Label>
-              <RoleChoice value={role} onChange={setRole} disabled={isSelf} />
+              <RoleChoice value={role} onChange={setRole} disabled={isSelf} roles={roles} />
               {isSelf && <p className="text-[11px] text-ink-muted">Anda tidak dapat mengubah peran akun Anda sendiri.</p>}
             </div>
           </div>
@@ -1111,8 +1246,25 @@ function ProfileDetailDialog({
   );
 }
 
-function ImportUsersDialog({ open, onClose, onImported }: { open: boolean; onClose: () => void; onImported: () => void }) {
+function ImportUsersDialog({
+  open,
+  onClose,
+  onImported,
+  isSuperAdmin,
+  isAllScope,
+  activeTenant,
+  tenants,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onImported: () => void;
+  isSuperAdmin: boolean;
+  isAllScope: boolean;
+  activeTenant: TenantInfo | null;
+  tenants: TenantInfo[];
+}) {
   const [file, setFile] = useState<File | null>(null);
+  const [targetTenantId, setTargetTenantId] = useState(activeTenant?.id ?? tenants[0]?.id ?? "");
   const [result, setResult] = useState<ImportUsersResult | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -1124,11 +1276,18 @@ function ImportUsersDialog({ open, onClose, onImported }: { open: boolean; onClo
     onClose();
   };
 
+  const resolvedTenant = isAllScope
+    ? tenants.find((t) => t.id === targetTenantId) ?? activeTenant ?? tenants[0] ?? null
+    : activeTenant;
+
   const downloadTemplate = async () => {
     if (downloading) return;
     setDownloading(true);
     try {
-      await downloadFromEndpoint(IMPORT_TEMPLATE_ENDPOINT, "template-import-user-bmh.xlsx");
+      const endpoint = resolvedTenant
+        ? `${IMPORT_TEMPLATE_ENDPOINT}?tenantId=${encodeURIComponent(resolvedTenant.id)}`
+        : IMPORT_TEMPLATE_ENDPOINT;
+      await downloadFromEndpoint(endpoint, "template-import-user-bmh.xlsx");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Gagal mengunduh template.");
     } finally {
@@ -1141,8 +1300,9 @@ function ImportUsersDialog({ open, onClose, onImported }: { open: boolean; onClo
     if (!file) return;
     const data = new FormData();
     data.set("file", file);
+    if (isSuperAdmin && resolvedTenant) data.set("tenantId", resolvedTenant.id);
     startTransition(async () => {
-      const res = await importUsersAction(data);
+      const res = await importUsersAction(data, isSuperAdmin ? resolvedTenant?.id : undefined);
       if (!res.success) {
         toast.error(res.error ?? "Gagal mengimpor.");
         return;
@@ -1161,12 +1321,31 @@ function ImportUsersDialog({ open, onClose, onImported }: { open: boolean; onClo
       <DialogContent className={dialogClassName}>
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle className="font-heading text-lg font-bold text-primary">Import User dari Excel</DialogTitle>
+            <DialogTitle className="font-heading text-lg font-bold text-primary">
+              Import User dari Excel {resolvedTenant ? `(${resolvedTenant.nama})` : ""}
+            </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-ink-muted">
               Unduh template, isi satu user per baris (Email dan Password wajib), lalu unggah file .xlsx. Baris yang gagal
               tidak membatalkan baris lain.
             </DialogDescription>
           </DialogHeader>
+          {isSuperAdmin && isAllScope && tenants.length > 0 && (
+            <div className="space-y-1.5">
+              <Label htmlFor="import-user-tenant" className="text-xs font-semibold text-primary">Wilayah Tujuan</Label>
+              <select
+                id="import-user-tenant"
+                value={resolvedTenant?.id ?? ""}
+                onChange={(e) => setTargetTenantId(e.target.value)}
+                className="h-11 w-full rounded-xl border border-line bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {tenants.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nama}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <Button
             type="button"
             variant="outline"

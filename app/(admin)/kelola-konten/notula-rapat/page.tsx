@@ -5,14 +5,20 @@ import { KontenHeader, requireAdminPage } from "../shared";
 export const instant = false;
 
 export default async function KelolaNotulaRapatPage() {
-  await requireAdminPage();
+  const ctx = await requireAdminPage();
+  const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
   const [rows, highlights] = await Promise.all([
-    readAdminRows<ContentRowData>("meeting_minutes"),
-    readAdminRows<ContentRowData>("meeting_highlights"),
+    readAdminRows<ContentRowData>("meeting_minutes", activeTenant.id),
+    readAdminRows<ContentRowData>("meeting_highlights", activeTenant.id),
   ]);
   return (
     <>
-      <KontenHeader title="Notula Rapat" description="Notula, sesi &amp; narasumber, dan poin Keputusan Kunci Rakernas." publicHref="/publikasi/notula-rapat" />
+      <KontenHeader
+        title="Notula Rapat"
+        description="Notula, sesi & narasumber, dan poin Keputusan Kunci."
+        publicHref="/publikasi/notula-rapat"
+        tenantName={activeTenant.nama}
+      />
       <ContentManager kind="notula" rows={rows} />
       <ContentManager kind="highlight" rows={highlights} />
     </>

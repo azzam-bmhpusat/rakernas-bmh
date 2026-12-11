@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import { addTableSheet } from "./attendance-xlsx";
 import { MODE_KEHADIRAN, UKURAN_BAJU } from "./participant-options";
 import type { AdminProfileInput } from "./profile-contact";
-import { DEFAULT_ROLE, USER_ROLES, type CreateUserInput } from "./user-schema";
+import { allowedRolesForTenant, DEFAULT_ROLE, type CreateUserInput } from "./user-schema";
 
 // Di bawah batas body Server Action bawaan (1 MB).
 export const IMPORT_MAX_BYTES = 900 * 1024;
@@ -38,9 +38,10 @@ export interface ImportRow {
   profile: Partial<AdminProfileInput>;
 }
 
-export async function buildUserImportTemplate(): Promise<Buffer> {
+export async function buildUserImportTemplate(isPusat = true): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Absensi BMH";
+  const roles = allowedRolesForTenant(isPusat);
 
   const ws = addTableSheet(wb, "Template", COLUMNS, [
     {
@@ -48,7 +49,7 @@ export async function buildUserImportTemplate(): Promise<Buffer> {
       password: "RahasiaKuat123",
       role: "peserta",
       nama: "Ahmad Fauzi",
-      perwakilan_daerah: "Jawa Barat",
+      perwakilan_daerah: isPusat ? "Jawa Barat" : "Surabaya",
       jabatan: "Kepala Cabang",
       kategori: "",
       ukuran_baju: "L",
@@ -62,7 +63,7 @@ export async function buildUserImportTemplate(): Promise<Buffer> {
   // Teks agar angka 0 di depan dan format tanggal tidak diubah Excel.
   for (const key of ["no_whatsapp", "rencana_kedatangan", "password"] as const) ws.getColumn(col(key)).numFmt = "@";
   const lists: [ImportKey, readonly string[]][] = [
-    ["role", USER_ROLES],
+    ["role", roles],
     ["ukuran_baju", UKURAN_BAJU],
     ["keterangan_kehadiran", MODE_KEHADIRAN],
   ];
@@ -86,7 +87,7 @@ export async function buildUserImportTemplate(): Promise<Buffer> {
     [
       { k: "Email", v: "Wajib. Harus unik dan belum terdaftar." },
       { k: "Password", v: "Wajib. 8–72 karakter. Bagikan ke pengguna setelah impor." },
-      { k: "Role", v: `Opsional: ${USER_ROLES.join(" / ")}. Kosong = ${DEFAULT_ROLE}.` },
+      { k: "Role", v: `Opsional: ${roles.join(" / ")}. Kosong = ${DEFAULT_ROLE}.` },
       { k: "Nama, Perwakilan Daerah, Jabatan", v: "Opsional, 2–100 karakter." },
       { k: "Kategori", v: "Opsional, maksimal 100 karakter." },
       { k: "Ukuran Baju", v: `Opsional: ${UKURAN_BAJU.join(" / ")}.` },

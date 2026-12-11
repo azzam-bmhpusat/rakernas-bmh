@@ -42,6 +42,10 @@ interface AttendanceBoardProps {
   initialAttendances: AttendanceData[];
   /** id profil → URL publik foto profil */
   initialAvatars: Record<string, string>;
+  /** Isolasi tenant (wajib untuk multi-tenant). */
+  tenantId?: string;
+  /** Path dasar saat pindah sesi (default "/display", daerah "/<slug>/display"). */
+  basePath?: string;
 }
 
 export function AttendanceBoard({
@@ -51,6 +55,8 @@ export function AttendanceBoard({
   initialGuests,
   initialAttendances,
   initialAvatars,
+  tenantId,
+  basePath = "/display",
 }: AttendanceBoardProps) {
   const router = useRouter();
   const [currentSession, setCurrentSession] = useState<SessionData>(activeSession);
@@ -98,6 +104,8 @@ export function AttendanceBoard({
       .channel(DISPLAY_AVATAR_CHANNEL)
       .on("broadcast", { event: DISPLAY_AVATAR_EVENT }, ({ payload }) => {
         if (!isAvatarUpdate(payload)) return;
+        const payloadTenantId = (payload as { tenant_id?: string }).tenant_id;
+        if (tenantId && payloadTenantId && payloadTenantId !== tenantId) return;
         const url = avatarPublicUrl(payload.avatar_url);
         setAvatars((prev) => {
           if (url) return prev[payload.id] === url ? prev : { ...prev, [payload.id]: url };
@@ -111,7 +119,7 @@ export function AttendanceBoard({
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [supabase]);
+  }, [supabase, tenantId]);
 
   // 1. Sembunyikan kursor mouse saat idle (3 detik)
   useEffect(() => {
@@ -187,7 +195,9 @@ export function AttendanceBoard({
         },
         (payload) => {
           if (payload.new) {
-            handleNewAttendance(payload.new as AttendanceData);
+            const row = payload.new as AttendanceData & { tenant_id?: string };
+            if (tenantId && row.tenant_id && row.tenant_id !== tenantId) return;
+            handleNewAttendance(row);
           }
         }
       )
@@ -208,7 +218,7 @@ export function AttendanceBoard({
       window.removeEventListener("offline", handleOffline);
       supabase.removeChannel(channel);
     };
-  }, [currentSession.id, handleNewAttendance, supabase]);
+  }, [currentSession.id, handleNewAttendance, supabase, tenantId]);
 
   // 5. Load data sesi segera saat currentSession.id berubah + polling berkala 30 detik
   useEffect(() => {
@@ -216,21 +226,29 @@ export function AttendanceBoard({
 
     const loadSessionData = async () => {
       try {
+        let attQ = supabase
+          .from("attendances")
+          .select(
+            "id, session_id, guest_id, nama, perwakilan_daerah, jabatan, kategori, is_walk_in, checked_in_at"
+          )
+          .eq("session_id", currentSession.id);
+        let guestQ = supabase
+          .from("display_peserta")
+          .select("id, nama, perwakilan_daerah, jabatan, kategori");
+        let avatarQ = supabase.from("display_avatars").select("id, avatar_url");
+
+        if (tenantId) {
+          attQ = attQ.eq("tenant_id", tenantId);
+          guestQ = guestQ.eq("tenant_id", tenantId);
+          avatarQ = avatarQ.eq("tenant_id", tenantId);
+        }
+
         const [attRes, guestsRes, avatarsRes] = await Promise.all([
-          supabase
-            .from("attendances")
-            .select(
-              "id, session_id, guest_id, nama, perwakilan_daerah, jabatan, kategori, is_walk_in, checked_in_at"
-            )
-            .eq("session_id", currentSession.id)
-            .order("checked_in_at", { ascending: false }),
-          supabase
-            .from("display_peserta")
-            .select("id, nama, perwakilan_daerah, jabatan, kategori")
+          attQ.order("checked_in_at", { ascending: false }),
+          guestQ
             .order("perwakilan_daerah", { ascending: true })
             .order("nama", { ascending: true }),
-          // Cadangan bila broadcast foto terlewat (mis. koneksi putus sesaat)
-          supabase.from("display_avatars").select("id, avatar_url"),
+          avatarQ,
         ]);
 
         if (isCancelled) return;
@@ -263,7 +281,7 @@ export function AttendanceBoard({
       isCancelled = true;
       clearInterval(interval);
     };
-  }, [currentSession.id, supabase]);
+  }, [currentSession.id, supabase, tenantId]);
 
   // 6. Handler klik sesi instan (update state & fetch langsung tanpa tunggu reload)
   const handleSelectSession = async (session: SessionData) => {
@@ -276,13 +294,14 @@ export function AttendanceBoard({
 
     // 2. Fetch data kehadiran sesi terpilih seketika dari Supabase client
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from("attendances")
         .select(
           "id, session_id, guest_id, nama, perwakilan_daerah, jabatan, kategori, is_walk_in, checked_in_at"
         )
-        .eq("session_id", session.id)
-        .order("checked_in_at", { ascending: false });
+        .eq("session_id", session.id);
+      if (tenantId) query = query.eq("tenant_id", tenantId);
+      const { data, error } = await query.order("checked_in_at", { ascending: false });
 
       if (!error && data) {
         setAttendances(data as AttendanceData[]);
@@ -293,7 +312,7 @@ export function AttendanceBoard({
     }
 
     // 3. Update URL browser secara halus tanpa reload halaman penuh
-    router.push(`/display?sesi=${session.id}`, { scroll: false });
+    router.push(`${basePath}?sesi=${session.id}`, { scroll: false });
   };
 
   // 7. Derivasi data kehadiran

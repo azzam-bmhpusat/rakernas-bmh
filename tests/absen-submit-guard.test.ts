@@ -21,6 +21,16 @@ vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: () => true }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({ from: mocks.from }),
 }));
+vi.mock("@/lib/tenant-server", () => ({
+  getTenantBySlug: async () => ({
+    id: "pusat-tenant",
+    slug: "pusat",
+    nama: "BMH Pusat (Nasional)",
+    kota: "Jakarta",
+    isPusat: true,
+    isActive: true,
+  }),
+}));
 
 import { submitAttendance } from "@/app/absen/actions";
 import { DEVICE_COOKIE, TICKET_COOKIE, createTicket, hashDeviceId } from "@/lib/absen-token";
@@ -34,7 +44,9 @@ function table(name: string) {
   b.eq = () => b;
   b.not = () => b;
   b.maybeSingle = async () =>
-    name === "sessions" ? { data: { id: 1, nama: "Absen Masuk Pagi", is_active: true } } : mocks.insertResult;
+    name === "sessions"
+      ? { data: { id: 1, tenant_id: "pusat-tenant", nama: "Absen Masuk Pagi", is_active: true } }
+      : mocks.insertResult;
   b.then = (resolve: (v: unknown) => unknown) => resolve({ data: [] }); // daftar peserta (profiles)
   b.insert = (row: unknown) => {
     mocks.insert(row);

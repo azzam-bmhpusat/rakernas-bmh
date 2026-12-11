@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ProfileLodgingCard } from "@/components/profile/profile-layout";
 import { KedatanganList, type Peserta } from "@/components/rakernas/kedatangan-list";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkMemberAccess } from "@/lib/auth/member-access";
 import { whatsappLink } from "@/lib/profile-contact";
 
 export function KedatanganHero({ title }: { title: string }) {
@@ -57,20 +58,27 @@ function TransitContact() {
 
 /** Daftar kedatangan peserta (role `peserta`); dirender di balik ProfileGate karena memuat kontak privat. */
 export async function KedatanganPeserta() {
-  const { data } = await createAdminClient()
+  const access = await checkMemberAccess();
+  let query = createAdminClient()
     .from("profiles")
     .select("id, nama, perwakilan_daerah, rencana_kedatangan, no_whatsapp")
     .eq("role", "peserta")
+    .not("nama", "is", null);
+  if (access.tenantId) {
+    query = query.eq("tenant_id", access.tenantId);
+  }
+  const { data } = await query
     .order("rencana_kedatangan", { ascending: true, nullsFirst: false })
     .order("nama", { ascending: true });
   const peserta = (data ?? []) as Peserta[];
   const terisi = peserta.filter((p) => p.rencana_kedatangan).length;
+  const isPusat = access.tenant?.isPusat !== false;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
       <aside className="min-w-0 lg:sticky lg:top-24 lg:order-2">
         <ProfileLodgingCard>
-          <TransitContact />
+          {isPusat && <TransitContact />}
           <Link
             href="/profile#rencana_kedatangan"
             className={cn(buttonVariants({ variant: "outline" }), "mt-3 h-auto min-h-11 w-full gap-2 rounded-xl px-4 py-2.5 text-center whitespace-normal")}

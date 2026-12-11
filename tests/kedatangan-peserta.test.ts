@@ -70,7 +70,7 @@ describe("info penginapan dan koordinasi transit", () => {
   });
 
   it("tombol Ubah Rencana Kedatangan berada tepat di bawah koordinasi transit", () => {
-    expect(page).toMatch(/<TransitContact \/>\s*<Link\s+href="\/profile#rencana_kedatangan"/);
+    expect(page).toMatch(/(?:\{isPusat && <TransitContact \/>\}|<TransitContact \/>)\s*<Link\s+href="\/profile#rencana_kedatangan"/);
     expect(page.match(/Ubah Rencana Kedatangan/g)).toHaveLength(1);
   });
 });

@@ -31,12 +31,15 @@ export function useDisplayRealtime({
   initialSession,
   initialGuests,
   initialAttendances,
+  tenantId,
   basePath = "/display-anatomy",
   channelName = "attendances-display-anatomy",
 }: {
   initialSession: SessionData;
   initialGuests: GuestData[];
   initialAttendances: AttendanceData[];
+  /** Isolasi tenant (wajib untuk multi-tenant). */
+  tenantId?: string;
   /** halaman yang dipakai saat pindah sesi (default /display-anatomy) */
   basePath?: string;
   /** awalan nama channel realtime (default attendances-display-anatomy) */
@@ -59,12 +62,19 @@ export function useDisplayRealtime({
   }, []);
 
   const loadSessionData = useCallback(
-    (sessionId: number) =>
-      Promise.all([
-        supabase.from("attendances").select(ATTENDANCE_COLUMNS).eq("session_id", sessionId).order("checked_in_at", { ascending: false }),
-        supabase.from("profiles").select(GUEST_COLUMNS).not("nama", "is", null).order("perwakilan_daerah", { ascending: true }).order("nama", { ascending: true }),
-      ]),
-    [supabase]
+    (sessionId: number) => {
+      let attQ = supabase.from("attendances").select(ATTENDANCE_COLUMNS).eq("session_id", sessionId);
+      let guestQ = supabase.from("profiles").select(GUEST_COLUMNS).not("nama", "is", null);
+      if (tenantId) {
+        attQ = attQ.eq("tenant_id", tenantId);
+        guestQ = guestQ.eq("tenant_id", tenantId);
+      }
+      return Promise.all([
+        attQ.order("checked_in_at", { ascending: false }),
+        guestQ.order("perwakilan_daerah", { ascending: true }).order("nama", { ascending: true }),
+      ]);
+    },
+    [supabase, tenantId]
   );
 
   // Realtime per sesi
@@ -79,7 +89,12 @@ export function useDisplayRealtime({
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "attendances", filter: `session_id=eq.${session.id}` },
-        (payload) => payload.new && handleInsert(payload.new as AttendanceData)
+        (payload) => {
+          if (!payload.new) return;
+          const row = payload.new as AttendanceData & { tenant_id?: string };
+          if (tenantId && row.tenant_id && row.tenant_id !== tenantId) return;
+          handleInsert(row);
+        }
       )
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "attendances" }, (payload) => {
         const old = payload.old as { id?: string };
@@ -95,7 +110,7 @@ export function useDisplayRealtime({
       window.removeEventListener("offline", onOffline);
       void supabase.removeChannel(channel);
     };
-  }, [session.id, supabase, handleInsert, channelName]);
+  }, [session.id, supabase, handleInsert, channelName, tenantId]);
 
   // Polling cadangan
   useEffect(() => {

@@ -2,18 +2,17 @@
 
 import { randomUUID } from "node:crypto";
 import { after } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { checkAdmin } from "@/lib/auth/admin";
+import { assertTenantAccess, getAdminContext, type AdminContext } from "@/lib/auth/admin-context";
 import { createUserQrToken, verifyUserQrToken } from "@/lib/absen-token";
 import { avatarPublicUrl } from "@/lib/avatar";
 import {
   PERSONAL_SCAN_EVENT,
-  QR_VERIFY_CHANNEL,
   QR_VERIFY_EVENT,
   QR_VERIFY_VOLUME_EVENT,
   clampVolume,
   personalScanChannel,
+  qrVerifyChannel,
   toVerification,
   type PersonalScanResult,
   type ScanIdentity,
@@ -24,18 +23,19 @@ export type ScanResult =
   | { status: "already"; nama: string; daerah: string; sesi: string; hari: number | null }
   | { status: "error"; message: string };
 
-/** Admin men-scan QR pribadi user lalu mencatat kehadirannya di sesi terpilih. */
+/** Admin men-scan QR pribadi user lalu mencatat kehadirannya di sesi terpilih (terisolasi per wilayah). */
 export async function recordScan(token: string, sessionId: number): Promise<ScanResult> {
-  const { isAdmin } = await checkAdmin(await createClient());
-  if (!isAdmin) return { status: "error", message: "Hanya admin yang dapat mencatat absensi." };
+  const ctx = await getAdminContext();
+  if (!ctx) return { status: "error", message: "Hanya admin yang dapat mencatat absensi." };
 
-  const { result, identity, profileId } = await scan(token, sessionId);
-  // Layar Verifikasi QR Code menerima setiap scan admin; dikirim setelah respons agar scanner tidak tertunda.
+  const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
+  const { result, identity, profileId } = await scan(token, sessionId, ctx);
   const payload = toVerification(result, identity, new Date(), randomUUID());
+  const channel = qrVerifyChannel(activeTenant.slug);
+
   after(async () => {
     await Promise.all([
-      broadcast(QR_VERIFY_CHANNEL, QR_VERIFY_EVENT, payload),
-      // Dialog QR milik peserta menampilkan hasil scan-nya sendiri (berhasil / sudah absen / gagal).
+      broadcast(channel, QR_VERIFY_EVENT, payload),
       profileId ? broadcast(personalScanChannel(createUserQrToken(profileId)), PERSONAL_SCAN_EVENT, toPersonal(result)) : null,
     ]);
   });
@@ -44,10 +44,14 @@ export async function recordScan(token: string, sessionId: number): Promise<Scan
 
 /** Admin mengatur volume bunyi layar Verifikasi QR (videotron) dari halaman scan. */
 export async function setVerificationVolume(volume: number): Promise<{ ok: boolean; volume: number }> {
-  const { isAdmin } = await checkAdmin(await createClient());
+  const ctx = await getAdminContext();
   const value = clampVolume(volume);
-  if (!isAdmin) return { ok: false, volume: value };
-  return { ok: await broadcast(QR_VERIFY_CHANNEL, QR_VERIFY_VOLUME_EVENT, { volume: value }), volume: value };
+  if (!ctx) return { ok: false, volume: value };
+  const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
+  return {
+    ok: await broadcast(qrVerifyChannel(activeTenant.slug), QR_VERIFY_VOLUME_EVENT, { volume: value }),
+    volume: value,
+  };
 }
 
 function toPersonal(result: ScanResult): PersonalScanResult {
@@ -57,9 +61,8 @@ function toPersonal(result: ScanResult): PersonalScanResult {
 
 type ScanOutcome = { result: ScanResult; identity: ScanIdentity | null; profileId: string | null };
 
-async function scan(token: string, sessionId: number): Promise<ScanOutcome> {
+async function scan(token: string, sessionId: number, ctx: AdminContext): Promise<ScanOutcome> {
   const profileId = verifyUserQrToken(token);
-  // profileId ikut dikembalikan pada kegagalan agar peserta tetap diberi tahu (mis. sesi ditutup).
   const fail = (message: string): ScanOutcome => ({ result: { status: "error", message }, identity: null, profileId });
 
   if (!profileId) return fail("QR tidak valid atau bukan QR absensi BMH.");
@@ -69,13 +72,12 @@ async function scan(token: string, sessionId: number): Promise<ScanOutcome> {
   const [profileRes, sessionRes] = await Promise.all([
     db
       .from("profiles")
-      .select("id, nama, nama_google, email, perwakilan_daerah, jabatan, kategori, avatar_url")
+      .select("id, tenant_id, nama, nama_google, email, perwakilan_daerah, jabatan, kategori, avatar_url, tenants(nama)")
       .eq("id", profileId)
       .maybeSingle(),
-    db.from("sessions").select("id, nama, hari, is_active").eq("id", sessionId).maybeSingle(),
+    db.from("sessions").select("id, tenant_id, nama, hari, is_active").eq("id", sessionId).maybeSingle(),
   ]);
 
-  // Error query (mis. kolom hilang) jangan sampai terbaca sebagai "tidak ditemukan".
   if (profileRes.error || sessionRes.error) {
     console.error("Scan absen: gagal membaca data:", profileRes.error ?? sessionRes.error);
     return fail("Gagal membaca data. Coba lagi.");
@@ -85,6 +87,18 @@ async function scan(token: string, sessionId: number): Promise<ScanOutcome> {
 
   if (!profile) return fail("User untuk QR ini tidak ditemukan.");
   if (!session) return fail("Sesi tidak ditemukan.");
+
+  const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
+  if (!assertTenantAccess(ctx, session.tenant_id as string) || session.tenant_id !== activeTenant.id) {
+    return fail("Sesi ini bukan milik wilayah yang sedang Anda kelola.");
+  }
+
+  if (profile.tenant_id !== session.tenant_id) {
+    const rawOrigin = (profile as { tenants?: { nama?: string } | { nama?: string }[] | null }).tenants;
+    const originName = (Array.isArray(rawOrigin) ? rawOrigin[0]?.nama : rawOrigin?.nama) ?? "wilayah lain";
+    return fail(`Peserta ini terdaftar di ${originName}, bukan di ${activeTenant.nama}.`);
+  }
+
   if (!session.is_active) return fail(`Sesi ${session.nama} sedang ditutup.`);
 
   const nama = profile.nama?.trim() || profile.nama_google?.trim() || profile.email || "Tanpa nama";
@@ -97,12 +111,13 @@ async function scan(token: string, sessionId: number): Promise<ScanOutcome> {
   };
 
   const { error } = await db.from("attendances").insert({
+    tenant_id: session.tenant_id as string,
     session_id: sessionId,
     guest_id: profile.id,
     nama,
     perwakilan_daerah: daerah,
     jabatan: profile.jabatan ?? null,
-    kategori: profile.kategori ?? "daerah",
+    kategori: profile.kategori ?? (activeTenant.isPusat ? "daerah" : "peserta"),
     is_walk_in: false,
   });
 

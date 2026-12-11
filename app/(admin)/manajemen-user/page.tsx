@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { getAdminUser } from "@/lib/auth/admin";
+import { getAdminContext } from "@/lib/auth/admin-context";
+import { allowedRolesForTenant } from "@/lib/user-schema";
 import { UserManagement } from "@/components/admin/user-management";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,17 +22,29 @@ const LOAD_ERROR =
 
 async function UsersContent() {
   await connection();
-  // Halaman ini memakai service role, jadi pastikan pemanggilnya admin sebelum membaca apa pun.
-  const supabase = await createClient();
-  const me = await getAdminUser(supabase);
-  if (!me) redirect("/admin/login?error=forbidden");
+  const ctx = await getAdminContext({ allowAllScope: true });
+  if (!ctx) redirect("/admin/login?error=forbidden");
 
-  const users = await loadUsers();
+  const users = await loadUsers({ tenantId: ctx.activeTenantId });
+  const isPusatContext = ctx.isAllScope || Boolean(ctx.activeTenant?.isPusat);
+  const allowedRoles = allowedRolesForTenant(isPusatContext);
 
   return (
     <Card className="rounded-2xl border-line bg-white/95 shadow-sm sm:rounded-3xl">
       <CardContent className="p-4 sm:p-6">
-        {users ? <UserManagement users={users} currentUserId={me.id} /> : <p className="text-sm text-danger">{LOAD_ERROR}</p>}
+        {users ? (
+          <UserManagement
+            users={users}
+            currentUserId={ctx.user.id}
+            allowedRoles={allowedRoles}
+            isSuperAdmin={ctx.isSuperAdmin}
+            isAllScope={ctx.isAllScope}
+            activeTenant={ctx.activeTenant}
+            tenants={ctx.allTenants}
+          />
+        ) : (
+          <p className="text-sm text-danger">{LOAD_ERROR}</p>
+        )}
       </CardContent>
     </Card>
   );

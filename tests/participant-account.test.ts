@@ -147,7 +147,7 @@ describe("migrasi 0010 & 0011 dan pemasangan di aplikasi", () => {
     // Videotron membaca view display_peserta (0029) yang sudah memfilter nama & role peserta.
     expect(read("supabase", "migrations", "0029_display_peserta_view.sql")).toContain("nama is not null");
     for (const f of [
-      ["app", "display", "page.tsx"],
+      ["components", "display", "display-page-content.tsx"],
       ["components", "display", "attendance-board.tsx"],
     ]) {
       const src = read(...f);

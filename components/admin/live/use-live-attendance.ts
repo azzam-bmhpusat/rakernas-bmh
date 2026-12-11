@@ -41,7 +41,7 @@ function openSessionsOf(rows: SessionData[], querySesi?: string | null): LiveSes
   return rows.filter((s) => s.is_active).map(sessionInfoOf);
 }
 
-export function useLiveAttendance(querySesi?: string | null): LiveAttendance {
+export function useLiveAttendance(querySesi?: string | null, tenantId?: string): LiveAttendance {
   const supabase = useMemo(() => createClient(), []);
   const [open, setOpen] = useState<LiveSessionInfo[]>([]);
   const [state, setState] = useState<LiveAttendance>({
@@ -57,9 +57,15 @@ export function useLiveAttendance(querySesi?: string | null): LiveAttendance {
 
   // 1. Daftar sesi yang dibuka + total tamu (polling, karena sessions tidak realtime)
   const loadSessions = useCallback(() => {
+    let sessQ = supabase.from("sessions").select("id, slug, nama, tanggal, hari, is_active");
+    let guestQ = supabase.from("profiles").select("id", { count: "exact", head: true }).not("nama", "is", null);
+    if (tenantId) {
+      sessQ = sessQ.eq("tenant_id", tenantId);
+      guestQ = guestQ.eq("tenant_id", tenantId);
+    }
     Promise.all([
-      supabase.from("sessions").select("id, slug, nama, tanggal, hari, is_active").order("id"),
-      supabase.from("profiles").select("id", { count: "exact", head: true }).not("nama", "is", null),
+      sessQ.order("hari", { ascending: true }).order("id", { ascending: true }),
+      guestQ,
     ])
       .then(([sessRes, guestRes]) => {
         if (sessRes.error) return;
@@ -70,7 +76,7 @@ export function useLiveAttendance(querySesi?: string | null): LiveAttendance {
         setState((prev) => ({ ...prev, total: guestRes.count ?? prev.total, ready: true }));
       })
       .catch((err) => console.error("Gagal memuat sesi untuk QR live:", err));
-  }, [supabase, querySesi]);
+  }, [supabase, querySesi, tenantId]);
 
   useEffect(() => {
     const first = setTimeout(loadSessions, 0);
@@ -91,14 +97,20 @@ export function useLiveAttendance(querySesi?: string | null): LiveAttendance {
     const ids = open.map((s) => s.id);
     Promise.all([
       Promise.all(
-        ids.map((id) => supabase.from("attendances").select("id", { count: "exact", head: true }).eq("session_id", id))
+        ids.map((id) => {
+          let q = supabase.from("attendances").select("id", { count: "exact", head: true }).eq("session_id", id);
+          if (tenantId) q = q.eq("tenant_id", tenantId);
+          return q;
+        })
       ),
-      supabase
-        .from("attendances")
-        .select("id, session_id, nama, perwakilan_daerah, checked_in_at")
-        .in("session_id", ids)
-        .order("checked_in_at", { ascending: false })
-        .limit(LATEST_LIMIT),
+      (() => {
+        let q = supabase
+          .from("attendances")
+          .select("id, session_id, nama, perwakilan_daerah, checked_in_at")
+          .in("session_id", ids);
+        if (tenantId) q = q.eq("tenant_id", tenantId);
+        return q.order("checked_in_at", { ascending: false }).limit(LATEST_LIMIT);
+      })(),
     ])
       .then(([counts, latestRes]) => {
         if (latestRes.error || counts.some((c) => c.error)) return;
@@ -108,7 +120,7 @@ export function useLiveAttendance(querySesi?: string | null): LiveAttendance {
         setState((prev) => ({ ...prev, sessions, latest }));
       })
       .catch((err) => console.error("Gagal memuat data absen untuk QR live:", err));
-  }, [open, supabase]);
+  }, [open, supabase, tenantId]);
 
   useEffect(() => {
     const first = setTimeout(reload, 0);
@@ -129,7 +141,8 @@ export function useLiveAttendance(querySesi?: string | null): LiveAttendance {
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "attendances", filter: `session_id=in.(${openKey})` },
         (payload) => {
-          const row = payload.new as AttendanceRow;
+          const row = payload.new as AttendanceRow & { tenant_id?: string };
+          if (tenantId && row?.tenant_id && row.tenant_id !== tenantId) return;
           if (!row?.id || !byId.has(row.session_id) || seen.current.has(row.id)) return;
           seen.current.add(row.id);
           setState((prev) => ({

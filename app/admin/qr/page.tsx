@@ -1,27 +1,42 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminContext } from "@/lib/auth/admin-context";
 import { QrCard } from "@/components/admin/qr-card";
 import { LinearDynamicFigures } from "@/components/admin/linear-dynamic-figures";
 
-export default function AdminQrPage() {
+async function AdminQrContent() {
+  await connection();
+  const ctx = await getAdminContext();
+  if (!ctx) redirect("/admin/login?error=forbidden");
+
+  const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
   const envUrl = process.env.NEXT_PUBLIC_SITE_URL;
   const siteUrl =
     !envUrl || envUrl.includes("localhost") || envUrl.includes("127.0.0.1")
       ? "https://rakernas.bmh.or.id"
       : envUrl;
-  const eventName =
-    process.env.NEXT_PUBLIC_EVENT_NAME ||
-    "Silaturahim & Rapat Kerja Nasional BMH 2027";
+  const fallbackName = activeTenant.isPusat
+    ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja Nasional BMH 2027"
+    : `Rapat Kerja ${activeTenant.nama}`;
+
+  const { data } = await createAdminClient()
+    .from("event_settings")
+    .select("event_name")
+    .eq("tenant_id", activeTenant.id)
+    .maybeSingle();
+
+  const eventName = (data?.event_name as string | undefined) || fallbackName;
 
   return (
     <main
       className={[
-        // Base (mobile): scrollable
         "page-bg min-h-screen py-6 px-4 sm:py-8 sm:px-6",
-        // Desktop (lg+): single viewport, no scroll
         "lg:h-screen lg:max-h-screen lg:overflow-hidden lg:py-5 lg:px-8 xl:px-10",
         "lg:flex lg:flex-col",
-        // Print
         "print:bg-white print:bg-none print:py-0 print:px-0 print:m-0 print:min-h-0 print:block print:h-auto print:max-h-none print:overflow-visible",
       ].join(" ")}
     >
@@ -29,13 +44,10 @@ export default function AdminQrPage() {
         className={[
           "w-full max-w-[1440px] 2xl:max-w-[1600px] mx-auto",
           "space-y-4 lg:space-y-0",
-          // Desktop: flex column, fill viewport
           "lg:flex lg:flex-col lg:flex-1 lg:min-h-0 lg:gap-4",
-          // Print
           "print:m-0 print:w-full print:max-w-none print:space-y-0 print:block print:h-auto",
         ].join(" ")}
       >
-        {/* Header — compact bar */}
         <header className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line/60 lg:shrink-0 print:hidden">
           <div className="flex items-center gap-3">
             <Link
@@ -51,11 +63,11 @@ export default function AdminQrPage() {
 
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-mono font-medium text-ink-muted">
-                Admin
+                {activeTenant.nama}
               </span>
               <span className="text-[11px] text-ink-muted">/</span>
               <span className="text-[11px] font-semibold text-primary font-heading">
-                Panel Cetak & QR Presensi
+                Panel Cetak &amp; QR Presensi
               </span>
             </div>
           </div>
@@ -67,17 +79,13 @@ export default function AdminQrPage() {
           </div>
         </header>
 
-        {/* Grid — fills remaining height on lg+ */}
         <div
           className={[
             "grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-10 items-start",
-            // Desktop: stretch to fill
             "lg:flex-1 lg:min-h-0 lg:items-stretch",
-            // Print
             "print:block print:w-full print:m-0 print:h-auto",
           ].join(" ")}
         >
-          {/* Left Column (7 cols) — QR Card, Toolbar, Specs */}
           <section
             className={[
               "lg:col-span-7 flex flex-col items-center lg:items-start w-full",
@@ -89,7 +97,6 @@ export default function AdminQrPage() {
             <QrCard siteUrl={siteUrl} eventName={eventName} />
           </section>
 
-          {/* Right Column (5 cols) — Linear Dynamic Figures */}
           <section
             className={[
               "lg:col-span-5 w-full",
@@ -103,5 +110,13 @@ export default function AdminQrPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function AdminQrPage() {
+  return (
+    <Suspense fallback={<main className="page-bg min-h-screen" />}>
+      <AdminQrContent />
+    </Suspense>
   );
 }

@@ -119,8 +119,8 @@ describe("konten dinamis: wiring", () => {
 
   it("server action konten mensyaratkan admin dan membersihkan cache", () => {
     const actions = read("app", "(admin)", "kelola-konten", "actions.ts");
-    expect(actions.match(/if \(!\(await requireAdmin\(\)\)\) return DENIED;/g)?.length).toBe(4);
-    expect(actions).toContain("updateTag(tag)");
+    expect(actions.match(/const ctx = await getAdminContext\(\);\s*\n\s*if \(!ctx\) return DENIED;/g)?.length).toBe(4);
+    expect(actions).toContain("updateTag(contentTag(");
     expect(actions).toContain('.neq("role", "user")');
   });
 
