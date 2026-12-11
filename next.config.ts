@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV === "development";
+
 const nextConfig: NextConfig = {
   /* config options here */
-  // Izinkan akses dev server dari HP di jaringan Wi-Fi yang sama
-  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.16.*.*"],
+  // Izinkan akses dev server dari HP di Wi-Fi lokal maupun Cloudflare Quick Tunnel
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.16.*.*", "*.trycloudflare.com"],
   cacheComponents: true,
   // ExcelJS memakai API Node; adapter S3 opsional unzipper tidak digunakan aplikasi.
   serverExternalPackages: ["exceljs"],
@@ -26,7 +28,13 @@ const nextConfig: NextConfig = {
   },
   partialPrefetching: true,
   // Upload sampul album (maks 2 MB) lewat Server Action + overhead multipart.
-  experimental: { serverActions: { bodySizeLimit: "2200kb" } },
+  // Izinkan origin Cloudflare Quick Tunnel untuk Server Actions hanya saat development.
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "2200kb",
+      ...(isDev ? { allowedOrigins: ["*.trycloudflare.com"] } : {}),
+    },
+  },
   turbopack: {
     rules: {
       "*.css": {
