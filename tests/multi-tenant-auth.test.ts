@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -404,5 +406,12 @@ describe("getAdminContext & cross-tenant access guards", () => {
     if (result.status === "error") {
       expect(result.message).toContain("BMH Jawa Barat");
     }
+  });
+});
+
+describe("Cache Components SSR guardrails", () => {
+  it("SiteHeader di app/(site)/layout.tsx dibungkus <Suspense> agar usePathname aman di rute dinamis", () => {
+    const layoutSrc = fs.readFileSync(path.join(process.cwd(), "app", "(site)", "layout.tsx"), "utf-8");
+    expect(layoutSrc).toMatch(/<Suspense[^>]*>\s*<SiteHeader/);
   });
 });

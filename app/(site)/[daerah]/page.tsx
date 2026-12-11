@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -61,6 +62,7 @@ function RegionalHomeSkeleton() {
 }
 
 async function RegionalHomeContent({ params }: DaerahPageProps) {
+  await connection();
   const { daerah } = await params;
   const slug = daerah.trim().toLowerCase();
   if (slug === PUSAT_SLUG) redirect("/");

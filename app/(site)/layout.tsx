@@ -17,21 +17,23 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     <SmoothScroll>
       <div className="min-h-screen flex flex-col bg-background text-foreground">
-        {/* S0 — Header (Sticky), dipakai bersama oleh seluruh halaman publik */}
-        <SiteHeader
-          account={
-            <Suspense fallback={<LoginLink />}>
-              <AccountMenu />
-            </Suspense>
-          }
-          qrToken={getMyQrToken()}
-          panitiaUrl={getEventSettings().then((settings) => settings.footerUrl)}
-          sheetFooter={
-            <Suspense fallback={null}>
-              <DrawerEventCard />
-            </Suspense>
-          }
-        />
+        {/* S0 — Header (Sticky), dipakai bersama oleh seluruh halaman publik; Suspense dibutuhkan untuk usePathname() di rute dinamis */}
+        <Suspense fallback={null}>
+          <SiteHeader
+            account={
+              <Suspense fallback={<LoginLink />}>
+                <AccountMenu />
+              </Suspense>
+            }
+            qrToken={getMyQrToken()}
+            panitiaUrl={getEventSettings().then((settings) => settings.footerUrl)}
+            sheetFooter={
+              <Suspense fallback={null}>
+                <DrawerEventCard />
+              </Suspense>
+            }
+          />
+        </Suspense>
         {children}
         {/* Tombol kembali ke atas, muncul saat mendekati dasar halaman (di atas popup WhatsApp) */}
         <ScrollToTop />
