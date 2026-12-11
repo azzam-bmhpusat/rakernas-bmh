@@ -25,7 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatToWibDateTime } from "@/lib/csv";
-import { Clock, Activity, ArrowRight, QrCode, Monitor, Theater, Globe, Building2 } from "lucide-react";
+import { Clock, Activity, ArrowRight, Monitor, Globe, Building2 } from "lucide-react";
 
 function DashboardSkeleton() {
   return (
@@ -302,7 +302,6 @@ async function DashboardContent() {
 
   const recentAttendances = rawAttendances.slice(0, 6);
   const displayUrl = tenantDisplayPath(activeTenant.slug, "display");
-  const displayAbsenUrl = tenantDisplayPath(activeTenant.slug, "display-absen");
 
   return (
     <div className="space-y-6">
@@ -320,13 +319,6 @@ async function DashboardContent() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/admin/qr"
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-brand-green-deep"
-          >
-            <QrCode className="h-4 w-4" />
-            Cetak QR Absen
-          </Link>
-          <Link
             href={displayUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -334,15 +326,6 @@ async function DashboardContent() {
           >
             <Monitor className="h-4 w-4 text-brand-green-text" />
             Buka Videotron
-          </Link>
-          <Link
-            href={displayAbsenUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-5 py-2.5 text-xs font-semibold text-primary shadow-sm transition-colors hover:border-ring"
-          >
-            <Theater className="h-4 w-4 text-brand-green-text" />
-            Videotron Aula
           </Link>
         </div>
       </div>

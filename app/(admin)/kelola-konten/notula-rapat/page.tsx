@@ -19,7 +19,12 @@ export default async function KelolaNotulaRapatPage() {
         publicHref="/publikasi/notula-rapat"
         tenantName={activeTenant.nama}
       />
-      <ContentManager kind="notula" rows={rows} />
+      <ContentManager
+        kind="notula"
+        rows={rows}
+        createHref="/kelola-konten/notula-rapat/baru"
+        editHref={(row) => `/kelola-konten/notula-rapat/${row.id}/edit`}
+      />
       <ContentManager kind="highlight" rows={highlights} />
     </>
   );

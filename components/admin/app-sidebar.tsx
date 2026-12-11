@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
 import { logoutAdmin } from "@/app/admin/actions";
 import {
-  ArrowUpRight, BadgeCheck, BedDouble, Building2, CalendarClock, ChevronDown, ClipboardList, FilePen, Images,
+  ArrowUpRight, BadgeCheck, BedDouble, Building2, CalendarClock, CalendarDays, ChevronDown, ClipboardList, FilePen, Images,
   NotebookPen, Presentation,
   LayoutDashboard, LogOut, Monitor, QrCode, ScanLine, Settings,
   Theater, UserCog, X, type LucideIcon,
@@ -91,14 +91,19 @@ export function AppSidebar({
           label: "Kelola Sesi Acara", href: "/kelola-sesi-acara", icon: CalendarClock,
           badge: activeSessionsCount !== undefined ? `${activeSessionsCount} Aktif` : undefined,
         },
-        { label: "Cetak QR Absen", href: "/admin/qr", icon: QrCode },
-        { label: "QR Live Absen", href: "/admin/qr/live", icon: ScanLine },
+        ...(isSuperAdmin
+          ? [
+              { label: "Cetak QR Absen", href: "/admin/qr", icon: QrCode },
+              { label: "QR Live Absen", href: "/admin/qr/live", icon: ScanLine },
+            ]
+          : []),
       ],
     },
     {
       label: "Kelola Konten",
       icon: FilePen,
       items: [
+        { label: "Rundown Acara", href: "/kelola-konten/rundown", icon: CalendarDays },
         { label: "Informasi Kamar Hotel", href: "/kelola-konten/kamar-hotel", icon: BedDouble },
         { label: "Foto Galeri Kegiatan", href: "/kelola-konten/foto-galeri", icon: Images },
         { label: "Materi Presentasi", href: "/kelola-konten/materi-presentasi", icon: Presentation },
@@ -110,7 +115,9 @@ export function AppSidebar({
       icon: Monitor,
       items: [
         { label: "Buka Videotron", href: displayHref, icon: Monitor, external: true },
-        { label: "Videotron Aula", href: displayAbsenHref, icon: Theater, external: true },
+        ...(isSuperAdmin
+          ? [{ label: "Videotron Aula", href: displayAbsenHref, icon: Theater, external: true }]
+          : []),
         { label: "Verifikasi QR Code", href: "/admin/verifikasi-qr", icon: BadgeCheck, external: true },
       ],
     },
@@ -250,16 +257,18 @@ export function AppSidebar({
 
       <SidebarFooter className="gap-2 border-t border-sidebar-border p-3">
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              className="h-10 justify-between rounded-xl border border-sidebar-border bg-sidebar-accent px-3 text-sidebar-foreground max-md:h-11"
-              render={<Link href="/absen" target="_blank" rel="noopener noreferrer" onClick={closeMobile} />}
-            >
-              <QrCode aria-hidden="true" className="text-brand-gold-soft" />
-              <span className="flex-1">Buka Halaman Absen</span>
-              <ArrowUpRight aria-hidden="true" className="opacity-60" />
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          {isSuperAdmin && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                className="h-10 justify-between rounded-xl border border-sidebar-border bg-sidebar-accent px-3 text-sidebar-foreground max-md:h-11"
+                render={<Link href="/absen" target="_blank" rel="noopener noreferrer" onClick={closeMobile} />}
+              >
+                <QrCode aria-hidden="true" className="text-brand-gold-soft" />
+                <span className="flex-1">Buka Halaman Absen</span>
+                <ArrowUpRight aria-hidden="true" className="opacity-60" />
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <SidebarMenuButton
               className="h-9 rounded-lg px-3 text-sidebar-foreground/65 hover:bg-red-500/15 hover:text-red-200 max-md:h-11"

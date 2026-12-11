@@ -24,6 +24,8 @@ const PAGE_LABELS: Record<string, string> = {
   "/rekap-kehadiran": "Rekap Kehadiran",
   "/scan-absen": "Scan QR Absensi",
   "/kelola-sesi-acara": "Kelola Sesi Acara",
+  "/kelola-konten/rundown": "Rundown Acara",
+  "/kelola-konten/notula-rapat/baru": "Buat Notula Rapat",
   "/kelola-konten": "Kelola Konten",
   "/manajemen-user": "Manajemen User",
   "/pengaturan": "Pengaturan",

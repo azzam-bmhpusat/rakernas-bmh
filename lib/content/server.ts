@@ -24,6 +24,9 @@ import {
   type NotulaRapat,
   type NotulaRow,
   type RoomRow,
+  type RundownDayView,
+  type RundownItemView,
+  type RundownPicItem,
 } from "@/lib/content/schema";
 
 /**
@@ -144,6 +147,104 @@ async function getCachedKeputusanKunci(tenantId: string): Promise<KeputusanKunci
 
 export async function getKeputusanKunci(tenantId?: string | null): Promise<KeputusanKunci[]> {
   return getCachedKeputusanKunci(await resolveTenantId(tenantId));
+}
+
+interface RundownDayDbRow {
+  id: number;
+  day_number: number;
+  label: string;
+  tanggal: string | null;
+  urutan: number;
+}
+
+interface RundownItemDbRow {
+  id: number;
+  day_id: number;
+  waktu: string;
+  judul: string;
+  section: string | null;
+  note: string | null;
+  details: unknown;
+  pic: unknown;
+  is_core: boolean;
+  urutan: number;
+}
+
+function mapRundownItem(r: RundownItemDbRow): RundownItemView {
+  const details = Array.isArray(r.details)
+    ? r.details.filter((d): d is string => typeof d === "string" && d.trim().length > 0)
+    : undefined;
+  const pic = Array.isArray(r.pic)
+    ? r.pic
+        .filter((p): p is RundownPicItem => Boolean(p && typeof p === "object" && typeof (p as { name?: unknown }).name === "string"))
+        .map((p) => ({ ...(p.role ? { role: p.role } : {}), name: p.name }))
+    : undefined;
+  return {
+    id: r.id,
+    dayId: r.day_id,
+    time: r.waktu,
+    title: r.judul,
+    ...(r.section ? { section: r.section } : {}),
+    ...(r.note ? { note: r.note } : {}),
+    ...(details && details.length > 0 ? { details } : {}),
+    ...(pic && pic.length > 0 ? { pic } : {}),
+    ...(r.is_core ? { core: true } : {}),
+    urutan: r.urutan,
+  };
+}
+
+async function fetchRundownForTenant(tenantId: string): Promise<RundownDayView[]> {
+  const db = createAdminClient();
+  const [daysRes, itemsRes] = await Promise.all([
+    db
+      .from("rundown_days")
+      .select("id, day_number, label, tanggal, urutan")
+      .eq("tenant_id", tenantId)
+      .order("urutan")
+      .order("day_number")
+      .order("id"),
+    db
+      .from("rundown_items")
+      .select("id, day_id, waktu, judul, section, note, details, pic, is_core, urutan")
+      .eq("tenant_id", tenantId)
+      .order("urutan")
+      .order("id"),
+  ]);
+  if (daysRes.error) throw new Error(`Gagal memuat rundown_days: ${daysRes.error.message}`);
+  if (itemsRes.error) throw new Error(`Gagal memuat rundown_items: ${itemsRes.error.message}`);
+
+  const byDay = new Map<number, RundownItemView[]>();
+  for (const row of (itemsRes.data ?? []) as RundownItemDbRow[]) {
+    const list = byDay.get(row.day_id) ?? [];
+    list.push(mapRundownItem(row));
+    byDay.set(row.day_id, list);
+  }
+
+  return ((daysRes.data ?? []) as RundownDayDbRow[]).map((d) => ({
+    id: d.id,
+    dayNumber: d.day_number,
+    label: d.label,
+    tanggal: d.tanggal,
+    urutan: d.urutan,
+    items: byDay.get(d.id) ?? [],
+  }));
+}
+
+async function getCachedRundownDays(tenantId: string): Promise<RundownDayView[]> {
+  "use cache";
+  cacheTag(CONTENT_TAGS.rundown, contentTag("rundown", tenantId));
+  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+  return fetchRundownForTenant(tenantId);
+}
+
+/** Rundown acara ter-cache per tenant. */
+export async function getRundownDays(tenantId?: string | null): Promise<RundownDayView[]> {
+  return getCachedRundownDays(await resolveTenantId(tenantId));
+}
+
+/** Baca rundown untuk halaman admin tanpa cache. */
+export async function readAdminRundown(tenantId: string): Promise<RundownDayView[]> {
+  return fetchRundownForTenant(tenantId);
 }
 
 /** Untuk halaman admin (tanpa cache). */

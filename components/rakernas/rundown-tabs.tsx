@@ -1,34 +1,36 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import { useId, useMemo, useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { RUNDOWN_DATA, type RundownItem } from "@/content/rakernas";
-import { DEFAULT_EVENT_SETTINGS, formatEventDay, getEventDays } from "@/lib/event-settings";
-import { getDefaultDay, parseRundownTitle } from "@/lib/rakernas-helpers";
+import type { RundownDayView } from "@/lib/content/schema";
+import {
+  DEFAULT_EVENT_SETTINGS,
+  addCalendarDays,
+  formatEventDay,
+  getEventDays,
+  toWibDateTime,
+} from "@/lib/event-settings";
+import { parseRundownTitle } from "@/lib/rakernas-helpers";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
-type DayKey = "hari1" | "hari2" | "hari3";
-
 interface DayTabConfig {
-  key: DayKey;
+  key: string;
+  dayNumber: number;
   label: string;
+  dateStr: string;
   sublabel: string;
   compactLabel: string;
+  items: RundownItem[];
 }
-
-const DAY_INDEX: Record<DayKey, number> = {
-  hari1: 0,
-  hari2: 1,
-  hari3: 2,
-};
 
 function timeBadgeColor(title: string) {
   const t = title.toLowerCase();
   if (t.includes("coffee break")) return "bg-[#FFF7E8] text-[#9A6A12]";
   if (t.includes("ishoma")) return "bg-sky-50 text-sky-800";
-  if (t.includes("shalat")) return "bg-[#EDE7FB] text-[#5B3FA8]";
+  if (t.includes("shalat") || t.includes("sholat")) return "bg-[#EDE7FB] text-[#5B3FA8]";
   return "bg-[#EEF8F3] text-[#1E7F62]";
 }
 
@@ -46,36 +48,110 @@ function groupBySection(items: RundownItem[]) {
   return groups;
 }
 
-export function RundownSection({ startsAt = DEFAULT_EVENT_SETTINGS.startsAt }: { startsAt?: string } = {}) {
-  const daysConfig: DayTabConfig[] = getEventDays(startsAt).map((date, index) => ({
-    key: `hari${index + 1}` as DayKey,
-    label: `Hari ${index + 1}`,
-    sublabel: formatEventDay(date, { weekday: "long", month: "short" }),
-    compactLabel: new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", timeZone: "Asia/Jakarta" }).format(new Date(`${date}T12:00:00+07:00`)),
-  }));
+function formatDayMeta(dateStr: string) {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return { sublabel: "-", compactLabel: "-" };
+  }
+  return {
+    sublabel: formatEventDay(dateStr, { weekday: "long", month: "short" }),
+    compactLabel: new Intl.DateTimeFormat("id-ID", {
+      day: "2-digit",
+      month: "short",
+      timeZone: "Asia/Jakarta",
+    }).format(new Date(`${dateStr}T12:00:00+07:00`)),
+  };
+}
+
+export function RundownSection({
+  startsAt = DEFAULT_EVENT_SETTINGS.startsAt,
+  days,
+  subtitle,
+}: {
+  startsAt?: string;
+  days?: RundownDayView[];
+  subtitle?: string;
+} = {}) {
+  const daysConfig: DayTabConfig[] = useMemo(() => {
+    if (days !== undefined) {
+      const baseDate = toWibDateTime(startsAt).slice(0, 10);
+      return days.map((day) => {
+        const dateStr = day.tanggal || addCalendarDays(baseDate, day.dayNumber - 1);
+        const meta = formatDayMeta(dateStr);
+        return {
+          key: `day-${day.id}`,
+          dayNumber: day.dayNumber,
+          label: day.label,
+          dateStr,
+          sublabel: meta.sublabel,
+          compactLabel: meta.compactLabel,
+          items: day.items,
+        };
+      });
+    }
+
+    return getEventDays(startsAt).map((dateStr, index) => {
+      const staticKey = `hari${index + 1}` as "hari1" | "hari2" | "hari3";
+      const meta = formatDayMeta(dateStr);
+      return {
+        key: staticKey,
+        dayNumber: index + 1,
+        label: `Hari ${index + 1}`,
+        dateStr,
+        sublabel: meta.sublabel,
+        compactLabel: meta.compactLabel,
+        items: RUNDOWN_DATA[staticKey],
+      };
+    });
+  }, [days, startsAt]);
+
+  const fallbackKey = daysConfig[0]?.key ?? "hari1";
+
   // Ambil default day via useSyncExternalStore agar tidak mengakses Date saat prerender/SSR
   const defaultDay = useSyncExternalStore(
     () => () => {},
-    () => getDefaultDay(Date.now(), startsAt),
-    () => "hari1" as DayKey
+    () => {
+      if (daysConfig.length === 0) return fallbackKey;
+      const todayWib = toWibDateTime(Date.now()).slice(0, 10);
+      return daysConfig.find((d) => d.dateStr === todayWib)?.key ?? fallbackKey;
+    },
+    () => fallbackKey
   );
 
-  const [userSelectedDay, setUserSelectedDay] = useState<DayKey | null>(null);
-  const selectedDay = userSelectedDay ?? defaultDay;
+  const [userSelectedDay, setUserSelectedDay] = useState<string | null>(null);
+  const selectedDay =
+    userSelectedDay && daysConfig.some((d) => d.key === userSelectedDay)
+      ? userSelectedDay
+      : defaultDay;
   const [direction, setDirection] = useState<number>(0);
   const [expanded, setExpanded] = useState(false);
   const uniqueId = useId();
   const shouldReduceMotion = useReducedMotion();
 
-  const handleTabChange = (val: string) => {
-    const nextDay = val as DayKey;
+  if (daysConfig.length === 0) return null;
+
+  const handleTabChange = (nextDay: string) => {
     if (nextDay === selectedDay) return;
-    const oldIdx = DAY_INDEX[selectedDay];
-    const newIdx = DAY_INDEX[nextDay];
+    const oldIdx = daysConfig.findIndex((d) => d.key === selectedDay);
+    const newIdx = daysConfig.findIndex((d) => d.key === nextDay);
     setDirection(newIdx > oldIdx ? 1 : newIdx < oldIdx ? -1 : 0);
     setUserSelectedDay(nextDay);
     setExpanded(false);
   };
+
+  const tabGridClass =
+    daysConfig.length === 1
+      ? "grid-cols-1 md:rounded-full"
+      : daysConfig.length === 2
+        ? "grid-cols-2 md:rounded-full"
+        : daysConfig.length === 3
+          ? "grid-cols-3 md:rounded-full"
+          : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 md:rounded-3xl";
+
+  const resolvedSubtitle =
+    subtitle ??
+    (days === undefined
+      ? "Jadwal lengkap tiga hari kegiatan Rapat Kerja Nasional BMH 2027"
+      : `Jadwal lengkap ${daysConfig.length} hari kegiatan`);
 
   return (
     <div className="site-container">
@@ -84,14 +160,17 @@ export function RundownSection({ startsAt = DEFAULT_EVENT_SETTINGS.startsAt }: {
           Jadwal Kegiatan
         </p>
         <h2 className="font-heading text-[28px] font-bold text-primary md:text-[40px]">Rundown Acara</h2>
-        <p className="text-sm/[21px] text-[#4F7A72] md:text-base">
-          Jadwal lengkap tiga hari kegiatan Rapat Kerja Nasional BMH 2027
-        </p>
+        <p className="text-sm/[21px] text-[#4F7A72] md:text-base">{resolvedSubtitle}</p>
       </div>
 
       <div className="mx-auto mt-7 max-w-[880px] md:mt-10">
         <Tabs value={selectedDay} onValueChange={handleTabChange} className="w-full gap-0">
-          <TabsList className="relative grid w-full grid-cols-3 gap-1.5 rounded-[20px] border border-white/80 bg-white/80 bg-linear-to-b from-white/50 via-white/0 via-60% to-white/0 p-1.5 shadow-[0_8px_24px_#04362F14,inset_0_1px_0_#FFFFFFE6] backdrop-blur-md group-data-horizontal/tabs:h-auto md:rounded-full">
+          <TabsList
+            className={cn(
+              "relative grid w-full gap-1.5 rounded-[20px] border border-white/80 bg-white/80 bg-linear-to-b from-white/50 via-white/0 via-60% to-white/0 p-1.5 shadow-[0_8px_24px_#04362F14,inset_0_1px_0_#FFFFFFE6] backdrop-blur-md group-data-horizontal/tabs:h-auto",
+              tabGridClass
+            )}
+          >
             {daysConfig.map(({ key, label, sublabel, compactLabel }, index) => {
               const isActive = selectedDay === key;
               return (
@@ -131,8 +210,8 @@ export function RundownSection({ startsAt = DEFAULT_EVENT_SETTINGS.startsAt }: {
             })}
           </TabsList>
 
-          {daysConfig.map(({ key, label }) => {
-            const items = RUNDOWN_DATA[key];
+          {daysConfig.map(({ key, label, items }) => {
+            const isEmpty = items.length === 0;
             const isPending = items.length === 1 && items[0].time === "-";
             const canCollapse = items.length > COLLAPSED_COUNT;
             const visible = expanded || !canCollapse ? items : items.slice(0, COLLAPSED_COUNT);
@@ -146,11 +225,13 @@ export function RundownSection({ startsAt = DEFAULT_EVENT_SETTINGS.startsAt }: {
                   transition={{ type: "spring", stiffness: 340, damping: 30, mass: 0.8 }}
                   className="flex flex-col gap-6 rounded-[20px] bg-white px-5 py-6 outline-1 -outline-offset-[0.5px] outline-[#DCE8E5] md:gap-8 md:rounded-3xl md:px-12 md:py-10"
                 >
-                  {isPending ? (
+                  {isEmpty || isPending ? (
                     <div className="rounded-xl border border-dashed border-line bg-surface/60 p-8 text-center">
-                      <h3 className="font-heading text-base font-semibold text-primary">{items[0].title}</h3>
+                      <h3 className="font-heading text-base font-semibold text-primary">
+                        {isPending ? items[0].title : `Jadwal ${label}`}
+                      </h3>
                       <p className="mx-auto mt-1 max-w-md text-xs text-ink-muted md:text-sm">
-                        Jadwal resmi untuk {label} akan segera diperbarui oleh panitia Rakernas BMH.
+                        Jadwal resmi untuk {label} akan segera diperbarui oleh panitia.
                       </p>
                     </div>
                   ) : (

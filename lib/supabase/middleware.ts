@@ -166,8 +166,13 @@ function guard(
       forbiddenUrl.search = "?error=forbidden";
       return NextResponse.redirect(forbiddenUrl);
     }
-    // /kelola-daerah hanya untuk Super Admin Pusat; Admin Daerah dikembalikan ke /dashboard.
-    if (pathname.startsWith("/kelola-daerah") && !isSuperAdmin) {
+    // /kelola-daerah dan /admin/qr* hanya untuk Super Admin Pusat; Admin Daerah dikembalikan ke /dashboard.
+    if (
+      (pathname.startsWith("/kelola-daerah") ||
+        pathname === "/admin/qr" ||
+        pathname.startsWith("/admin/qr/")) &&
+      !isSuperAdmin
+    ) {
       const dashboardUrl = request.nextUrl.clone();
       dashboardUrl.pathname = "/dashboard";
       dashboardUrl.search = "";

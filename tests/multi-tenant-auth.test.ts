@@ -147,6 +147,7 @@ import {
   tenantHomePath,
 } from "@/lib/tenant";
 import { allowedRolesForTenant, isRoleAllowedForTenant } from "@/lib/user-schema";
+import { rundownDaySchema, rundownItemSchema } from "@/lib/content/schema";
 import {
   createQrToken,
   createTicket,
@@ -424,5 +425,58 @@ describe("Cache Components SSR guardrails", () => {
       "utf-8"
     );
     expect(publicPageSrc).toMatch(/<Suspense[^>]*>\s*<PublicFooter/);
+  });
+
+  it("halaman edit notula membungkus akses params dinamis di dalam <Suspense>", () => {
+    const editNotulaSrc = fs.readFileSync(
+      path.join(process.cwd(), "app", "(admin)", "kelola-konten", "notula-rapat", "[id]", "edit", "page.tsx"),
+      "utf-8"
+    );
+    expect(editNotulaSrc).toContain("<Suspense");
+    expect(editNotulaSrc).toContain("<EditNotulaContent");
+  });
+});
+
+describe("Rundown dinamis, halaman notula baru, dan pembatasan dashboard/QR", () => {
+  it("rundownDaySchema & rundownItemSchema mendukung hari fleksibel (1..30) dan validasi PIC/detail", () => {
+    expect(rundownDaySchema.safeParse({ dayNumber: 5, label: "Hari 5", tanggal: null, urutan: 5 }).success).toBe(true);
+    expect(rundownDaySchema.safeParse({ dayNumber: 0, label: "Hari 0" }).success).toBe(false);
+    expect(
+      rundownItemSchema.safeParse({
+        dayId: 1,
+        waktu: "08.00 - 09.30",
+        judul: "Rapat Pleno",
+        section: "Pembukaan",
+        details: ["Poin 1"],
+        pic: [{ role: "Narasumber", name: "Ustadz Ahmad" }],
+        isCore: true,
+        urutan: 1,
+      }).success
+    ).toBe(true);
+  });
+
+  it("halaman notula mengarahkan tombol tambah & edit ke rute terpisah", () => {
+    const notulaPage = fs.readFileSync(
+      path.join(process.cwd(), "app", "(admin)", "kelola-konten", "notula-rapat", "page.tsx"),
+      "utf-8"
+    );
+    expect(notulaPage).toContain('createHref="/kelola-konten/notula-rapat/baru"');
+    expect(notulaPage).toContain("/kelola-konten/notula-rapat/${row.id}/edit");
+  });
+
+  it("dashboard menghapus tombol Cetak QR Absen & Videotron Aula dan middleware memblokir /admin/qr untuk Admin Daerah", () => {
+    const dashSrc = fs.readFileSync(
+      path.join(process.cwd(), "app", "(admin)", "dashboard", "page.tsx"),
+      "utf-8"
+    );
+    expect(dashSrc).not.toContain("Cetak QR Absen");
+    expect(dashSrc).not.toContain("Videotron Aula");
+
+    const mwSrc = fs.readFileSync(
+      path.join(process.cwd(), "lib", "supabase", "middleware.ts"),
+      "utf-8"
+    );
+    expect(mwSrc).toContain('pathname.startsWith("/admin/qr/")');
+    expect(mwSrc).toContain("!isSuperAdmin");
   });
 });

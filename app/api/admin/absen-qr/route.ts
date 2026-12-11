@@ -18,8 +18,8 @@ export async function GET(request: Request) {
   }
 
   const ctx = await getAdminContext();
-  if (!ctx) {
-    return Response.json({ message: "Hanya admin yang dapat membuka QR presensi." }, { status: 403, headers });
+  if (!ctx || !ctx.isSuperAdmin) {
+    return Response.json({ message: "Hanya admin BMH Pusat yang dapat membuka QR presensi." }, { status: 403, headers });
   }
 
   const requestedSlug = new URL(request.url).searchParams.get("daerah")?.trim().toLowerCase();

@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertTriangle, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,11 +26,17 @@ export function ContentManager({
   kind,
   rows,
   renderActions,
+  createHref,
+  editHref,
 }: {
   kind: ContentKind;
   rows: ContentRowData[];
   /** Aksi tambahan per baris (mis. "Edit penghuni" pada kamar). */
   renderActions?: (row: ContentRowData) => React.ReactNode;
+  /** Jika diisi, tombol "Tambah ..." menavigasi ke halaman terpisah alih-alih membuka dialog. */
+  createHref?: string;
+  /** Jika diisi, tombol "Edit" per baris menavigasi ke halaman terpisah alih-alih membuka dialog. */
+  editHref?: (row: ContentRowData) => string;
 }) {
   const cfg = CONTENT_KINDS[kind];
   const router = useRouter();
@@ -57,10 +64,17 @@ export function ContentManager({
         <h2 className="font-heading text-lg font-semibold text-primary">
           {cfg.title} <span className="text-sm font-normal text-ink-muted">({rows.length})</span>
         </h2>
-        <Button type="button" className="h-10 gap-2 rounded-xl" onClick={() => setEditing("new")}>
-          <Plus className="size-4" aria-hidden="true" />
-          Tambah {cfg.singular}
-        </Button>
+        {createHref ? (
+          <Link href={createHref} className={buttonVariants({ className: "h-10 gap-2 rounded-xl" })}>
+            <Plus className="size-4" aria-hidden="true" />
+            Tambah {cfg.singular}
+          </Link>
+        ) : (
+          <Button type="button" className="h-10 gap-2 rounded-xl" onClick={() => setEditing("new")}>
+            <Plus className="size-4" aria-hidden="true" />
+            Tambah {cfg.singular}
+          </Button>
+        )}
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-line bg-white shadow-sm">
@@ -106,10 +120,20 @@ export function ContentManager({
                     <TableCell>
                       <div className="flex flex-wrap justify-end gap-2">
                         {renderActions?.(row)}
-                        <Button type="button" variant="outline" size="sm" className="gap-1.5 rounded-lg" onClick={() => setEditing(row)}>
-                          <Pencil className="size-3.5" aria-hidden="true" />
-                          Edit
-                        </Button>
+                        {editHref ? (
+                          <Link
+                            href={editHref(row)}
+                            className={buttonVariants({ variant: "outline", size: "sm", className: "gap-1.5 rounded-lg" })}
+                          >
+                            <Pencil className="size-3.5" aria-hidden="true" />
+                            Edit
+                          </Link>
+                        ) : (
+                          <Button type="button" variant="outline" size="sm" className="gap-1.5 rounded-lg" onClick={() => setEditing(row)}>
+                            <Pencil className="size-3.5" aria-hidden="true" />
+                            Edit
+                          </Button>
+                        )}
                         <Button type="button" variant="outline" size="sm" className="gap-1.5 rounded-lg text-danger" onClick={() => setToDelete(row)}>
                           <Trash2 className="size-3.5" aria-hidden="true" />
                           Hapus
@@ -241,7 +265,7 @@ function parseSesi(value: string): NotulaSesi[] {
 }
 
 /** Daftar sesi berulang (Tema / Narasumber / Isi); dikirim sebagai JSON di satu input tersembunyi. */
-function SesiEditor({ name, defaultValue, invalid, describedBy }: { name: string; defaultValue: string; invalid: boolean; describedBy?: string }) {
+export function SesiEditor({ name, defaultValue, invalid, describedBy }: { name: string; defaultValue: string; invalid: boolean; describedBy?: string }) {
   const [items, setItems] = useState<NotulaSesi[]>(() => {
     const parsed = parseSesi(defaultValue);
     return parsed.length ? parsed : [{ ...EMPTY_SESI }];
@@ -297,7 +321,7 @@ function SesiEditor({ name, defaultValue, invalid, describedBy }: { name: string
 const selectClass =
   "h-11 w-full rounded-xl border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
-function Field({ field: f, defaultValue, error, isEdit }: { field: FieldConfig; defaultValue: string; error?: string; isEdit: boolean }) {
+export function Field({ field: f, defaultValue, error, isEdit }: { field: FieldConfig; defaultValue: string; error?: string; isEdit: boolean }) {
   const id = `field-${f.name}`;
   const common = { id, name: f.name, "aria-invalid": Boolean(error) || undefined, "aria-describedby": error || f.hint ? `${id}-desc` : undefined };
   let control: React.ReactNode;

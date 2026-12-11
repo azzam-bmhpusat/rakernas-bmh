@@ -17,6 +17,7 @@ async function LiveQrLoader() {
   await connection();
   const ctx = await getAdminContext();
   if (!ctx) redirect("/admin/login?error=forbidden");
+  if (!ctx.isSuperAdmin) redirect("/dashboard");
 
   const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
   const fallbackName = activeTenant.isPusat

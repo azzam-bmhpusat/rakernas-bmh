@@ -15,12 +15,14 @@ import {
 } from "lucide-react";
 import { HeroSection } from "@/components/rakernas/hero";
 import { CountdownSection } from "@/components/rakernas/countdown";
+import { RundownSection } from "@/components/rakernas/rundown-tabs";
 import { LocationSection } from "@/components/rakernas/location-section";
 import { InvitedGuestsSection } from "@/components/rakernas/invited-guests-section";
 import { SiteFooter } from "@/components/rakernas/site-footer";
 import { Reveal } from "@/components/motion/reveal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getEventSettings } from "@/lib/event-settings-server";
+import { getRundownDays } from "@/lib/content/server";
 import { formatEventDateRange } from "@/lib/event-settings";
 import { PUSAT_SLUG, tenantDisplayPath, tenantFormPath } from "@/lib/tenant";
 import { getTenantBySlug } from "@/lib/tenant-server";
@@ -70,7 +72,10 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
   const tenant = await getTenantBySlug(slug);
   if (!tenant) notFound();
 
-  const settings = await getEventSettings(tenant.id);
+  const [settings, rundownDays] = await Promise.all([
+    getEventSettings(tenant.id),
+    getRundownDays(tenant.id).catch(() => []),
+  ]);
   const eventTitle = settings.eventName ?? `Rapat Kerja ${tenant.nama}`;
   const themeText = tenant.kota
     ? `Portal Resmi Kehadiran & Informasi Rapat · ${tenant.nama} (${tenant.kota})`
@@ -147,6 +152,22 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
             <CountdownSection target={settings.startsAt} endsAt={settings.endsAt} />
           </Reveal>
         </section>
+
+        {rundownDays.length > 0 && (
+          <section
+            id="rundown"
+            className="scroll-mt-20 bg-white py-14 lg:py-[104px]"
+            aria-label="Rundown Acara"
+          >
+            <Reveal>
+              <RundownSection
+                startsAt={settings.startsAt}
+                days={rundownDays}
+                subtitle={`Jadwal lengkap ${rundownDays.length} hari kegiatan ${eventTitle}`}
+              />
+            </Reveal>
+          </section>
+        )}
 
         <section
           id="akses-cepat"
