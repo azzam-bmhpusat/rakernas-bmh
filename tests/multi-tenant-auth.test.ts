@@ -414,4 +414,15 @@ describe("Cache Components SSR guardrails", () => {
     const layoutSrc = fs.readFileSync(path.join(process.cwd(), "app", "(site)", "layout.tsx"), "utf-8");
     expect(layoutSrc).toMatch(/<Suspense[^>]*>\s*<SiteHeader/);
   });
+
+  it("getPusatTenant memakai 'use cache' dan PublicFooter dibungkus <Suspense>", () => {
+    const tenantServerSrc = fs.readFileSync(path.join(process.cwd(), "lib", "tenant-server.ts"), "utf-8");
+    expect(tenantServerSrc).toMatch(/export async function getPusatTenant\([^)]*\)[^{]*\{\s*"use cache";/);
+
+    const publicPageSrc = fs.readFileSync(
+      path.join(process.cwd(), "components", "rakernas", "public-page.tsx"),
+      "utf-8"
+    );
+    expect(publicPageSrc).toMatch(/<Suspense[^>]*>\s*<PublicFooter/);
+  });
 });

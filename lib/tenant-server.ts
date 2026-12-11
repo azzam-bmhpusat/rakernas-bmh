@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PUSAT_SLUG, type TenantInfo } from "@/lib/tenant";
 
@@ -39,6 +40,9 @@ export async function listTenants(options?: { includeInactive?: boolean }): Prom
 }
 
 export async function getPusatTenant(): Promise<TenantInfo> {
+  "use cache";
+  cacheTag("tenants", "tenant-pusat");
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
   const { data, error } = await createAdminClient()
     .from("tenants")
     .select(TENANT_COLUMNS)

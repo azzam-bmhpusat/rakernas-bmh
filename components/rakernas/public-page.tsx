@@ -36,7 +36,9 @@ export async function PublicPage({
           <div className="mt-8 min-h-[40vh]">{children}</div>
         </div>
       </main>
-      <PublicFooter />
+      <Suspense fallback={null}>
+        <PublicFooter />
+      </Suspense>
     </>
   );
 }

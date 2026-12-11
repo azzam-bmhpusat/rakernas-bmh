@@ -1,11 +1,13 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminContext } from "@/lib/auth/admin-context";
 import { QrScanner } from "@/components/admin/qr-scanner";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export default async function ScanAbsenPage() {
+async function ScanAbsenContent() {
   await connection();
   const ctx = await getAdminContext();
   if (!ctx) redirect("/admin/login?error=forbidden");
@@ -40,5 +42,13 @@ export default async function ScanAbsenPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function ScanAbsenPage() {
+  return (
+    <Suspense fallback={<Skeleton className="mx-auto h-96 w-full max-w-xl rounded-2xl" />}>
+      <ScanAbsenContent />
+    </Suspense>
   );
 }
