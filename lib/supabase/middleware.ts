@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { checkAdmin } from "@/lib/auth/admin";
+import { checkAdmin, checkAdminScope } from "@/lib/auth/admin";
 import { isLinkPreviewBot, isOgImagePath } from "@/lib/link-preview";
 
 /** Halaman yang hanya untuk admin / peserta (wajib login). */
@@ -59,16 +59,26 @@ export async function updateSession(request: NextRequest) {
   // dianggap dipakai ulang oleh Supabase dan sesi dicabut (user ter-logout sendiri).
   // Pengunjung tanpa cookie sesi dilewati tanpa panggilan jaringan.
   if (!hasSessionCookie(request)) {
-    return guard(request, response, pathname, { user: null, isAdmin: false });
+    return guard(request, response, pathname, { user: null, isAdmin: false, isSuperAdmin: false });
   }
 
-  // getUser() membaca & menyegarkan token; is_admin() (role di profiles) hanya dicek di rute admin.
+  // getUser() membaca & menyegarkan token; scope admin hanya dicek di rute admin.
   const needsAdminCheck = ADMIN_PATHS.some((p) => pathname.startsWith(p));
   const auth = needsAdminCheck
-    ? await checkAdmin(supabase)
-    : { user: (await supabase.auth.getUser()).data.user, isAdmin: false };
+    ? await resolveAdminAuth(supabase)
+    : { user: (await supabase.auth.getUser()).data.user, isAdmin: false, isSuperAdmin: false };
 
   return guard(request, response, pathname, auth);
+}
+
+/** Memakai RPC get_my_admin_scope (dengan fallback ke checkAdmin bila mock/migrasi lama). */
+async function resolveAdminAuth(supabase: Parameters<typeof checkAdmin>[0]) {
+  const scope = await checkAdminScope(supabase);
+  if (scope.isAdmin || scope.tenantSlug !== null) {
+    return { user: scope.user, isAdmin: scope.isAdmin, isSuperAdmin: scope.isSuperAdmin };
+  }
+  const fallback = await checkAdmin(supabase);
+  return { ...fallback, isSuperAdmin: false };
 }
 
 /** Cookie sesi Supabase: sb-<ref>-auth-token (bisa terpecah jadi .0, .1, ...). */
@@ -77,14 +87,24 @@ function hasSessionCookie(request: NextRequest) {
 }
 
 /** Rute admin yang wajib login sebagai admin. */
-const ADMIN_PATHS = ["/dashboard", "/rekap-kehadiran", "/scan-absen", "/kelola-sesi-acara", "/pengaturan", "/manajemen-user", "/admin"];
+const ADMIN_PATHS = [
+  "/dashboard",
+  "/rekap-kehadiran",
+  "/scan-absen",
+  "/kelola-sesi-acara",
+  "/kelola-konten",
+  "/kelola-daerah",
+  "/pengaturan",
+  "/manajemen-user",
+  "/admin",
+];
 
 /** Aturan akses per rute. `response` membawa cookie sesi yang baru disegarkan. */
 function guard(
   request: NextRequest,
   response: NextResponse,
   pathname: string,
-  { user, isAdmin }: { user: unknown; isAdmin: boolean }
+  { user, isAdmin, isSuperAdmin }: { user: unknown; isAdmin: boolean; isSuperAdmin: boolean }
 ) {
 
   const isProtectedPath = ADMIN_PATHS.some((p) => pathname.startsWith(p));
@@ -145,6 +165,18 @@ function guard(
       forbiddenUrl.pathname = "/admin/login";
       forbiddenUrl.search = "?error=forbidden";
       return NextResponse.redirect(forbiddenUrl);
+    }
+    // /kelola-daerah dan /admin/qr* hanya untuk Super Admin Pusat; Admin Daerah dikembalikan ke /dashboard.
+    if (
+      (pathname.startsWith("/kelola-daerah") ||
+        pathname === "/admin/qr" ||
+        pathname.startsWith("/admin/qr/")) &&
+      !isSuperAdmin
+    ) {
+      const dashboardUrl = request.nextUrl.clone();
+      dashboardUrl.pathname = "/dashboard";
+      dashboardUrl.search = "";
+      return NextResponse.redirect(dashboardUrl);
     }
   }
 

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   rpc: vi.fn(),
@@ -7,8 +9,29 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 
+const PUSAT = { id: "t-pusat", slug: "pusat", nama: "BMH Pusat (Nasional)", kota: "Jakarta", isPusat: true, isActive: true };
+
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc }),
+}));
+vi.mock("@/lib/auth/admin-context", () => ({
+  assertTenantAccess: (ctx: { isSuperAdmin: boolean; ownTenant: { id: string } }, id?: string | null) =>
+    Boolean(id && (ctx.isSuperAdmin || ctx.ownTenant.id === id)),
+  getAdminContext: async () => {
+    const { data: { user }, error } = await mocks.getUser();
+    if (error || !user) return null;
+    const { data: ok } = await mocks.rpc("is_admin");
+    if (!ok) return null;
+    return {
+      user,
+      isSuperAdmin: true,
+      ownTenant: PUSAT,
+      activeTenant: PUSAT,
+      activeTenantId: PUSAT.id,
+      isAllScope: false,
+      allTenants: [PUSAT],
+    };
+  },
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: mocks.adminFrom }) }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
@@ -80,7 +103,7 @@ describe("aksi hapus massal kehadiran", () => {
   });
 
   it("menghapus hanya baris sesi terpilih dan mengembalikan jumlah", async () => {
-    const sess = fakeQuery({ data: { id: 3 }, error: null });
+    const sess = fakeQuery({ data: { id: 3, tenant_id: "t-pusat" }, error: null });
     const del = fakeQuery({ count: 17, error: null });
     mocks.adminFrom.mockReturnValueOnce(sess.builder).mockReturnValueOnce(del.builder);
 
@@ -89,6 +112,7 @@ describe("aksi hapus massal kehadiran", () => {
     expect(del.calls).toEqual([
       ["delete", [{ count: "exact" }]],
       ["eq", ["session_id", 3]],
+      ["eq", ["tenant_id", "t-pusat"]],
     ]);
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/rekap-kehadiran");
   });
@@ -107,13 +131,13 @@ describe("aksi hapus massal kehadiran", () => {
     expect(await deleteAllAttendancesAction(" HAPUS SEMUA ")).toEqual({ success: true, data: { deletedCount: 120 } });
     expect(del.calls).toEqual([
       ["delete", [{ count: "exact" }]],
-      ["gte", ["session_id", 0]],
+      ["eq", ["tenant_id", "t-pusat"]],
     ]);
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/display");
   });
 
   it("meneruskan error database tanpa revalidate", async () => {
-    const sess = fakeQuery({ data: { id: 1 }, error: null });
+    const sess = fakeQuery({ data: { id: 1, tenant_id: "t-pusat" }, error: null });
     const del = fakeQuery({ count: null, error: { message: "boom" } });
     mocks.adminFrom.mockReturnValueOnce(sess.builder).mockReturnValueOnce(del.builder);
     expect(await deleteSessionAttendancesAction(1)).toMatchObject({ success: false, error: expect.stringContaining("boom") });

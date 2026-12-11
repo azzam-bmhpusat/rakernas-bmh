@@ -3,32 +3,49 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath, updateTag } from "next/cache";
 import type { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getAdminUser } from "@/lib/auth/admin";
+import { getAdminContext } from "@/lib/auth/admin-context";
 import { toSnake, type ContentKind } from "@/lib/content/admin-config";
 import {
-  CONTENT_BUCKET, CONTENT_TAGS, albumSchema, contactSchema, contentImageError, fieldErrorsOf, idSchema,
-  highlightSchema, infoSchema, materiSchema, notulaSchema, occupantsSchema, roomSchema, type ContentResult,
+  CONTENT_BUCKET,
+  CONTENT_TAGS,
+  contentTag,
+  albumSchema,
+  contactSchema,
+  contentImageError,
+  fieldErrorsOf,
+  idSchema,
+  highlightSchema,
+  infoSchema,
+  materiSchema,
+  notulaSchema,
+  occupantsSchema,
+  roomSchema,
+  type ContentResult,
 } from "@/lib/content/schema";
 
 const DENIED: ContentResult = { success: false, error: "Sesi admin berakhir. Silakan login ulang sebagai admin." };
 
-const KINDS: Record<ContentKind, { table: string; schema: z.ZodType<Record<string, unknown>>; tag: string; paths: string[] }> = {
-  room: { table: "hotel_rooms", schema: roomSchema, tag: CONTENT_TAGS.hotel, paths: ["/informasi-kamar-hotel", "/kelola-konten/kamar-hotel"] },
-  info: { table: "hotel_info_items", schema: infoSchema, tag: CONTENT_TAGS.hotel, paths: ["/informasi-kamar-hotel", "/kelola-konten/kamar-hotel"] },
-  album: { table: "gallery_albums", schema: albumSchema, tag: CONTENT_TAGS.galeri, paths: ["/publikasi/foto-galeri-kegiatan", "/kelola-konten/foto-galeri"] },
-  materi: { table: "presentation_materials", schema: materiSchema, tag: CONTENT_TAGS.materi, paths: ["/publikasi/materi-presentasi-rakernas", "/kelola-konten/materi-presentasi"] },
-  notula: { table: "meeting_minutes", schema: notulaSchema, tag: CONTENT_TAGS.notula, paths: ["/publikasi/notula-rapat", "/kelola-konten/notula-rapat"] },
-  highlight: { table: "meeting_highlights", schema: highlightSchema, tag: CONTENT_TAGS.notula, paths: ["/publikasi/notula-rapat", "/kelola-konten/notula-rapat"] },
+const KINDS: Record<
+  ContentKind,
+  {
+    table: string;
+    schema: z.ZodType<Record<string, unknown>>;
+    tagKey: keyof typeof CONTENT_TAGS;
+    paths: string[];
+  }
+> = {
+  room: { table: "hotel_rooms", schema: roomSchema, tagKey: "hotel", paths: ["/informasi-kamar-hotel", "/kelola-konten/kamar-hotel"] },
+  info: { table: "hotel_info_items", schema: infoSchema, tagKey: "hotel", paths: ["/informasi-kamar-hotel", "/kelola-konten/kamar-hotel"] },
+  album: { table: "gallery_albums", schema: albumSchema, tagKey: "galeri", paths: ["/publikasi/foto-galeri-kegiatan", "/kelola-konten/foto-galeri"] },
+  materi: { table: "presentation_materials", schema: materiSchema, tagKey: "materi", paths: ["/publikasi/materi-presentasi-rakernas", "/kelola-konten/materi-presentasi"] },
+  notula: { table: "meeting_minutes", schema: notulaSchema, tagKey: "notula", paths: ["/publikasi/notula-rapat", "/kelola-konten/notula-rapat"] },
+  highlight: { table: "meeting_highlights", schema: highlightSchema, tagKey: "notula", paths: ["/publikasi/notula-rapat", "/kelola-konten/notula-rapat"] },
 };
 
-async function requireAdmin() {
-  return getAdminUser(await createClient());
-}
-
-function refresh(tag: string, paths: string[]) {
-  updateTag(tag);
+function refresh(tagKey: keyof typeof CONTENT_TAGS, tenantId: string, isPusat: boolean, paths: string[]) {
+  updateTag(contentTag(tagKey, tenantId));
+  if (isPusat) updateTag(CONTENT_TAGS[tagKey]);
   for (const p of paths) revalidatePath(p);
 }
 
@@ -40,9 +57,12 @@ function dbError(error: { code?: string; message: string }): string {
   return "Gagal menyimpan ke database. Coba lagi.";
 }
 
-/** Tambah (id kosong) atau ubah satu baris konten. */
+/** Tambah (id kosong) atau ubah satu baris konten pada tenant aktif. */
 export async function saveContent(kind: ContentKind, formData: FormData): Promise<ContentResult> {
-  if (!(await requireAdmin())) return DENIED;
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
+
   const cfg = KINDS[kind];
   if (!cfg) return { success: false, error: "Jenis konten tidak dikenal." };
 
@@ -59,7 +79,6 @@ export async function saveContent(kind: ContentKind, formData: FormData): Promis
   const values: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(parsed.data)) values[toSnake(k)] = v;
 
-  // Sampul album: upload ke bucket 'konten'; wajib saat tambah.
   let oldCover: string | null = null;
   if (kind === "album") {
     const file = formData.get("cover");
@@ -74,59 +93,96 @@ export async function saveContent(kind: ContentKind, formData: FormData): Promis
       if (up.error) return { success: false, error: "Gagal mengunggah foto sampul." };
       values.cover_path = path;
       if (id) {
-        const { data } = await db.from(cfg.table).select("cover_path").eq("id", id.data).maybeSingle();
+        const { data } = await db
+          .from(cfg.table)
+          .select("cover_path")
+          .eq("id", id.data)
+          .eq("tenant_id", activeTenant.id)
+          .maybeSingle();
         oldCover = (data?.cover_path as string | undefined) ?? null;
       }
     }
   }
 
   const { error } = id
-    ? await db.from(cfg.table).update(values).eq("id", id.data)
-    : await db.from(cfg.table).insert(values);
+    ? await db.from(cfg.table).update(values).eq("id", id.data).eq("tenant_id", activeTenant.id)
+    : await db.from(cfg.table).insert({ ...values, tenant_id: activeTenant.id });
   if (error) {
     if (typeof values.cover_path === "string") await db.storage.from(CONTENT_BUCKET).remove([values.cover_path]);
     return { success: false, error: dbError(error) };
   }
   if (oldCover && !oldCover.startsWith("/")) await db.storage.from(CONTENT_BUCKET).remove([oldCover]);
 
-  refresh(cfg.tag, cfg.paths);
+  refresh(cfg.tagKey, activeTenant.id, activeTenant.isPusat, cfg.paths);
   return { success: true };
 }
 
 export async function deleteContent(kind: ContentKind, rawId: unknown): Promise<ContentResult> {
-  if (!(await requireAdmin())) return DENIED;
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
+
   const cfg = KINDS[kind];
   const id = idSchema.safeParse(rawId);
   if (!cfg || !id.success) return { success: false, error: "Data tidak valid." };
 
   const db = createAdminClient();
-  const { data, error } = await db.from(cfg.table).delete().eq("id", id.data).select("*").maybeSingle();
+  const { data, error } = await db
+    .from(cfg.table)
+    .delete()
+    .eq("id", id.data)
+    .eq("tenant_id", activeTenant.id)
+    .select("*")
+    .maybeSingle();
   if (error) return { success: false, error: dbError(error) };
+  if (!data) return { success: false, error: "Data tidak ditemukan di wilayah ini." };
   const cover = (data as { cover_path?: string } | null)?.cover_path;
   if (cover && !cover.startsWith("/")) await db.storage.from(CONTENT_BUCKET).remove([cover]);
 
-  refresh(cfg.tag, cfg.paths);
+  refresh(cfg.tagKey, activeTenant.id, activeTenant.isPusat, cfg.paths);
   return { success: true };
 }
 
-/** Ganti seluruh penghuni satu kamar (semua role kecuali user; dicek juga oleh trigger DB). */
+/** Ganti seluruh penghuni satu kamar (harus dalam tenant yang sama; dicek juga oleh trigger DB). */
 export async function setRoomOccupants(input: { roomId: number; profileIds: string[] }): Promise<ContentResult> {
-  if (!(await requireAdmin())) return DENIED;
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
+
   const parsed = occupantsSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: "Data penghuni tidak valid." };
   const { roomId, profileIds } = parsed.data;
   const unique = [...new Set(profileIds)];
 
   const db = createAdminClient();
-  const { data: room } = await db.from("hotel_rooms").select("id, kapasitas").eq("id", roomId).maybeSingle();
+  const { data: room } = await db
+    .from("hotel_rooms")
+    .select("id, kapasitas, tenant_id")
+    .eq("id", roomId)
+    .eq("tenant_id", activeTenant.id)
+    .maybeSingle();
   if (!room) return { success: false, error: "Kamar tidak ditemukan." };
   if (unique.length > room.kapasitas) return { success: false, error: `Kamar hanya muat ${room.kapasitas} penghuni.` };
 
   if (unique.length) {
-    const { data: ok } = await db.from("profiles").select("id").in("id", unique).neq("role", "user").not("nama", "is", null);
-    if ((ok ?? []).length !== unique.length) return { success: false, error: "Penghuni harus akun non-user yang sudah punya nama." };
-    const { data: taken } = await db.from("hotel_room_occupants").select("profile_id").in("profile_id", unique).neq("room_id", roomId);
-    if ((taken ?? []).length) return { success: false, error: "Ada peserta yang sudah menempati kamar lain. Lepaskan dulu dari kamar tersebut." };
+    const { data: ok } = await db
+      .from("profiles")
+      .select("id")
+      .in("id", unique)
+      .eq("tenant_id", activeTenant.id)
+      .neq("role", "user")
+      .not("nama", "is", null);
+    if ((ok ?? []).length !== unique.length) {
+      return { success: false, error: "Penghuni harus akun non-user di wilayah yang sama dan sudah punya nama." };
+    }
+    const { data: taken } = await db
+      .from("hotel_room_occupants")
+      .select("profile_id")
+      .in("profile_id", unique)
+      .neq("room_id", roomId);
+    if ((taken ?? []).length) {
+      return { success: false, error: "Ada peserta yang sudah menempati kamar lain. Lepaskan dulu dari kamar tersebut." };
+    }
   }
 
   const del = await db.from("hotel_room_occupants").delete().eq("room_id", roomId);
@@ -136,16 +192,29 @@ export async function setRoomOccupants(input: { roomId: number; profileIds: stri
     if (ins.error) return { success: false, error: dbError(ins.error) };
   }
 
-  refresh(CONTENT_TAGS.hotel, KINDS.room.paths);
+  refresh("hotel", activeTenant.id, activeTenant.isPusat, KINDS.room.paths);
   return { success: true };
 }
 
 export async function saveHotelContact(formData: FormData): Promise<ContentResult> {
-  if (!(await requireAdmin())) return DENIED;
-  const parsed = contactSchema.safeParse({ nama: formData.get("nama") ?? "", whatsapp: formData.get("whatsapp") ?? "" });
-  if (!parsed.success) return { success: false, error: "Periksa kembali isian form.", fieldErrors: fieldErrorsOf(parsed.error.issues) };
-  const { error } = await createAdminClient().from("hotel_contact").upsert({ id: 1, ...parsed.data });
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
+
+  const parsed = contactSchema.safeParse({
+    nama: formData.get("nama") ?? "",
+    whatsapp: formData.get("whatsapp") ?? "",
+  });
+  if (!parsed.success) {
+    return { success: false, error: "Periksa kembali isian form.", fieldErrors: fieldErrorsOf(parsed.error.issues) };
+  }
+
+  const db = createAdminClient();
+  const { error } = await db
+    .from("hotel_contact")
+    .upsert({ tenant_id: activeTenant.id, ...parsed.data }, { onConflict: "tenant_id" });
   if (error) return { success: false, error: dbError(error) };
-  refresh(CONTENT_TAGS.hotel, KINDS.room.paths);
+
+  refresh("hotel", activeTenant.id, activeTenant.isPusat, KINDS.room.paths);
   return { success: true };
 }

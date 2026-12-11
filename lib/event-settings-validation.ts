@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EVENT_INFO } from "@/content/rakernas";
 import { addCalendarDays, fromWibDateTime, toWibDateTime, type EventSettings } from "@/lib/event-settings";
 
 const httpsUrl = z.string().trim().max(2048, "URL maksimal 2048 karakter.").refine((value) => {
@@ -14,6 +15,7 @@ const coordinate = (min: number, max: number, label: string) => z.string().trim(
   .pipe(z.number().finite().min(min, `${label} minimal ${min}.`).max(max, `${label} maksimal ${max}.`));
 
 export const eventSettingsFormSchema = z.object({
+  eventName: z.string().trim().min(2, "Nama acara minimal 2 karakter.").max(200, "Maksimal 200 karakter.").optional().default(EVENT_INFO.title),
   venueName: z.string().trim().min(1, "Nama tempat wajib diisi.").max(200, "Maksimal 200 karakter."),
   venueAddress: z.string().trim().min(1, "Alamat wajib diisi.").max(1000, "Maksimal 1000 karakter."),
   mapsUrl: httpsUrl,
@@ -33,6 +35,7 @@ export type EventSettingsFieldErrors = Partial<Record<keyof EventSettingsFormVal
 
 export function toEventSettingsForm(settings: EventSettings): EventSettingsFormValues {
   return {
+    eventName: settings.eventName ?? EVENT_INFO.title,
     venueName: settings.venueName, venueAddress: settings.venueAddress,
     mapsUrl: settings.mapsUrl, latitude: String(settings.latitude), longitude: String(settings.longitude),
     startsAtLocal: toWibDateTime(settings.startsAt),
@@ -43,6 +46,7 @@ export function toEventSettingsForm(settings: EventSettings): EventSettingsFormV
 
 export function eventSettingsToRow(settings: EventSettings) {
   return {
+    event_name: settings.eventName ?? EVENT_INFO.title,
     venue_name: settings.venueName, venue_address: settings.venueAddress,
     maps_url: settings.mapsUrl, latitude: settings.latitude, longitude: settings.longitude,
     starts_at: settings.startsAt, ends_at: settings.endsAt, footer_url: settings.footerUrl,
@@ -56,6 +60,7 @@ export function eventSettingsFromRow(row: Record<string, unknown>): EventSetting
   const start = toWibDateTime(row.starts_at);
   if (row.ends_at && toWibDateTime(row.ends_at as string).slice(0, 10) !== addCalendarDays(start.slice(0, 10), 2)) return null;
   const parsed = eventSettingsFormSchema.safeParse({
+    eventName: typeof row.event_name === "string" && row.event_name.trim() ? row.event_name : EVENT_INFO.title,
     venueName: row.venue_name, venueAddress: row.venue_address, mapsUrl: row.maps_url,
     latitude: row.latitude == null ? "" : String(row.latitude),
     longitude: row.longitude == null ? "" : String(row.longitude),

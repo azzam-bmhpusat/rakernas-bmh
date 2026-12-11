@@ -1,4 +1,7 @@
+import { notFound } from "next/navigation";
 import { createPublicServerClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getTenantBySlug } from "@/lib/tenant-server";
 import {
   resolveActiveSession,
   type AttendanceData,
@@ -7,8 +10,9 @@ import {
 } from "@/lib/display-helpers";
 import { ATTENDANCE_COLUMNS, GUEST_COLUMNS } from "@/lib/display-anatomy-model";
 
-/** Data awal /display-anatomy (logika sama dengan loader /display, tanpa mengubahnya). */
 export interface DisplayAnatomyData {
+  tenantId: string;
+  tenantSlug: string;
   eventName: string;
   sessions: SessionData[];
   activeSession: SessionData;
@@ -16,36 +20,42 @@ export interface DisplayAnatomyData {
   attendances: AttendanceData[];
 }
 
-const FALLBACK_SESSIONS: SessionData[] = [
-  { id: 1, slug: "hari-1-pagi", nama: "Absen Masuk Pagi", hari: 1 },
-  { id: 2, slug: "hari-1-isoma", nama: "Masuk Setelah Isoma", hari: 1 },
-  { id: 3, slug: "hari-1-malam", nama: "Masuk Setelah Makan Malam", hari: 1 },
-  { id: 4, slug: "hari-2-pagi", nama: "Absen Masuk Pagi", hari: 2 },
-  { id: 5, slug: "hari-2-isoma", nama: "Masuk Setelah Isoma", hari: 2 },
-  { id: 6, slug: "hari-2-malam", nama: "Masuk Setelah Makan Malam", hari: 2 },
-  { id: 7, slug: "hari-3-pagi", nama: "Absen Masuk Pagi", hari: 3 },
-  { id: 8, slug: "hari-3-isoma", nama: "Masuk Setelah Isoma", hari: 3 },
-  { id: 9, slug: "hari-3-malam", nama: "Masuk Setelah Makan Malam", hari: 3 },
-];
+export async function loadDisplayAnatomyData(
+  querySesi?: string | string[],
+  daerahSlug?: string | null
+): Promise<DisplayAnatomyData> {
+  const tenant = await getTenantBySlug(daerahSlug);
+  if (!tenant) notFound();
 
+  const defaultEventName = tenant.isPusat
+    ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja Nasional BMH 2027"
+    : `Rapat Kerja ${tenant.nama}`;
 
-export async function loadDisplayAnatomyData(querySesi?: string | string[]): Promise<DisplayAnatomyData> {
-  const eventName = process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja Nasional BMH 2027";
   const supabase = createPublicServerClient();
-  let sessions = FALLBACK_SESSIONS;
+  const db = createAdminClient();
+  let eventName = defaultEventName;
+  let sessions: SessionData[] = [];
   let guests: GuestData[] = [];
   let attendances: AttendanceData[] = [];
 
   try {
-    const [sessRes, guestsRes] = await Promise.all([
-      supabase.from("sessions").select("id, slug, nama, tanggal, hari, is_active").order("id", { ascending: true }),
+    const [settingsRes, sessRes, guestsRes] = await Promise.all([
+      db.from("event_settings").select("event_name").eq("tenant_id", tenant.id).maybeSingle(),
+      supabase
+        .from("sessions")
+        .select("id, slug, nama, tanggal, hari, is_active")
+        .eq("tenant_id", tenant.id)
+        .order("hari", { ascending: true })
+        .order("id", { ascending: true }),
       supabase
         .from("profiles")
         .select(GUEST_COLUMNS)
+        .eq("tenant_id", tenant.id)
         .not("nama", "is", null)
         .order("perwakilan_daerah", { ascending: true })
         .order("nama", { ascending: true }),
     ]);
+    if (settingsRes.data?.event_name) eventName = settingsRes.data.event_name as string;
     if (sessRes.data && sessRes.data.length > 0) sessions = sessRes.data;
     if (guestsRes.data) guests = guestsRes.data;
   } catch (err) {
@@ -54,16 +64,27 @@ export async function loadDisplayAnatomyData(querySesi?: string | string[]): Pro
 
   const activeSession = resolveActiveSession(sessions, querySesi);
 
-  try {
-    const { data } = await supabase
-      .from("attendances")
-      .select(ATTENDANCE_COLUMNS)
-      .eq("session_id", activeSession.id)
-      .order("checked_in_at", { ascending: false });
-    if (data) attendances = data;
-  } catch (err) {
-    console.error("Gagal memuat absensi untuk display-anatomy:", err);
+  if (sessions.length > 0) {
+    try {
+      const { data } = await supabase
+        .from("attendances")
+        .select(ATTENDANCE_COLUMNS)
+        .eq("tenant_id", tenant.id)
+        .eq("session_id", activeSession.id)
+        .order("checked_in_at", { ascending: false });
+      if (data) attendances = data;
+    } catch (err) {
+      console.error("Gagal memuat absensi untuk display-anatomy:", err);
+    }
   }
 
-  return { eventName, sessions, activeSession, guests, attendances };
+  return {
+    tenantId: tenant.id,
+    tenantSlug: tenant.slug,
+    eventName,
+    sessions,
+    activeSession,
+    guests,
+    attendances,
+  };
 }

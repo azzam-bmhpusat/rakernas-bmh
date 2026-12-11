@@ -5,14 +5,27 @@ import { splitEventTitle } from "@/lib/event-title";
 import { RevealItem, RevealStagger } from "@/components/motion/reveal";
 import styles from "./hero.module.css";
 
-export function HeroSection({ settings = DEFAULT_EVENT_SETTINGS }: { settings?: EventSettings } = {}) {
-  const titleParts = splitEventTitle(EVENT_INFO.title);
+export function HeroSection({
+  settings = DEFAULT_EVENT_SETTINGS,
+  eyebrow,
+  title,
+  theme,
+}: {
+  settings?: EventSettings;
+  eyebrow?: string;
+  title?: string;
+  theme?: string;
+} = {}) {
+  const effectiveTitle = title ?? settings.eventName ?? EVENT_INFO.title;
+  const titleParts = splitEventTitle(effectiveTitle);
+  const resolvedEyebrow = eyebrow ?? `${EVENT_INFO.name} ${titleParts?.year ?? ""}`.trim();
+  const resolvedTheme = theme ?? EVENT_INFO.theme;
 
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
       <RevealStagger immediate stagger={0.07} className="site-container">
         <RevealItem>
-          <p className={styles.eyebrow}>{EVENT_INFO.name} {titleParts?.year}</p>
+          <p className={styles.eyebrow}>{resolvedEyebrow}</p>
         </RevealItem>
 
         <RevealItem>
@@ -26,13 +39,13 @@ export function HeroSection({ settings = DEFAULT_EVENT_SETTINGS }: { settings?: 
               </span>
             </>
           ) : (
-            EVENT_INFO.title
+            effectiveTitle
           )}
         </h1>
         </RevealItem>
 
         <RevealItem>
-          <p className={styles.theme}>{EVENT_INFO.theme}</p>
+          <p className={styles.theme}>{resolvedTheme}</p>
         </RevealItem>
 
         <RevealItem>

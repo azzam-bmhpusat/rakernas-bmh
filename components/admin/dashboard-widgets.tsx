@@ -41,9 +41,11 @@ function buildBarChartData(
   sessions: { id: number; nama: string; hari?: number }[],
   attendancesCountBySession: Record<number, number>
 ): SessionChartData[] {
+  const orderPerDay = new Map<number, number>();
   return sessions.map((s) => {
     const h = s.hari ?? (s.id <= 3 ? 1 : s.id <= 6 ? 2 : 3);
-    const localOrder = ((s.id - 1) % 3) + 1;
+    const localOrder = (orderPerDay.get(h) ?? 0) + 1;
+    orderPerDay.set(h, localOrder);
     const count = attendancesCountBySession[s.id] || 0;
 
     return {

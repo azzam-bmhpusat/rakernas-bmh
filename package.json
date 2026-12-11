@@ -12,6 +12,8 @@
   "scripts": {
     "dev": "next dev",
     "dev:mobile": "next dev -H 0.0.0.0",
+    "tunnel": "cloudflared tunnel --url http://localhost:3000",
+    "tunnel:http2": "cloudflared tunnel --protocol http2 --url http://localhost:3000",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

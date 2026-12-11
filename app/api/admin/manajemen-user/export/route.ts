@@ -2,6 +2,7 @@ import { type NextRequest } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { checkAdmin } from "@/lib/auth/admin";
+import { getAdminContext } from "@/lib/auth/admin-context";
 import { loadUsers } from "@/lib/user-list";
 import { ALL_JABATAN, KAMAR_FILTERS, KEHADIRAN_FILTERS, filterUsers } from "@/lib/user-row";
 import { USER_ROLES } from "@/lib/user-schema";
@@ -34,11 +35,14 @@ export async function GET(request: NextRequest) {
   if (!user) return jsonError(401, "Akses ditolak. Silakan login sebagai admin.");
   if (!isAdmin) return jsonError(403, "Akses ditolak. Akun ini bukan admin.");
 
+  const ctx = await getAdminContext({ allowAllScope: true });
+  if (!ctx) return jsonError(403, "Akses ditolak. Akun ini bukan admin.");
+
   const parsed = querySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams.entries()));
   if (!parsed.success) return jsonError(400, "Parameter ekspor tidak valid.");
   const query = parsed.data;
 
-  const users = await loadUsers();
+  const users = await loadUsers({ tenantId: ctx.activeTenantId });
   if (!users) return jsonError(500, "Gagal memuat daftar pengguna.");
 
   try {

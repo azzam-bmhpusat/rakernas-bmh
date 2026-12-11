@@ -29,8 +29,14 @@ const LINK_TEXT: Record<VerifyStatus, string> = {
 };
 
 /** Layar Verifikasi QR Code: identitas + foto peserta muncul setiap admin men-scan QR. */
-export function VerificationBoard({ eventName }: { eventName: string }) {
-  const { status, current, history, volume, soundReady, enableSound } = useQrVerification();
+export function VerificationBoard({
+  eventName,
+  channelName,
+}: {
+  eventName: string;
+  channelName?: string;
+}) {
+  const { status, current, history, volume, soundReady, enableSound } = useQrVerification(channelName);
 
   return (
     <main data-theme="dark" className="flex h-dvh flex-col overflow-hidden bg-[#0f1211] text-[#eceeea]">

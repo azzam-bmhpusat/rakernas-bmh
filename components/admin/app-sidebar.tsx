@@ -6,11 +6,12 @@ import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
 import { logoutAdmin } from "@/app/admin/actions";
 import {
-  ArrowUpRight, BadgeCheck, BedDouble, CalendarClock, ChevronDown, ClipboardList, FilePen, Images,
+  ArrowUpRight, BadgeCheck, BedDouble, Building2, CalendarClock, CalendarDays, ChevronDown, ClipboardList, FilePen, Images,
   NotebookPen, Presentation,
   LayoutDashboard, LogOut, Monitor, QrCode, ScanLine, Settings,
   Theater, UserCog, X, type LucideIcon,
 } from "lucide-react";
+import { tenantDisplayPath } from "@/lib/tenant";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel,
   SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
@@ -21,6 +22,10 @@ interface AppSidebarProps {
   attendancesCount?: number;
   activeSessionsCount?: number;
   sessions?: { id: number; nama: string }[];
+  isSuperAdmin?: boolean;
+  activeTenantSlug?: string | null;
+  activeTenantName?: string | null;
+  isAllScope?: boolean;
 }
 
 interface NavigationItem {
@@ -43,6 +48,10 @@ export function AppSidebar({
   attendancesCount,
   activeSessionsCount,
   sessions = [],
+  isSuperAdmin = false,
+  activeTenantSlug = null,
+  activeTenantName = null,
+  isAllScope = false,
 }: AppSidebarProps) {
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
@@ -53,15 +62,21 @@ export function AppSidebar({
     if (isMobile) setOpenMobile(false);
   };
 
+  const displayHref = tenantDisplayPath(activeTenantSlug, "display");
+  const displayAbsenHref = tenantDisplayPath(activeTenantSlug, "display-absen");
+
+  const adminItems: NavigationItem[] = [
+    { label: "Dashboard Analitik", href: "/dashboard", icon: LayoutDashboard },
+    ...(isSuperAdmin ? [{ label: "Kelola Daerah", href: "/kelola-daerah", icon: Building2 }] : []),
+    { label: "Manajemen User", href: "/manajemen-user", icon: UserCog },
+    { label: "Pengaturan", href: "/pengaturan", icon: Settings },
+  ];
+
   const groups: { label: string; icon: LucideIcon; items: NavigationItem[] }[] = [
     {
       label: "Administrasi",
       icon: LayoutDashboard,
-      items: [
-        { label: "Dashboard Analitik", href: "/dashboard", icon: LayoutDashboard },
-        { label: "Manajemen User", href: "/manajemen-user", icon: UserCog },
-        { label: "Pengaturan", href: "/pengaturan", icon: Settings },
-      ],
+      items: adminItems,
     },
     {
       label: "Absensi",
@@ -76,14 +91,19 @@ export function AppSidebar({
           label: "Kelola Sesi Acara", href: "/kelola-sesi-acara", icon: CalendarClock,
           badge: activeSessionsCount !== undefined ? `${activeSessionsCount} Aktif` : undefined,
         },
-        { label: "Cetak QR Absen", href: "/admin/qr", icon: QrCode },
-        { label: "QR Live Absen", href: "/admin/qr/live", icon: ScanLine },
+        ...(isSuperAdmin
+          ? [
+              { label: "Cetak QR Absen", href: "/admin/qr", icon: QrCode },
+              { label: "QR Live Absen", href: "/admin/qr/live", icon: ScanLine },
+            ]
+          : []),
       ],
     },
     {
       label: "Kelola Konten",
       icon: FilePen,
       items: [
+        { label: "Rundown Acara", href: "/kelola-konten/rundown", icon: CalendarDays },
         { label: "Informasi Kamar Hotel", href: "/kelola-konten/kamar-hotel", icon: BedDouble },
         { label: "Foto Galeri Kegiatan", href: "/kelola-konten/foto-galeri", icon: Images },
         { label: "Materi Presentasi", href: "/kelola-konten/materi-presentasi", icon: Presentation },
@@ -94,8 +114,10 @@ export function AppSidebar({
       label: "Videotron",
       icon: Monitor,
       items: [
-        { label: "Buka Videotron", href: "/display", icon: Monitor, external: true },
-        { label: "Videotron Aula", href: "/display-absen", icon: Theater, external: true },
+        { label: "Buka Videotron", href: displayHref, icon: Monitor, external: true },
+        ...(isSuperAdmin
+          ? [{ label: "Videotron Aula", href: displayAbsenHref, icon: Theater, external: true }]
+          : []),
         { label: "Verifikasi QR Code", href: "/admin/verifikasi-qr", icon: BadgeCheck, external: true },
       ],
     },
@@ -122,7 +144,9 @@ export function AppSidebar({
           </Link>
           <div className="min-w-0 flex-1 leading-snug">
             <p className="text-sm font-semibold text-sidebar-foreground">Panel Admin</p>
-            <p className="mt-0.5 text-[11px] text-brand-gold-soft">Rakernas BMH 2027</p>
+            <p className="mt-0.5 truncate text-[11px] text-brand-gold-soft">
+              {isAllScope ? "Semua Daerah (Nasional)" : activeTenantName ?? "Rakernas BMH 2027"}
+            </p>
           </div>
           {isMobile && (
             <button
@@ -154,7 +178,7 @@ export function AppSidebar({
                     {group.items.map((item) => {
                       const active = !item.external &&
                         (pathname === item.href || (item.href !== "/admin/qr" && pathname.startsWith(`${item.href}/`)));
-                      const isAula = item.href === "/display-absen";
+                      const isAula = item.href === displayAbsenHref;
                       return (
                         <SidebarMenuSubItem key={item.href}>
                           <div className="flex items-center gap-1">
@@ -203,7 +227,7 @@ export function AppSidebar({
                                     className={`${subButtonClass} h-auto min-h-11 py-2`}
                                     render={
                                       <Link
-                                        href={`/display-absen?sesi=${session.id}`}
+                                        href={tenantDisplayPath(activeTenantSlug, "display-absen", session.id)}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         onClick={closeMobile}
@@ -233,16 +257,18 @@ export function AppSidebar({
 
       <SidebarFooter className="gap-2 border-t border-sidebar-border p-3">
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              className="h-10 justify-between rounded-xl border border-sidebar-border bg-sidebar-accent px-3 text-sidebar-foreground max-md:h-11"
-              render={<Link href="/absen" target="_blank" rel="noopener noreferrer" onClick={closeMobile} />}
-            >
-              <QrCode aria-hidden="true" className="text-brand-gold-soft" />
-              <span className="flex-1">Buka Halaman Absen</span>
-              <ArrowUpRight aria-hidden="true" className="opacity-60" />
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          {isSuperAdmin && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                className="h-10 justify-between rounded-xl border border-sidebar-border bg-sidebar-accent px-3 text-sidebar-foreground max-md:h-11"
+                render={<Link href="/absen" target="_blank" rel="noopener noreferrer" onClick={closeMobile} />}
+              >
+                <QrCode aria-hidden="true" className="text-brand-gold-soft" />
+                <span className="flex-1">Buka Halaman Absen</span>
+                <ArrowUpRight aria-hidden="true" className="opacity-60" />
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <SidebarMenuButton
               className="h-9 rounded-lg px-3 text-sidebar-foreground/65 hover:bg-red-500/15 hover:text-red-200 max-md:h-11"

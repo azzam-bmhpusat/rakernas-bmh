@@ -1,23 +1,26 @@
 import { CalendarDays, Camera, Images } from "lucide-react";
 import { PublikasiHero } from "@/components/rakernas/publikasi-ui";
+import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getAlbumKegiatan } from "@/lib/content/server";
 import { GaleriKegiatanList } from "@/components/rakernas/galeri-kegiatan-list";
 
-/** Album foto kegiatan Rakernas (dikelola di dashboard: Kelola Konten). */
+/** Album foto kegiatan (dikelola di dashboard: Kelola Konten). */
 export async function GaleriKegiatan() {
-  const albums = await getAlbumKegiatan();
+  const access = await checkMemberAccess();
+  const albums = await getAlbumKegiatan(access.tenantId);
   if (albums.length === 0) return <p className="text-sm text-muted-foreground">Belum ada album foto.</p>;
   return <GaleriKegiatanList albums={albums} />;
 }
 
 export async function GaleriHero({ title }: { title: string }) {
-  const albums = await getAlbumKegiatan();
+  const access = await checkMemberAccess();
+  const albums = await getAlbumKegiatan(access.tenantId);
   return (
     <PublikasiHero
       title={title}
       share={{ path: "/publikasi/foto-galeri-kegiatan" }}
       badge={{ icon: Images, label: "Dokumentasi" }}
-      description="Kumpulan foto dokumentasi kegiatan Rakernas BMH dari setiap sesi dan agenda — dari pembukaan hingga penutupan."
+      description="Kumpulan foto dokumentasi kegiatan BMH dari setiap sesi dan agenda — dari pembukaan hingga penutupan."
       image="/galeri-fasilitas-hotel/ruang-acara.png"
       stats={[
         { icon: Images, value: albums.length, label: "Album" },

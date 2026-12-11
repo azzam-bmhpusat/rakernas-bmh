@@ -3,14 +3,26 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DEFAULT_EVENT_SETTINGS } from "@/lib/event-settings";
 
+vi.mock("server-only", () => ({}));
+
 const mocks = vi.hoisted(() => ({ settings: vi.fn(), read: vi.fn(), getUser: vi.fn(), rpc: vi.fn(), redirect: vi.fn() }));
+const PUSAT = { id: "pusat-tenant", slug: "pusat", nama: "BMH Pusat (Nasional)", kota: "Jakarta", isPusat: true, isActive: true };
 vi.mock("@/lib/event-settings-server", () => ({ getEventSettings: mocks.settings, readEventSettings: mocks.read }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc }) }));
+vi.mock("@/lib/auth/admin-context", () => ({
+  getAdminContext: async () => {
+    const { data: { user }, error } = await mocks.getUser();
+    if (error || !user) return null;
+    const { data: ok } = await mocks.rpc("is_admin");
+    if (!ok) return null;
+    return { user, isSuperAdmin: true, ownTenant: PUSAT, activeTenant: PUSAT, activeTenantId: PUSAT.id, isAllScope: false, allTenants: [PUSAT] };
+  },
+}));
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), redirect: mocks.redirect }));
 vi.mock("@/app/(admin)/pengaturan/actions", () => ({ saveEventSettings: vi.fn() }));
 import HomePage, { generateMetadata } from "@/app/(site)/page";
-import PengaturanPage from "@/app/(admin)/pengaturan/page";
+import { PengaturanContent } from "@/app/(admin)/pengaturan/page";
 import { EventSettingsForm } from "@/components/admin/event-settings-form";
 
 describe("event settings integration", () => {
@@ -48,31 +60,31 @@ describe("event settings integration", () => {
 
   it("denies the settings page to anonymous users before loading settings", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
-    await expect(PengaturanPage()).rejects.toThrow("NEXT_REDIRECT");
+    await expect(PengaturanContent()).rejects.toThrow("NEXT_REDIRECT");
     expect(mocks.redirect).toHaveBeenCalledWith("/admin/login");
     expect(mocks.read).not.toHaveBeenCalled();
   });
 
   it("denies the settings page to logged-in accounts without the admin role", async () => {
     mocks.rpc.mockResolvedValue({ data: false, error: null });
-    await expect(PengaturanPage()).rejects.toThrow("NEXT_REDIRECT");
+    await expect(PengaturanContent()).rejects.toThrow("NEXT_REDIRECT");
     expect(mocks.redirect).toHaveBeenCalledWith("/admin/login");
     expect(mocks.read).not.toHaveBeenCalled();
   });
 
   it("loads current persisted settings for an authenticated admin on every visit", async () => {
-    const element = await PengaturanPage();
+    const element = await PengaturanContent();
     expect(element.props.initialSettings).toEqual(settings);
     mocks.read.mockResolvedValueOnce({ settings: { ...settings, venueName: "Hasil Simpan Terbaru" }, error: null });
-    const reloaded = await PengaturanPage();
+    const reloaded = await PengaturanContent();
     expect(reloaded.props.initialSettings.venueName).toBe("Hasil Simpan Terbaru");
     expect(reloaded.key).not.toBe(element.key);
   });
 
   it("resets the form draft when a failed read recovers after refresh", async () => {
     mocks.read.mockResolvedValueOnce({ settings: DEFAULT_EVENT_SETTINGS, error: "Database tidak tersedia" });
-    const unavailable = await PengaturanPage();
-    const recovered = await PengaturanPage();
+    const unavailable = await PengaturanContent();
+    const recovered = await PengaturanContent();
     expect(unavailable.props.loadError).toBeTruthy();
     expect(recovered.props.loadError).toBeNull();
     expect(recovered.props.initialSettings).toEqual(settings);

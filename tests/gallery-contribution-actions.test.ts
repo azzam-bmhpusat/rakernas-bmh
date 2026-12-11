@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const USER_ID = "66666666-6666-4666-8666-666666666666";
+const PUSAT_ID = "11111111-1111-4111-8111-111111111111";
+const PUSAT = { id: PUSAT_ID, slug: "pusat", nama: "BMH Pusat (Nasional)", kota: "Jakarta", isPusat: true, isActive: true };
 
 const mocks = vi.hoisted(() => ({
   access: vi.fn(),
@@ -17,6 +21,15 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/auth/member-access", () => ({ checkMemberAccess: mocks.access }));
 vi.mock("@/lib/auth/admin", () => ({ getAdminUser: mocks.getAdminUser }));
+vi.mock("@/lib/auth/admin-context", () => ({
+  assertTenantAccess: (ctx: { isSuperAdmin: boolean; ownTenant: { id: string } }, id?: string | null) =>
+    Boolean(id && (ctx.isSuperAdmin || ctx.ownTenant.id === id)),
+  getAdminContext: async () => {
+    const u = await mocks.getAdminUser();
+    if (!u) return null;
+    return { user: u, isSuperAdmin: true, ownTenant: PUSAT, activeTenant: PUSAT, activeTenantId: PUSAT.id, isAllScope: false, allTenants: [PUSAT] };
+  },
+}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
@@ -28,12 +41,20 @@ vi.mock("@/lib/supabase/admin", () => ({
     },
     from: (table: string) => ({
       insert: (values: unknown) => mocks.insert(table, values),
-      delete: () => ({
-        eq: (col: string, val: unknown) => {
-          mocks.deleteEq(table, col, val);
-          return { select: () => ({ maybeSingle: mocks.deleteResult }) };
-        },
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({ data: { id: 5, tenant_id: PUSAT_ID, storage_path: `kontribusi/${USER_ID}/a.webp` }, error: null }),
+        }),
       }),
+      delete: () => {
+        const b: Record<string, unknown> = {};
+        b.eq = (col: string, val: unknown) => {
+          if (col === "id") mocks.deleteEq(table, col, val);
+          return b;
+        };
+        b.select = () => ({ maybeSingle: mocks.deleteResult });
+        return b;
+      },
     }),
   }),
 }));
@@ -43,7 +64,7 @@ import { deleteContribution, uploadContribution } from "@/app/(site)/publikasi/f
 
 const user = { id: USER_ID, email: "budi.santoso@bmh.or.id" };
 const okAccess = (profile: { nama: string | null; nama_google: string | null } = { nama: "Budi Santoso", nama_google: null }) => ({
-  user, isAdmin: false, status: "ok", profile,
+  user, isAdmin: false, isSuperAdmin: false, status: "ok", profile, tenantId: PUSAT_ID, tenant: PUSAT,
 });
 
 function form(file: unknown) {
@@ -86,8 +107,9 @@ describe("uploadContribution", () => {
     const path = mocks.upload.mock.calls[0][0] as string;
     expect(path).toMatch(new RegExp(`^kontribusi/${USER_ID}/[0-9a-f-]{36}\\.jpg$`));
     expect(mocks.insert).toHaveBeenCalledWith("gallery_contributions", {
-      uploader_id: USER_ID, uploader_name: "Budi Santoso", storage_path: path,
+      tenant_id: PUSAT_ID, uploader_id: USER_ID, uploader_name: "Budi Santoso", storage_path: path,
     });
+    expect(mocks.updateTag).toHaveBeenCalledWith(`content-kontribusi:${PUSAT_ID}`);
     expect(mocks.updateTag).toHaveBeenCalledWith("content-kontribusi");
   });
 

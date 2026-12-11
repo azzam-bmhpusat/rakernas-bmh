@@ -9,7 +9,12 @@ export const CONTENT_TAGS = {
   materi: "content-materi",
   notula: "content-notula",
   kontribusi: "content-kontribusi",
+  rundown: "content-rundown",
 } as const;
+
+export function contentTag(key: keyof typeof CONTENT_TAGS, tenantId: string): string {
+  return `${CONTENT_TAGS[key]}:${tenantId}`;
+}
 
 /** Prefix objek foto kontributor di bucket CONTENT_BUCKET. */
 export const KONTRIBUSI_PREFIX = "kontribusi";
@@ -38,6 +43,27 @@ export type NotulaSesi = { tema: string; pengisi: string; isi: string };
 export type NotulaRapat = {
   judul: string; tanggal: string; tanggalIso: string; waktu: string; tempat: string; notulis: string;
   jumlahPeserta: number; sesi: NotulaSesi[]; status: "Final" | "Draf"; driveUrl: string | null;
+};
+export type RundownPicItem = { role?: string; name: string };
+export type RundownItemView = {
+  id: number;
+  dayId: number;
+  time: string;
+  title: string;
+  section?: string;
+  note?: string;
+  details?: string[];
+  pic?: RundownPicItem[];
+  core?: boolean;
+  urutan: number;
+};
+export type RundownDayView = {
+  id: number;
+  dayNumber: number;
+  label: string;
+  tanggal: string | null;
+  urutan: number;
+  items: RundownItemView[];
 };
 
 // ---- Baris DB ----
@@ -172,6 +198,38 @@ export const notulaSchema = z.object({
 });
 
 export const highlightSchema = z.object({ nilai: text("Nilai", 20), label: text("Keterangan"), urutan });
+
+export const rundownDaySchema = z.object({
+  id: idSchema.optional().nullable(),
+  dayNumber: int("Nomor hari", 1, 30),
+  label: text("Label hari", 80),
+  tanggal: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .pipe(isoDate.nullable()),
+  urutan,
+});
+
+export const rundownPicItemSchema = z.object({
+  role: optText(60).optional().nullable().transform((v) => v || undefined),
+  name: text("Nama PIC / Narasumber", 160),
+});
+
+export const rundownItemSchema = z.object({
+  id: idSchema.optional().nullable(),
+  dayId: idSchema,
+  waktu: text("Waktu", 60),
+  judul: text("Judul agenda", 300),
+  section: optText(120).optional().nullable().transform((v) => v || null),
+  note: optText(300).optional().nullable().transform((v) => v || null),
+  details: z.array(text("Detail agenda", 300)).max(30, "Maksimal 30 sub-poin.").default([]),
+  pic: z.array(rundownPicItemSchema).max(20, "Maksimal 20 penanggung jawab.").default([]),
+  isCore: z.boolean().default(false),
+  urutan,
+});
 
 export type FieldErrors = Record<string, string>;
 export type ContentResult = { success: true } | { success: false; error: string; fieldErrors?: FieldErrors };

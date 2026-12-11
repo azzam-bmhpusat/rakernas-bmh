@@ -54,6 +54,12 @@ describe("tabel guests sudah dihapus: semua kode memakai profiles", () => {
       "app/(site)/khusus-peserta/page.tsx",
       "lib/my-qr-token.ts",
       "scripts/seed-guest-accounts.ts",
+      // Multi-tenant system checks & admin stats: bukan daftar peserta publik.
+      "app/(admin)/kelola-daerah/actions.ts",
+      "app/(admin)/kelola-daerah/page.tsx",
+      "app/auth/callback/route.ts",
+      "components/profile/attendance-history.tsx",
+      "lib/auth/admin-context.ts",
     ]);
     const bad: string[] = [];
     for (const f of sources) {

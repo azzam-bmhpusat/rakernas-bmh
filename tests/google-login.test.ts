@@ -3,6 +3,8 @@ import path from "node:path";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const mocks = vi.hoisted(() => ({
   exchangeCodeForSession: vi.fn(),
   signOut: vi.fn(),

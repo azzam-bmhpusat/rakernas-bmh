@@ -31,7 +31,7 @@ function readStoredVolume(): number {
 }
 
 /** Mendengarkan broadcast scan QR admin (Supabase Realtime) untuk layar verifikasi, plus bunyi & volume remote. */
-export function useQrVerification() {
+export function useQrVerification(channelName = QR_VERIFY_CHANNEL) {
   const supabase = useMemo(() => createClient(), []);
   const [status, setStatus] = useState<VerifyStatus>("connecting");
   const [history, setHistory] = useState<QrVerification[]>([]);
@@ -49,7 +49,7 @@ export function useQrVerification() {
     }, 0);
 
     const channel = supabase
-      .channel(QR_VERIFY_CHANNEL)
+      .channel(channelName)
       .on("broadcast", { event: QR_VERIFY_EVENT }, ({ payload }) => {
         if (!isVerification(payload) || seen.current.has(payload.id)) return;
         seen.current.add(payload.id);
@@ -79,7 +79,7 @@ export function useQrVerification() {
       clearTimeout(first);
       void supabase.removeChannel(channel);
     };
-  }, [supabase]);
+  }, [supabase, channelName]);
 
   /** Harus dipanggil dari klik: browser menahan audio sampai ada interaksi user. */
   const enableSound = useCallback(async () => {

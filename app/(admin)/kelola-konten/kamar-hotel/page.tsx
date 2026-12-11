@@ -8,14 +8,20 @@ import { KontenHeader, requireAdminPage } from "../shared";
 export const instant = false;
 
 export default async function KelolaKamarHotelPage() {
-  await requireAdminPage();
+  const ctx = await requireAdminPage();
+  const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
   const db = createAdminClient();
   const [rooms, info, kontak, peserta] = await Promise.all([
-    readAdminRows<RoomRow>("hotel_rooms", ROOM_SELECT),
-    readAdminRows<ContentRowData>("hotel_info_items"),
-    db.from("hotel_contact").select("nama, whatsapp").eq("id", 1).maybeSingle(),
-    db.from("profiles").select("id, nama, perwakilan_daerah, hotel_room_occupants(room_id)")
-      .neq("role", "user").not("nama", "is", null).order("nama"),
+    readAdminRows<RoomRow>("hotel_rooms", activeTenant.id, ROOM_SELECT),
+    readAdminRows<ContentRowData>("hotel_info_items", activeTenant.id),
+    db.from("hotel_contact").select("nama, whatsapp").eq("tenant_id", activeTenant.id).maybeSingle(),
+    db
+      .from("profiles")
+      .select("id, nama, perwakilan_daerah, hotel_room_occupants(room_id)")
+      .eq("tenant_id", activeTenant.id)
+      .neq("role", "user")
+      .not("nama", "is", null)
+      .order("nama"),
   ]);
 
   const pesertaOptions: PesertaOption[] = (peserta.data ?? []).map((p) => {
@@ -30,6 +36,7 @@ export default async function KelolaKamarHotelPage() {
         title="Informasi Kamar Hotel"
         description="Kamar, penghuni (semua akun kecuali role user), info & ketentuan, serta kontak akomodasi."
         publicHref="/informasi-kamar-hotel"
+        tenantName={activeTenant.nama}
       />
       <RoomManager
         rooms={rooms.map(({ hotel_room_occupants, ...r }) => ({ ...r, penghuni: hotel_room_occupants.map((o) => o.profile_id) }))}

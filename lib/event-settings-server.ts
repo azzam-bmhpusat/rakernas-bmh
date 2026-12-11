@@ -1,25 +1,43 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicServerClient } from "@/lib/supabase/server";
-import { DEFAULT_EVENT_SETTINGS, EVENT_SETTINGS_CACHE_TAG, type EventSettings } from "@/lib/event-settings";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getPusatTenant } from "@/lib/tenant-server";
+import { DEFAULT_EVENT_SETTINGS, EVENT_SETTINGS_CACHE_TAG, eventSettingsTag, type EventSettings } from "@/lib/event-settings";
 import { eventSettingsFromRow } from "@/lib/event-settings-validation";
 
-export const EVENT_SETTINGS_COLUMNS = "venue_name,venue_address,maps_url,latitude,longitude,starts_at,ends_at,footer_url,updated_at";
-export const SETTINGS_LOAD_ERROR = "Pengaturan acara belum dapat dimuat. Pastikan migrasi 0005_event_settings.sql telah diterapkan, lalu muat ulang halaman.";
+export const EVENT_SETTINGS_COLUMNS = "event_name,venue_name,venue_address,maps_url,latitude,longitude,starts_at,ends_at,footer_url,updated_at";
+export const SETTINGS_LOAD_ERROR = "Pengaturan acara belum dapat dimuat. Pastikan migrasi pengaturan acara telah diterapkan, lalu muat ulang halaman.";
 
-export async function readEventSettings(): Promise<{ settings: EventSettings; error: string | null }> {
+export async function readEventSettings(tenantId?: string): Promise<{ settings: EventSettings; error: string | null }> {
   try {
-    const { data, error } = await createPublicServerClient().from("event_settings")
-      .select(EVENT_SETTINGS_COLUMNS).eq("id", 1).single();
+    let query = createPublicServerClient().from("event_settings").select(EVENT_SETTINGS_COLUMNS);
+    if (tenantId) {
+      query = query.eq("tenant_id", tenantId);
+    } else {
+      const pusat = await getPusatTenant();
+      query = query.eq("tenant_id", pusat.id);
+    }
+    const { data, error } = await query.maybeSingle();
     const settings = !error && data ? eventSettingsFromRow(data) : null;
     if (settings) return { settings, error: null };
   } catch { /* Beranda tetap tersedia ketika database tidak dapat dihubungi. */ }
   return { settings: DEFAULT_EVENT_SETTINGS, error: SETTINGS_LOAD_ERROR };
 }
 
-export async function getEventSettings(): Promise<EventSettings> {
+async function getCachedEventSettings(tenantId: string): Promise<EventSettings> {
   "use cache";
-  cacheTag(EVENT_SETTINGS_CACHE_TAG);
+  cacheTag(EVENT_SETTINGS_CACHE_TAG, eventSettingsTag(tenantId));
   cacheLife({ stale: 60, revalidate: 60, expire: 300 });
-  return (await readEventSettings()).settings;
+  const { data, error } = await createAdminClient()
+    .from("event_settings")
+    .select(EVENT_SETTINGS_COLUMNS)
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  return (!error && data ? eventSettingsFromRow(data) : null) ?? DEFAULT_EVENT_SETTINGS;
+}
+
+export async function getEventSettings(tenantId?: string): Promise<EventSettings> {
+  const resolvedId = tenantId ?? (await getPusatTenant()).id;
+  return getCachedEventSettings(resolvedId);
 }

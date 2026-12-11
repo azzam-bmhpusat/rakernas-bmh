@@ -6,8 +6,18 @@ import { EMPTY_PROFILE, filterUsers, NO_JABATAN, type UserRow } from "@/lib/user
 vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), loadUsers: vi.fn() }));
+const PUSAT = { id: "t-pusat", slug: "pusat", nama: "BMH Pusat (Nasional)", kota: "Jakarta", isPusat: true, isActive: true };
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc }),
+}));
+vi.mock("@/lib/auth/admin-context", () => ({
+  getAdminContext: async () => {
+    const { data: { user }, error } = await mocks.getUser();
+    if (error || !user) return null;
+    const { data: ok } = await mocks.rpc("is_admin");
+    if (!ok) return null;
+    return { user, isSuperAdmin: true, ownTenant: PUSAT, activeTenant: PUSAT, activeTenantId: PUSAT.id, isAllScope: false, allTenants: [PUSAT] };
+  },
 }));
 vi.mock("@/lib/user-list", () => ({ loadUsers: mocks.loadUsers }));
 

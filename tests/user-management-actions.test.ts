@@ -7,10 +7,13 @@ vi.mock("server-only", () => ({}));
 const ME = "11111111-1111-4111-8111-111111111111";
 const OTHER_ADMIN = "22222222-2222-4222-8222-222222222222";
 const TARGET = "33333333-3333-4333-8333-333333333333";
+const TENANT_PUSAT_ID = "44444444-4444-4444-8444-444444444444";
+const PUSAT_TENANT = { id: TENANT_PUSAT_ID, slug: "pusat", nama: "BMH Pusat (Nasional)", kota: "Jakarta", isPusat: true, isActive: true };
 
 interface Profile {
   id: string;
   role: "admin" | "peserta" | "user";
+  tenant_id?: string;
 }
 
 const state = vi.hoisted(() => ({
@@ -36,6 +39,25 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc }),
 }));
+vi.mock("@/lib/auth/admin-context", () => ({
+  assertTenantAccess: (ctx: { isSuperAdmin: boolean; ownTenant: { id: string } }, id?: string | null) =>
+    Boolean(id && (ctx.isSuperAdmin || ctx.ownTenant.id === id)),
+  getAdminContext: async () => {
+    const { data: { user }, error } = await mocks.getUser();
+    if (error || !user) return null;
+    const { data: ok } = await mocks.rpc("is_admin");
+    if (!ok) return null;
+    return {
+      user,
+      isSuperAdmin: true,
+      ownTenant: PUSAT_TENANT,
+      activeTenant: PUSAT_TENANT,
+      activeTenantId: PUSAT_TENANT.id,
+      isAllScope: false,
+      allTenants: [PUSAT_TENANT],
+    };
+  },
+}));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mocks.createAdminClient }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
@@ -50,8 +72,10 @@ import {
 function profilesTable() {
   const filters: { op: string; col: string; val: unknown }[] = [];
   let updateValues: Record<string, unknown> | null = null;
-  const rows = () =>
-    (state.profiles as Profile[]).filter((p) =>
+    const rows = () =>
+    (state.profiles as Profile[])
+      .map((p) => ({ tenant_id: TENANT_PUSAT_ID, ...p }))
+      .filter((p) =>
       filters.every((f) => {
         const v = (p as unknown as Record<string, unknown>)[f.col];
         return f.op === "eq" ? v === f.val : v !== f.val;
@@ -142,15 +166,20 @@ describe("createUserAction", () => {
   it("membuat peserta: peran profil ditetapkan sesuai pilihan", async () => {
     const res = await createUserAction({ email: "  Baru@BMH.or.id ", password: "rahasia123", role: "peserta" });
     expect(res).toMatchObject({ success: true, message: expect.stringContaining("Peserta") });
-    expect(mocks.createUser).toHaveBeenCalledWith({ email: "baru@bmh.or.id", password: "rahasia123", email_confirm: true });
-    expect(mocks.profileUpdates).toEqual([{ values: { role: "peserta" }, id: TARGET }]);
+    expect(mocks.createUser).toHaveBeenCalledWith({
+      email: "baru@bmh.or.id",
+      password: "rahasia123",
+      email_confirm: true,
+      app_metadata: { tenant_id: TENANT_PUSAT_ID },
+    });
+    expect(mocks.profileUpdates).toEqual([{ values: { role: "peserta", tenant_id: TENANT_PUSAT_ID }, id: TARGET }]);
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/manajemen-user");
   });
 
   it("membuat admin baru: peran profil dinaikkan menjadi admin", async () => {
     const res = await createUserAction({ email: "adm@bmh.or.id", password: "rahasia123", role: "admin" });
     expect(res).toMatchObject({ success: true, message: expect.stringContaining("Admin") });
-    expect(mocks.profileUpdates).toEqual([{ values: { role: "admin" }, id: TARGET }]);
+    expect(mocks.profileUpdates).toEqual([{ values: { role: "admin", tenant_id: TENANT_PUSAT_ID }, id: TARGET }]);
   });
 
   it("membatalkan akun bila peran admin gagal ditetapkan", async () => {
@@ -168,7 +197,7 @@ describe("createUserAction", () => {
     );
     expect(res).toMatchObject({ success: true });
     expect(mocks.profileUpdates).toEqual([
-      { values: { nama: "Budi Santoso", no_whatsapp: "081234567890", role: "user" }, id: TARGET },
+      { values: { nama: "Budi Santoso", no_whatsapp: "081234567890", role: "user", tenant_id: TENANT_PUSAT_ID }, id: TARGET },
     ]);
   });
 
@@ -347,8 +376,8 @@ describe("pemasangan rute & navigasi", () => {
 
   it("halaman memeriksa admin sebelum memakai service role", () => {
     const page = read("app", "(admin)", "manajemen-user", "page.tsx");
-    expect(page).toContain("getAdminUser");
-    expect(page.indexOf("getAdminUser(supabase)")).toBeLessThan(page.indexOf("await loadUsers()"));
+    expect(page).toContain("getAdminContext");
+    expect(page.indexOf("getAdminContext(")).toBeLessThan(page.indexOf("await loadUsers("));
     expect(page).toContain("/admin/login?error=forbidden");
   });
 });

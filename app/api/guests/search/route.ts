@@ -2,6 +2,7 @@ import { INVITED_GUESTS_CONTENT } from "@/content/rakernas";
 import { avatarPublicUrl } from "@/lib/avatar";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicServerClient } from "@/lib/supabase/server";
+import { getTenantBySlug } from "@/lib/tenant-server";
 import {
   buildGuestSearchFilter,
   GUEST_SEARCH_PAGE_SIZE,
@@ -35,17 +36,29 @@ async function getGuestAvatars(ids: string[], signal: AbortSignal) {
 }
 
 export async function GET(request: Request) {
-  const params = parseGuestSearchParams(new URL(request.url).searchParams);
+  const url = new URL(request.url);
+  const params = parseGuestSearchParams(url.searchParams);
   if (!params) {
     return Response.json({ message: INVITED_GUESTS_CONTENT.invalidRequest }, { status: 400, headers });
   }
 
+  const daerahParam = url.searchParams.get("daerah")?.trim().toLowerCase() || null;
+
   try {
+    const tenant = await getTenantBySlug(daerahParam);
+    if (!tenant) {
+      return Response.json(
+        { guests: [], total: 0, page: params.page, pageSize: GUEST_SEARCH_PAGE_SIZE } satisfies GuestSearchResponse,
+        { headers }
+      );
+    }
+
     const supabase = createPublicServerClient();
     const start = (params.page - 1) * GUEST_SEARCH_PAGE_SIZE;
     const { data, count, error } = await supabase
       .from("profiles")
       .select("id, nama, perwakilan_daerah, jabatan", { count: "exact" })
+      .eq("tenant_id", tenant.id)
       .not("nama", "is", null)
       .or(buildGuestSearchFilter(params.query))
       .order("nama", { ascending: true })

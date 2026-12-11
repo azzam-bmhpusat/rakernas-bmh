@@ -29,6 +29,10 @@ export interface UserRow {
   id: string;
   email: string;
   role: UserRole;
+  /** Tenant wilayah pengguna (opsional di mock unit test lama). */
+  tenantId?: string;
+  tenantSlug?: string;
+  tenantNama?: string;
   /** Data peserta dari tabel profiles; kolom kosong bernilai null. */
   profile: UserProfile;
   /** Nomor kamar hotel (hotel_room_occupants); null bila belum mendapat kamar. */
@@ -81,6 +85,8 @@ export interface UserFilter {
   kehadiran?: KehadiranFilter;
   /** Default "all". */
   kamar?: KamarFilter;
+  /** Filter tenantId (dipakai mode Semua Daerah). Default "all". */
+  tenant?: string;
 }
 
 /** Field profil yang ikut dicari oleh kotak pencarian. */
@@ -95,13 +101,14 @@ const SEARCH_FIELDS = [
   "keterangan_kehadiran",
 ] as const satisfies readonly (keyof UserProfile)[];
 
-type SearchableUser = Pick<UserRow, "email" | "role" | "banned" | "profile" | "kamar">;
+type SearchableUser = Pick<UserRow, "email" | "role" | "banned" | "profile" | "kamar" | "tenantId" | "tenantNama">;
 
 /** Cocokkan teks bebas ke email, peran, status, nomor kamar, dan data profil (tidak peka huruf besar/kecil). */
 function matchesSearch(u: SearchableUser, needle: string): boolean {
   const haystack = [
     u.email,
     u.kamar ?? "",
+    u.tenantNama ?? "",
     ROLE_LABEL[u.role],
     u.banned ? "nonaktif" : "aktif",
     PROFILE_STATUS_LABEL[profileStatus(u.profile).status],
@@ -118,10 +125,11 @@ function matchesSearch(u: SearchableUser, needle: string): boolean {
 /** Filter yang sama dipakai tabel (client) dan ekspor Excel/PDF (server). */
 export function filterUsers<T extends SearchableUser>(
   users: T[],
-  { status, jabatan, q, kehadiran = "all", kamar = "all" }: UserFilter
+  { status, jabatan, q, kehadiran = "all", kamar = "all", tenant = "all" }: UserFilter
 ): T[] {
   const needle = q.trim().toLowerCase();
   return users.filter((u) => {
+    if (tenant !== "all" && u.tenantId !== tenant) return false;
     if (status === "inactive" ? !u.banned : status !== "all" && u.role !== status) return false;
     if (jabatan === NO_JABATAN ? u.profile.jabatan : jabatan !== ALL_JABATAN && u.profile.jabatan !== jabatan) return false;
     if (kehadiran !== "all" && (u.profile.keterangan_kehadiran ?? "none") !== kehadiran) return false;

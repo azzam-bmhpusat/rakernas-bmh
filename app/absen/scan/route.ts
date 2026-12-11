@@ -8,20 +8,30 @@ import {
   createDeviceId,
   createTicket,
   isValidDeviceId,
-  verifyQrToken,
+  verifyQrTokenTenant,
 } from "@/lib/absen-token";
+import { getTenantBySlug } from "@/lib/tenant-server";
 
 /**
  * Titik masuk dari QR dinamis: /absen/scan?t=<token>.
- * Token valid → beri tiket sekali pakai (cookie httpOnly) lalu alihkan ke /absen
- * sehingga URL di address bar tidak lagi membawa token yang bisa dibagikan.
+ * Token valid → verifikasi tenant aktif → beri tiket sekali pakai (cookie httpOnly) lalu alihkan ke /absen.
  */
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get("t");
   const target = request.nextUrl.clone();
   target.search = "";
 
-  if (!verifyQrToken(token)) {
+  const tenantSlug = verifyQrTokenTenant(token);
+  if (!tenantSlug) {
+    target.pathname = "/absen";
+    target.searchParams.set("e", "qr");
+    const res = NextResponse.redirect(target, 303);
+    res.headers.set("Cache-Control", "no-store");
+    return res;
+  }
+
+  const tenant = await getTenantBySlug(tenantSlug);
+  if (!tenant) {
     target.pathname = "/absen";
     target.searchParams.set("e", "qr");
     const res = NextResponse.redirect(target, 303);
@@ -33,7 +43,7 @@ export async function GET(request: NextRequest) {
   const res = NextResponse.redirect(target, 303);
   res.headers.set("Cache-Control", "no-store");
 
-  const { value } = createTicket();
+  const { value } = createTicket(tenant.slug);
   res.cookies.set(TICKET_COOKIE, value, {
     ...cookieBaseOptions(),
     maxAge: Math.floor(TICKET_TTL_MS / 1000),

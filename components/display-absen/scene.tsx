@@ -28,6 +28,7 @@ import {
   type SeatEntry,
   type V3,
 } from "@/lib/display-absen-model";
+import { tenantDisplayPath } from "@/lib/tenant";
 import { useDisplayRealtime } from "@/components/display-anatomy/use-display-realtime";
 import { useAspect } from "./use-aspect";
 import { useDemoLive } from "./demo";
@@ -46,13 +47,14 @@ export function AbsenScene({ demo, ...data }: Props) {
   return demo ? <DemoHost {...data} /> : <RealHost {...data} />;
 }
 
-function RealHost({ eventName, activeSession, guests, attendances }: DisplayAnatomyData) {
+function RealHost({ tenantId, tenantSlug, eventName, activeSession, guests, attendances }: DisplayAnatomyData) {
   const live = useDisplayRealtime({
     initialSession: activeSession,
     initialGuests: guests,
     initialAttendances: attendances,
-    basePath: "/display-absen",
-    channelName: "attendances-display-absen",
+    tenantId,
+    basePath: tenantDisplayPath(tenantSlug, "display-absen"),
+    channelName: `attendances-display-absen:${tenantSlug}`,
   });
   return <Hall eventName={eventName} live={live} />;
 }

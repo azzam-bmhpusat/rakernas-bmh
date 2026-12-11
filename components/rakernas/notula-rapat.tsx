@@ -1,23 +1,29 @@
 import { CalendarDays, Mic, NotebookPen } from "lucide-react";
 import { PublikasiHero } from "@/components/rakernas/publikasi-ui";
+import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getKeputusanKunci, getNotulaRapat } from "@/lib/content/server";
 import { NotulaRapatList } from "@/components/rakernas/notula-rapat-list";
 
-/** Notula rapat Rakernas (dikelola di dashboard: Kelola Konten). */
+/** Notula rapat (dikelola di dashboard: Kelola Konten). */
 export async function NotulaRapat() {
-  const [notula, kunci] = await Promise.all([getNotulaRapat(), getKeputusanKunci()]);
+  const access = await checkMemberAccess();
+  const [notula, kunci] = await Promise.all([
+    getNotulaRapat(access.tenantId),
+    getKeputusanKunci(access.tenantId),
+  ]);
   if (notula.length === 0) return <p className="text-sm text-muted-foreground">Belum ada notula rapat.</p>;
   return <NotulaRapatList notula={notula} kunci={kunci} />;
 }
 
 export async function NotulaHero({ title }: { title: string }) {
-  const notula = await getNotulaRapat();
+  const access = await checkMemberAccess();
+  const notula = await getNotulaRapat(access.tenantId);
   return (
     <PublikasiHero
       title={title}
       share={{ path: "/publikasi/notula-rapat" }}
       badge={{ icon: NotebookPen, label: "Hasil Rapat" }}
-      description="Notula dan ringkasan keputusan rapat Rakernas BMH sebagai acuan tindak lanjut seluruh perwakilan."
+      description="Notula dan ringkasan keputusan rapat sebagai acuan tindak lanjut seluruh peserta."
       image="/galeri-fasilitas-hotel/belakang-gedung.jpg"
       stats={[
         { icon: NotebookPen, value: notula.length, label: "Notula" },

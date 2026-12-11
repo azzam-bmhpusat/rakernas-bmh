@@ -1,5 +1,8 @@
 import { Suspense } from "react";
-import { createPublicServerClient } from "@/lib/supabase/server";
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminContext } from "@/lib/auth/admin-context";
 import {
   SessionManager,
   type AdminSessionItem,
@@ -17,14 +20,24 @@ function SesiSkeleton() {
 }
 
 async function SesiContent() {
-  const supabase = createPublicServerClient();
+  await connection();
+  const ctx = await getAdminContext();
+  if (!ctx) redirect("/admin/login?error=forbidden");
+
+  const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
+  const db = createAdminClient();
 
   const [sessRes, attendancesRes] = await Promise.all([
-    supabase
+    db
       .from("sessions")
       .select("id, slug, nama, tanggal, hari, is_active")
+      .eq("tenant_id", activeTenant.id)
+      .order("hari", { ascending: true })
       .order("id", { ascending: true }),
-    supabase.from("attendances").select("id, session_id"),
+    db
+      .from("attendances")
+      .select("id, session_id")
+      .eq("tenant_id", activeTenant.id),
   ]);
 
   const rawSessions = sessRes.data || [];
@@ -53,6 +66,8 @@ async function SesiContent() {
         <SessionManager
           initialSessions={adminSessions}
           attendancesCountBySession={attendancesCountBySession}
+          activeTenantSlug={activeTenant.slug}
+          activeTenantName={activeTenant.nama}
         />
       </CardContent>
     </Card>

@@ -19,9 +19,15 @@ const STATUS_TEXT = {
  * Layar QR presensi: QR di tengah, figur Anatomy realtime di kiri & kanan, pas 1 layar.
  * Satu warna latar (#FBFBFA); pemisah hanya garis tipis dan garis titik-titik.
  */
-export function LiveBoard({ eventName }: { eventName: string }) {
+export function LiveBoard({
+  eventName,
+  tenantId,
+}: {
+  eventName: string;
+  tenantId?: string;
+}) {
   const sesi = useSearchParams().get("sesi");
-  const { status, ready, ...snapshot } = useLiveAttendance(sesi);
+  const { status, ready, ...snapshot } = useLiveAttendance(sesi, tenantId);
   const sessionText = ready ? openLabel(snapshot.sessions) : "Memuat sesi…";
   const isOpen = snapshot.sessions.length > 0;
 

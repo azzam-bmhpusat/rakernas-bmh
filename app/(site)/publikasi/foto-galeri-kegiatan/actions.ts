@@ -2,19 +2,25 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath, updateTag } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getAdminUser } from "@/lib/auth/admin";
+import { assertTenantAccess, getAdminContext } from "@/lib/auth/admin-context";
 import { checkMemberAccess } from "@/lib/auth/member-access";
 import {
-  CONTENT_BUCKET, CONTENT_TAGS, KONTRIBUSI_PREFIX, contentImageError, idSchema, type ContentResult,
+  CONTENT_BUCKET,
+  CONTENT_TAGS,
+  contentTag,
+  KONTRIBUSI_PREFIX,
+  contentImageError,
+  idSchema,
+  type ContentResult,
 } from "@/lib/content/schema";
 
 const GALERI_PATHS = ["/publikasi/foto-galeri-kegiatan", "/publikasi/foto-galeri-kegiatan/kontributor"];
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
-function refresh() {
-  updateTag(CONTENT_TAGS.kontribusi);
+function refresh(tenantId?: string | null, isPusat = true) {
+  if (tenantId) updateTag(contentTag("kontribusi", tenantId));
+  if (!tenantId || isPusat) updateTag(CONTENT_TAGS.kontribusi);
   for (const p of GALERI_PATHS) revalidatePath(p);
 }
 
@@ -24,11 +30,11 @@ function uploaderName(profile: { nama: string | null; nama_google: string | null
   return name.slice(0, 120);
 }
 
-/** Kirim satu foto kontributor. Aturan akses sama dengan halaman galeri (ProfileGate). */
+/** Kirim satu foto kontributor pada tenant akun pengirim. */
 export async function uploadContribution(formData: FormData): Promise<ContentResult> {
-  const { user, status, profile } = await checkMemberAccess();
+  const { user, status, profile, tenantId, tenant } = await checkMemberAccess();
   if (!user || status === "login") return { success: false, error: "Sesi berakhir. Silakan login ulang." };
-  if (status === "not_participant") return { success: false, error: "Akun Anda belum terdaftar sebagai peserta." };
+  if (status === "not_participant" || !tenantId) return { success: false, error: "Akun Anda belum terdaftar sebagai peserta." };
 
   const file = formData.get("foto");
   const fileError = contentImageError(file);
@@ -42,6 +48,7 @@ export async function uploadContribution(formData: FormData): Promise<ContentRes
   if (uploadError) return { success: false, error: "Gagal mengunggah foto. Coba lagi." };
 
   const { error } = await db.from("gallery_contributions").insert({
+    tenant_id: tenantId,
     uploader_id: user.id,
     uploader_name: uploaderName(profile, user.email),
     storage_path: path,
@@ -51,24 +58,42 @@ export async function uploadContribution(formData: FormData): Promise<ContentRes
     return { success: false, error: "Gagal menyimpan foto. Coba lagi." };
   }
 
-  refresh();
+  refresh(tenantId, tenant?.isPusat ?? false);
   return { success: true };
 }
 
-/** Hapus foto kontributor: hanya admin. */
+/** Hapus foto kontributor: hanya admin pada tenant foto tsb (atau Super Admin). */
 export async function deleteContribution(rawId: unknown): Promise<ContentResult> {
-  if (!(await getAdminUser(await createClient()))) {
+  const ctx = await getAdminContext({ allowAllScope: true });
+  if (!ctx) {
     return { success: false, error: "Hanya admin yang dapat menghapus foto." };
   }
   const id = idSchema.safeParse(rawId);
   if (!id.success) return { success: false, error: "Data tidak valid." };
 
   const db = createAdminClient();
-  const { data, error } = await db.from("gallery_contributions").delete().eq("id", id.data).select("storage_path").maybeSingle();
+  const { data: existing } = await db
+    .from("gallery_contributions")
+    .select("id, tenant_id, storage_path")
+    .eq("id", id.data)
+    .maybeSingle();
+  if (!existing) return { success: false, error: "Foto tidak ditemukan." };
+  if (!assertTenantAccess(ctx, existing.tenant_id as string)) {
+    return { success: false, error: "Akses ditolak. Foto milik wilayah lain." };
+  }
+
+  const { data, error } = await db
+    .from("gallery_contributions")
+    .delete()
+    .eq("id", id.data)
+    .eq("tenant_id", existing.tenant_id as string)
+    .select("storage_path")
+    .maybeSingle();
   if (error) return { success: false, error: "Gagal menghapus foto. Coba lagi." };
   if (!data) return { success: false, error: "Foto tidak ditemukan." };
   await db.storage.from(CONTENT_BUCKET).remove([data.storage_path as string]);
 
-  refresh();
+  const targetTenant = ctx.allTenants.find((t) => t.id === existing.tenant_id);
+  refresh(existing.tenant_id as string, targetTenant?.isPusat ?? false);
   return { success: true };
 }

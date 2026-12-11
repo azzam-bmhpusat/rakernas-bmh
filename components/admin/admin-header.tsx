@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useTransition } from "react";
 import { ArrowUpRight, ChevronDown, LogOut, Settings, ShieldCheck } from "lucide-react";
 import { logoutAdmin } from "@/app/admin/actions";
+import { TenantSwitcher } from "@/components/admin/tenant-switcher";
+import { tenantHomePath, type TenantInfo } from "@/lib/tenant";
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
   BreadcrumbPage, BreadcrumbSeparator,
@@ -18,8 +20,13 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 
 const PAGE_LABELS: Record<string, string> = {
   "/dashboard": "Dashboard Analitik",
+  "/kelola-daerah": "Kelola Daerah",
   "/rekap-kehadiran": "Rekap Kehadiran",
+  "/scan-absen": "Scan QR Absensi",
   "/kelola-sesi-acara": "Kelola Sesi Acara",
+  "/kelola-konten/rundown": "Rundown Acara",
+  "/kelola-konten/notula-rapat/baru": "Buat Notula Rapat",
+  "/kelola-konten": "Kelola Konten",
   "/manajemen-user": "Manajemen User",
   "/pengaturan": "Pengaturan",
 };
@@ -27,12 +34,28 @@ const PAGE_LABELS: Record<string, string> = {
 const menuItemClass =
   "min-h-10 cursor-pointer gap-2.5 rounded-lg px-3 text-ink focus:bg-secondary focus:text-primary not-data-[variant=destructive]:focus:**:text-primary data-highlighted:bg-secondary data-highlighted:text-primary";
 
-export function AdminHeader() {
+interface AdminHeaderProps {
+  isSuperAdmin: boolean;
+  ownTenant: TenantInfo;
+  activeTenant: TenantInfo | null;
+  isAllScope: boolean;
+  tenants: TenantInfo[];
+}
+
+export function AdminHeader({
+  isSuperAdmin,
+  ownTenant,
+  activeTenant,
+  isAllScope,
+  tenants,
+}: AdminHeaderProps) {
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
   const page = Object.entries(PAGE_LABELS).find(
     ([href]) => pathname === href || pathname.startsWith(`${href}/`),
   )?.[1] ?? "Panel Admin";
+
+  const siteHref = tenantHomePath(activeTenant?.slug ?? ownTenant.slug);
 
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-background/95 px-4 backdrop-blur-md sm:gap-4 md:h-20">
@@ -61,8 +84,15 @@ export function AdminHeader() {
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <TenantSwitcher
+          isSuperAdmin={isSuperAdmin}
+          ownTenant={ownTenant}
+          activeTenant={activeTenant}
+          isAllScope={isAllScope}
+          tenants={tenants}
+        />
         <Link
-          href="/"
+          href={siteHref}
           target="_blank"
           rel="noopener noreferrer"
           className="hidden h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-ink-muted transition-colors hover:bg-secondary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex"
@@ -84,8 +114,12 @@ export function AdminHeader() {
               <ShieldCheck aria-hidden="true" className="size-4" />
             </span>
             <span className="hidden min-w-0 flex-col leading-tight sm:flex">
-              <span className="text-xs font-semibold text-primary">Administrator</span>
-              <span className="mt-0.5 text-[10px] text-ink-muted">Rakernas BMH</span>
+              <span className="text-xs font-semibold text-primary">
+                {isSuperAdmin ? "Super Admin" : "Admin Daerah"}
+              </span>
+              <span className="mt-0.5 max-w-[120px] truncate text-[10px] text-ink-muted">
+                {activeTenant?.nama ?? (isAllScope ? "Semua Daerah" : ownTenant.nama)}
+              </span>
             </span>
             <ChevronDown aria-hidden="true" className="size-3.5 text-ink-muted transition-transform group-data-popup-open/admin:rotate-180" />
           </DropdownMenuTrigger>
@@ -100,7 +134,7 @@ export function AdminHeader() {
                 <Settings aria-hidden="true" />
                 Pengaturan
               </DropdownMenuItem>
-              <DropdownMenuItem className={menuItemClass} render={<Link href="/" target="_blank" rel="noopener noreferrer" />}>
+              <DropdownMenuItem className={menuItemClass} render={<Link href={siteHref} target="_blank" rel="noopener noreferrer" />}>
                 <ArrowUpRight aria-hidden="true" />
                 Lihat situs
               </DropdownMenuItem>

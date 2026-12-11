@@ -17,9 +17,19 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 
-interface Props { initialSettings: EventSettings; loadError?: string | null }
+interface Props {
+  initialSettings: EventSettings;
+  loadError?: string | null;
+  tenantName?: string;
+  homeHref?: string;
+}
 
-export function EventSettingsForm({ initialSettings, loadError }: Props) {
+export function EventSettingsForm({
+  initialSettings,
+  loadError,
+  tenantName = "BMH Pusat",
+  homeHref = "/",
+}: Props) {
   const [values, setValues] = useState(() => toEventSettingsForm(initialSettings));
   const [errors, setErrors] = useState<EventSettingsFieldErrors>({});
   const [feedback, setFeedback] = useState<{ success: boolean; text: string } | null>(null);
@@ -100,9 +110,9 @@ export function EventSettingsForm({ initialSettings, loadError }: Props) {
   return (
     <form onSubmit={submit} noValidate className="min-w-0 w-full space-y-6">
       <div className="space-y-2">
-        <Badge variant="secondary">Beranda</Badge>
+        <Badge variant="secondary">{tenantName}</Badge>
         <h1 className="font-heading text-2xl font-semibold text-primary md:text-3xl">Pengaturan Acara</h1>
-        <p className="text-sm text-muted-foreground">Atur lokasi, tautan penyelenggara, dan jadwal yang ditampilkan di beranda.</p>
+        <p className="text-sm text-muted-foreground">Atur nama acara, lokasi, tautan penyelenggara, dan jadwal yang ditampilkan di beranda {tenantName}.</p>
       </div>
       {loadError && (
         <Card className="border-destructive/40">
@@ -115,10 +125,11 @@ export function EventSettingsForm({ initialSettings, loadError }: Props) {
       <fieldset disabled={isPending || Boolean(loadError)} className="min-w-0 space-y-6 disabled:opacity-70">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><MapPin className="size-5 text-primary" />Lokasi acara</CardTitle>
-            <CardDescription>Tentukan tempat dan titik peta. Alamat diisi secara manual.</CardDescription>
+            <CardTitle className="flex items-center gap-2"><MapPin className="size-5 text-primary" />Identitas &amp; Lokasi acara</CardTitle>
+            <CardDescription>Tentukan nama acara, tempat, dan titik peta.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
+            <div className="space-y-2"><Label htmlFor="eventName">Nama acara</Label><Input {...fieldProps("eventName")} maxLength={200} />{fieldError("eventName")}</div>
             <div className="space-y-2"><Label htmlFor="venueName">Nama tempat</Label><Input {...fieldProps("venueName")} maxLength={200} autoComplete="organization" />{fieldError("venueName")}</div>
             <div className="space-y-2"><Label htmlFor="venueAddress">Alamat</Label><Textarea {...fieldProps("venueAddress")} className="min-h-24 w-full text-base md:text-sm" maxLength={1000} autoComplete="street-address" />{fieldError("venueAddress")}</div>
             <div className="space-y-2"><Label htmlFor="mapsUrl">Tautan Google Maps</Label><Input {...fieldProps("mapsUrl")} type="url" placeholder="https://maps.google.com/…" />{fieldError("mapsUrl")}</div>
@@ -161,7 +172,7 @@ export function EventSettingsForm({ initialSettings, loadError }: Props) {
             {isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
             {isPending ? "Menyimpan…" : "Simpan Pengaturan"}
           </Button>
-          <Button variant="outline" className="min-h-11 w-full sm:w-auto" nativeButton={false} render={<a href="/" target="_blank" rel="noopener noreferrer" />}><ExternalLink className="size-4" />Lihat beranda</Button>
+          <Button variant="outline" className="min-h-11 w-full sm:w-auto" nativeButton={false} render={<a href={homeHref} target="_blank" rel="noopener noreferrer" />}><ExternalLink className="size-4" />Lihat beranda</Button>
         </div>
       </fieldset>
       <div aria-live="polite" aria-atomic="true">{feedback && <p className={`text-sm ${feedback.success ? "text-primary" : "text-destructive"}`} role={feedback.success ? "status" : "alert"}>{feedback.text}</p>}</div>

@@ -11,6 +11,11 @@ export const QR_VERIFY_HISTORY = 6;
 export const QR_VERIFY_VOLUME_EVENT = "volume";
 export const DEFAULT_SCAN_VOLUME = 0.6;
 
+/** Channel broadcast Verifikasi QR terisolasi per tenant (Pusat tetap "qr-verifikasi"). */
+export function qrVerifyChannel(tenantSlug = "pusat"): string {
+  return !tenantSlug || tenantSlug === "pusat" ? QR_VERIFY_CHANNEL : `${QR_VERIFY_CHANNEL}:${tenantSlug}`;
+}
+
 export type VerificationStatus = "ok" | "already" | "error";
 
 export interface QrVerification {

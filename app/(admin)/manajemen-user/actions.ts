@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getAdminUser } from "@/lib/auth/admin";
+import { assertTenantAccess, getAdminContext, type AdminContext } from "@/lib/auth/admin-context";
+import type { TenantInfo } from "@/lib/tenant";
 import { isBanned } from "@/lib/user-row";
 import { IMPORT_MAX_BYTES, parseUserImportWorkbook } from "@/lib/user-import";
 import { adminProfileSchema, type AdminProfileInput } from "@/lib/profile-contact";
@@ -13,6 +13,7 @@ import {
   userIdSchema,
   type CreateUserInput,
   type UpdateUserInput,
+  isRoleAllowedForTenant,
   toUserRole,
   ROLE_LABEL,
   type UserRole,
@@ -29,29 +30,39 @@ const DENIED: UserActionResult = {
   error: "Akses ditolak. Anda harus login sebagai admin.",
 };
 
+const CROSS_TENANT_DENIED: UserActionResult = {
+  success: false,
+  error: "Akses ditolak. Anda hanya dapat mengelola pengguna di wilayah Anda sendiri.",
+};
+
 /** Masa blokir "permanen" untuk menonaktifkan akun (≈100 tahun). */
 const BAN_FOREVER = "876000h";
 
 type AdminDb = ReturnType<typeof createAdminClient>;
 
-/** Admin yang sedang login (null bila bukan admin). Service role baru dipakai setelah lolos pengecekan ini. */
-async function requireAdmin() {
-  const supabase = await createClient();
-  return getAdminUser(supabase);
-}
-
 function firstIssue(error: { issues: { message: string }[] }): string {
   return error.issues[0]?.message ?? "Data tidak valid";
 }
 
-async function getRole(db: AdminDb, id: string): Promise<UserRole> {
-  const { data } = await db.from("profiles").select("role").eq("id", id).maybeSingle();
-  return toUserRole(data?.role);
+async function getProfileRoleAndTenant(
+  db: AdminDb,
+  id: string
+): Promise<{ role: UserRole; tenantId: string | null }> {
+  const { data } = await db.from("profiles").select("role, tenant_id").eq("id", id).maybeSingle();
+  return {
+    role: toUserRole(data?.role),
+    tenantId: (data?.tenant_id as string | null | undefined) ?? null,
+  };
 }
 
-/** Apakah masih ada admin LAIN yang aktif (tidak diblokir)? Mencegah terkunci dari panel. */
-async function hasOtherActiveAdmin(db: AdminDb, exceptId: string): Promise<boolean> {
-  const { data } = await db.from("profiles").select("id").eq("role", "admin").neq("id", exceptId);
+/** Apakah masih ada admin LAIN yang aktif di tenant yang sama? Mencegah terkunci dari panel. */
+async function hasOtherActiveAdmin(db: AdminDb, exceptId: string, tenantId: string): Promise<boolean> {
+  const { data } = await db
+    .from("profiles")
+    .select("id")
+    .eq("role", "admin")
+    .eq("tenant_id", tenantId)
+    .neq("id", exceptId);
   for (const row of data ?? []) {
     const { data: found } = await db.auth.admin.getUserById(row.id);
     if (found?.user && !isBanned(found.user.banned_until)) return true;
@@ -68,12 +79,10 @@ function mapAuthError(error: { code?: string; status?: number; message: string }
   return "Operasi gagal. Coba lagi.";
 }
 
-/** Pesan untuk 23505 pada profiles (indeks unik nama + perwakilan daerah). */
 const DUPLICATE_PARTICIPANT = "Peserta dengan nama dan perwakilan daerah ini sudah terdaftar.";
 
 type ProfileFields = Partial<ReturnType<typeof adminProfileSchema.parse>>;
 
-/** Validasi sebagian data profil (hanya field yang dikirim). null bila tidak ada field. */
 function parseProfile(
   profile: Partial<AdminProfileInput> | undefined
 ): { ok: true; data: ProfileFields | null } | { ok: false; error: string } {
@@ -85,16 +94,33 @@ function parseProfile(
 
 function done(message: string): UserActionResult {
   revalidatePath("/manajemen-user");
+  revalidatePath("/kelola-daerah");
+  revalidatePath("/dashboard");
   return { success: true, message };
+}
+
+function resolveTargetTenant(ctx: AdminContext, requestedTenantId?: string): TenantInfo | null {
+  if (!ctx.isSuperAdmin) return ctx.ownTenant;
+  if (requestedTenantId) {
+    return ctx.allTenants.find((t) => t.id === requestedTenantId) ?? null;
+  }
+  return ctx.activeTenant ?? ctx.ownTenant;
 }
 
 export async function createUserAction(
   input: CreateUserInput,
   profile?: Partial<AdminProfileInput>
 ): Promise<UserActionResult> {
-  const me = await requireAdmin();
-  if (!me) return DENIED;
-  const res = await createOne(createAdminClient(), input, profile);
+  const ctx = await getAdminContext({ allowAllScope: true });
+  if (!ctx) return DENIED;
+
+  const parsed = createUserSchema.safeParse(input);
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
+
+  const targetTenant = resolveTargetTenant(ctx, parsed.data.tenantId);
+  if (!targetTenant) return { success: false, error: "Wilayah tujuan tidak ditemukan." };
+
+  const res = await createOne(createAdminClient(), parsed.data, targetTenant, profile);
   return res.success ? done(res.message!) : res;
 }
 
@@ -105,10 +131,16 @@ export interface ImportUsersResult {
   failed: { row: number; email: string; error: string }[];
 }
 
-export async function importUsersAction(formData: FormData): Promise<ImportUsersResult> {
+export async function importUsersAction(
+  formData: FormData,
+  requestedTenantId?: string
+): Promise<ImportUsersResult> {
   const fail = (error: string): ImportUsersResult => ({ success: false, error, created: 0, failed: [] });
-  const me = await requireAdmin();
-  if (!me) return fail(DENIED.error!);
+  const ctx = await getAdminContext({ allowAllScope: true });
+  if (!ctx) return fail(DENIED.error!);
+
+  const targetTenant = resolveTargetTenant(ctx, requestedTenantId || formData.get("tenantId")?.toString());
+  if (!targetTenant) return fail("Wilayah tujuan tidak ditemukan.");
 
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return fail("Pilih file Excel terlebih dahulu.");
@@ -129,40 +161,59 @@ export async function importUsersAction(formData: FormData): Promise<ImportUsers
       continue;
     }
     seen.add(key);
-    const res = await createOne(db, row.input, row.profile);
+    const res = await createOne(db, row.input, targetTenant, row.profile);
     if (res.success) created++;
     else failed.push({ row: row.rowNumber, email: row.input.email, error: res.error ?? "Gagal." });
   }
 
-  if (created > 0) revalidatePath("/manajemen-user");
+  if (created > 0) {
+    revalidatePath("/manajemen-user");
+    revalidatePath("/kelola-daerah");
+    revalidatePath("/dashboard");
+  }
   return { success: true, created, failed };
 }
 
-/** Membuat satu akun + profil. Pemanggil wajib sudah memastikan admin. */
+/** Membuat satu akun + profil pada `targetTenant`. Pemanggil wajib sudah memvalidasi otorisasi. */
 async function createOne(
   db: AdminDb,
   input: CreateUserInput,
+  targetTenant: TenantInfo,
   profile?: Partial<AdminProfileInput>
 ): Promise<UserActionResult> {
   const parsed = createUserSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
   const { email, password, role } = parsed.data;
-  // Validasi profil sebelum akun dibuat agar tidak ada akun setengah jadi.
+
+  if (!isRoleAllowedForTenant(role, targetTenant.isPusat)) {
+    return {
+      success: false,
+      error: `Untuk wilayah ${targetTenant.nama}, peran hanya boleh Admin atau Peserta.`,
+    };
+  }
+
   const profileParsed = parseProfile(profile);
   if (!profileParsed.ok) return { success: false, error: profileParsed.error };
 
-  const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true });
+  const { data, error } = await db.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    app_metadata: { tenant_id: targetTenant.id },
+  });
   if (error || !data?.user) {
     console.error("createUserAction gagal:", error?.code, error?.message);
     return { success: false, error: error ? mapAuthError(error) : "Gagal membuat akun." };
   }
 
-  // Trigger database membuat baris profiles (role default); tetapkan peran pilihan admin dan data profil.
-  const values = { ...(profileParsed.data ?? {}), role };
+  const values = {
+    ...(profileParsed.data ?? {}),
+    role,
+    tenant_id: targetTenant.id,
+  };
   const { error: profileError } = await db.from("profiles").update(values).eq("id", data.user.id);
   if (profileError) {
     console.error("createUserAction set profil gagal:", profileError.code, profileError.message);
-    // Batalkan akun agar tidak ada akun setengah jadi dengan peran/profil yang salah.
     await db.auth.admin.deleteUser(data.user.id);
     return {
       success: false,
@@ -173,7 +224,10 @@ async function createOne(
     };
   }
 
-  return { success: true, message: `Akun ${email} berhasil dibuat sebagai ${ROLE_LABEL[role]}.` };
+  return {
+    success: true,
+    message: `Akun ${email} berhasil dibuat sebagai ${ROLE_LABEL[role]} (${targetTenant.nama}).`,
+  };
 }
 
 export async function updateUserAction(
@@ -181,15 +235,15 @@ export async function updateUserAction(
   input: UpdateUserInput,
   profile?: Partial<AdminProfileInput>
 ): Promise<UserActionResult> {
-  const me = await requireAdmin();
-  if (!me) return DENIED;
+  const ctx = await getAdminContext({ allowAllScope: true });
+  if (!ctx) return DENIED;
 
   const idParsed = userIdSchema.safeParse(id);
   if (!idParsed.success) return { success: false, error: firstIssue(idParsed.error) };
   const profileParsed = parseProfile(profile);
   if (!profileParsed.ok) return { success: false, error: profileParsed.error };
   const profileFields = profileParsed.data;
-  // Bila hanya profil yang berubah, data akun boleh kosong; selain itu updateUserSchema menolak perubahan kosong.
+
   const parsed =
     profileFields && Object.keys(input).length === 0
       ? ({ success: true, data: {} } as const)
@@ -201,14 +255,28 @@ export async function updateUserAction(
   const { data: found, error: findError } = await db.auth.admin.getUserById(idParsed.data);
   if (findError || !found?.user) return { success: false, error: "Pengguna tidak ditemukan." };
 
-  // Pagar keselamatan peran: bukan akun sendiri, dan bukan admin terakhir.
+  const current = await getProfileRoleAndTenant(db, idParsed.data);
+  if (!assertTenantAccess(ctx, current.tenantId)) {
+    return CROSS_TENANT_DENIED;
+  }
+
+  const targetTenant = ctx.allTenants.find((t) => t.id === current.tenantId) ?? ctx.ownTenant;
   if (role !== undefined) {
-    const currentRole = await getRole(db, idParsed.data);
-    if (role !== currentRole) {
-      if (idParsed.data === me.id) {
+    if (!isRoleAllowedForTenant(role, targetTenant.isPusat)) {
+      return {
+        success: false,
+        error: `Untuk wilayah ${targetTenant.nama}, peran hanya boleh Admin atau Peserta.`,
+      };
+    }
+    if (role !== current.role) {
+      if (idParsed.data === ctx.user.id) {
         return { success: false, error: "Anda tidak dapat mengubah peran akun Anda sendiri." };
       }
-      if (currentRole === "admin" && !(await hasOtherActiveAdmin(db, idParsed.data))) {
+      if (
+        current.role === "admin" &&
+        current.tenantId &&
+        !(await hasOtherActiveAdmin(db, idParsed.data, current.tenantId))
+      ) {
         return { success: false, error: "Tidak dapat menurunkan admin terakhir yang aktif." };
       }
     }
@@ -248,18 +316,27 @@ export async function updateUserAction(
 }
 
 export async function setUserActiveAction(id: string, active: boolean): Promise<UserActionResult> {
-  const me = await requireAdmin();
-  if (!me) return DENIED;
+  const ctx = await getAdminContext({ allowAllScope: true });
+  if (!ctx) return DENIED;
 
   const idParsed = userIdSchema.safeParse(id);
   if (!idParsed.success) return { success: false, error: firstIssue(idParsed.error) };
 
   const db = createAdminClient();
+  const current = await getProfileRoleAndTenant(db, idParsed.data);
+  if (!assertTenantAccess(ctx, current.tenantId)) {
+    return CROSS_TENANT_DENIED;
+  }
+
   if (!active) {
-    if (idParsed.data === me.id) {
+    if (idParsed.data === ctx.user.id) {
       return { success: false, error: "Anda tidak dapat menonaktifkan akun Anda sendiri." };
     }
-    if ((await getRole(db, idParsed.data)) === "admin" && !(await hasOtherActiveAdmin(db, idParsed.data))) {
+    if (
+      current.role === "admin" &&
+      current.tenantId &&
+      !(await hasOtherActiveAdmin(db, idParsed.data, current.tenantId))
+    ) {
       return { success: false, error: "Tidak dapat menonaktifkan admin terakhir yang aktif." };
     }
   }
@@ -275,17 +352,26 @@ export async function setUserActiveAction(id: string, active: boolean): Promise<
 }
 
 export async function deleteUserAction(id: string): Promise<UserActionResult> {
-  const me = await requireAdmin();
-  if (!me) return DENIED;
+  const ctx = await getAdminContext({ allowAllScope: true });
+  if (!ctx) return DENIED;
 
   const idParsed = userIdSchema.safeParse(id);
   if (!idParsed.success) return { success: false, error: firstIssue(idParsed.error) };
-  if (idParsed.data === me.id) {
+  if (idParsed.data === ctx.user.id) {
     return { success: false, error: "Anda tidak dapat menghapus akun Anda sendiri." };
   }
 
   const db = createAdminClient();
-  if ((await getRole(db, idParsed.data)) === "admin" && !(await hasOtherActiveAdmin(db, idParsed.data))) {
+  const current = await getProfileRoleAndTenant(db, idParsed.data);
+  if (!assertTenantAccess(ctx, current.tenantId)) {
+    return CROSS_TENANT_DENIED;
+  }
+
+  if (
+    current.role === "admin" &&
+    current.tenantId &&
+    !(await hasOtherActiveAdmin(db, idParsed.data, current.tenantId))
+  ) {
     return { success: false, error: "Tidak dapat menghapus admin terakhir yang aktif." };
   }
 

@@ -25,13 +25,15 @@ import { Card } from "@/components/ui/card";
 import { DaftarKamar } from "@/components/rakernas/daftar-kamar";
 import { ShareButton } from "@/components/rakernas/share-button";
 import { inisial } from "@/lib/inisial";
+import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getHotelContent } from "@/lib/content/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Kamar } from "@/lib/content/schema";
 
 /** Header halaman: teks + statistik di kiri, foto kamar hotel di kanan. */
 export async function HotelHero({ title }: { title: string }) {
-  const { kamar } = await getHotelContent();
+  const access = await checkMemberAccess();
+  const { kamar } = await getHotelContent(access.tenantId);
   const totalPeserta = kamar.reduce((n, k) => n + k.penghuni.length, 0);
   const totalLantai = new Set(kamar.map((k) => k.lantai)).size;
   const stats: { icon: LucideIcon; value: number; label: string }[] = [
@@ -153,7 +155,8 @@ const ikonInfo = (judul: string): LucideIcon => {
 
 /** Pembagian kamar peserta dan ketentuan hotel (dikelola di dashboard: Kelola Konten). */
 export async function HotelInfo() {
-  const [{ kamar, info, kontak }, supabase] = await Promise.all([getHotelContent(), createClient()]);
+  const [access, supabase] = await Promise.all([checkMemberAccess(), createClient()]);
+  const { kamar, info, kontak } = await getHotelContent(access.tenantId);
   const { data } = await supabase.auth.getUser();
   const myId = data.user?.id ?? null;
   const kamarSaya = myId ? kamar.find((k) => k.penghuni.some((p) => p.id === myId)) : undefined;

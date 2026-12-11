@@ -13,6 +13,7 @@ import { InvitedGuestsSection } from "@/components/rakernas/invited-guests-secti
 import { SiteFooter } from "@/components/rakernas/site-footer";
 import { Reveal } from "@/components/motion/reveal";
 import { getEventSettings } from "@/lib/event-settings-server";
+import { getRundownDays } from "@/lib/content/server";
 import { formatEventDateRange } from "@/lib/event-settings";
 import { buildSocialMetadata } from "@/lib/og-metadata";
 
@@ -31,7 +32,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const settings = await getEventSettings();
+  const [settings, rundownDays] = await Promise.all([
+    getEventSettings(),
+    getRundownDays().catch(() => []),
+  ]);
   return (
     <>
       {/* S0 — Header (Sticky) ada di app/(site)/layout.tsx */}
@@ -54,7 +58,12 @@ export default async function HomePage() {
           className="bg-white scroll-mt-20 py-14 lg:py-[104px]"
           aria-label="Rundown Acara"
         >
-          <Reveal><RundownSection startsAt={settings.startsAt} /></Reveal>
+          <Reveal>
+            <RundownSection
+              startsAt={settings.startsAt}
+              days={rundownDays.length > 0 ? rundownDays : undefined}
+            />
+          </Reveal>
         </section>
 
         {/* S3b — Tim Hadroh */}

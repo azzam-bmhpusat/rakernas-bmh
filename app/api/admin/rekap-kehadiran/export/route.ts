@@ -1,7 +1,9 @@
 import { type NextRequest } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { checkAdmin } from "@/lib/auth/admin";
+import { getAdminContext } from "@/lib/auth/admin-context";
 import { buildAttendanceWorkbook } from "@/lib/attendance-xlsx";
 import {
   buildExportFilename,
@@ -22,8 +24,8 @@ const querySchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("session"), sesi: z.coerce.number().int().positive() }),
   z.object({
     mode: z.literal("filter"),
-    hari: optionalInt(1, 3),
-    sesi: optionalInt(1, 32767),
+    hari: optionalInt(1, 30),
+    sesi: optionalInt(1, 2147483647),
     daerah: z.string().trim().max(200).optional(),
     q: z.string().trim().max(200).optional(),
   }),
@@ -33,20 +35,21 @@ function jsonError(status: number, error: string) {
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-type SupabaseServer = Awaited<ReturnType<typeof createClient>>;
+type AdminDb = ReturnType<typeof createAdminClient>;
 
 /** Ambil semua baris dengan paginasi (Supabase membatasi 1000 baris per request). */
 async function fetchAll<T>(
-  supabase: SupabaseServer,
+  db: AdminDb,
   table: string,
   columns: string,
   orderBy: string,
+  tenantId: string | null,
   sessionId?: number
 ): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
-    let query = supabase.from(table).select(columns).order(orderBy, { ascending: true }).order("id", { ascending: true });
-    // Daftar peserta = profil yang punya nama (akun admin tanpa nama dikecualikan)
+    let query = db.from(table).select(columns).order(orderBy, { ascending: true }).order("id", { ascending: true });
+    if (tenantId) query = query.eq("tenant_id", tenantId);
     if (table === "profiles") query = query.not("nama", "is", null);
     if (sessionId !== undefined) query = query.eq("session_id", sessionId);
     const { data, error } = await query.range(from, from + PAGE_SIZE - 1);
@@ -62,13 +65,21 @@ export async function GET(request: NextRequest) {
   if (!user) return jsonError(401, "Akses ditolak. Silakan login sebagai admin.");
   if (!isAdmin) return jsonError(403, "Akses ditolak. Akun ini bukan admin.");
 
+  const ctx = await getAdminContext({ allowAllScope: true });
+  if (!ctx) return jsonError(403, "Akses ditolak. Akun ini bukan admin.");
+
   const params = Object.fromEntries(request.nextUrl.searchParams.entries());
   const parsed = querySchema.safeParse(params);
   if (!parsed.success) return jsonError(400, "Parameter ekspor tidak valid.");
   const query = parsed.data;
 
   try {
-    const sessRes = await supabase.from("sessions").select("id, nama, hari").order("id", { ascending: true });
+    const db = createAdminClient();
+    const tenantId = ctx.activeTenantId;
+    let sessQuery = db.from("sessions").select("id, nama, hari").order("hari", { ascending: true }).order("id", { ascending: true });
+    if (tenantId) sessQuery = sessQuery.eq("tenant_id", tenantId);
+
+    const sessRes = await sessQuery;
     if (sessRes.error) throw new Error(sessRes.error.message);
     const sessions = (sessRes.data ?? []) as ExportSession[];
 
@@ -90,15 +101,16 @@ export async function GET(request: NextRequest) {
 
     const [attendances, guests] = await Promise.all([
       fetchAll<ExportAttendance>(
-        supabase,
+        db,
         "attendances",
         "id, session_id, guest_id, nama, perwakilan_daerah, jabatan, kategori, is_walk_in, checked_in_at",
         "checked_in_at",
+        tenantId,
         sessionFilter
       ),
       scope.kind === "filter"
         ? Promise.resolve([] as ExportGuest[])
-        : fetchAll<ExportGuest>(supabase, "profiles", "id, nama, perwakilan_daerah, jabatan, kategori", "nama"),
+        : fetchAll<ExportGuest>(db, "profiles", "id, nama, perwakilan_daerah, jabatan, kategori", "nama", tenantId),
     ]);
 
     const buffer = await buildAttendanceWorkbook({ scope, sessions, attendances, guests });

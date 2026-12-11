@@ -138,7 +138,7 @@ export function SiteHeader({
   }, []);
 
   // Halaman publik tanpa navbar (setelah semua hook agar urutan hook tetap sama).
-  if (HIDDEN_ON.has(pathname)) return null;
+  if (HIDDEN_ON.has(pathname) || /^\/[^/]+\/form\/?$/.test(pathname)) return null;
 
   /** Pil hover geser: ikuti item di bawah kursor/fokus, kecuali item aktif (sudah berpil solid). */
   const moveHoverPill = (target: EventTarget | null) => {
