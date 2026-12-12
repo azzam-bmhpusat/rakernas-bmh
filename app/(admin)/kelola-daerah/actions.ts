@@ -35,6 +35,7 @@ function firstIssue(error: { issues: { message: string }[] }): string {
 function revalidateTenantViews(slug?: string) {
   revalidatePath("/", "layout");
   revalidatePath("/kelola-daerah");
+  revalidatePath("/monitoring-daerah");
   revalidatePath("/dashboard");
   revalidatePath("/manajemen-user");
   revalidatePath("/rekap-kehadiran");

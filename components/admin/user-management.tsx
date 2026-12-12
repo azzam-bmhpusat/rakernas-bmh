@@ -93,9 +93,6 @@ import {
   formatArrival,
   isoToWibLocal,
   isProfileComplete,
-  PROFILE_STATUS_LABEL,
-  profileStatus,
-  type ProfileStatus,
   whatsappLink,
   wibLocalToIso,
   type AdminProfileInput,
@@ -144,21 +141,25 @@ const MODE_BADGE: Record<(typeof MODE_KEHADIRAN)[number], { label: string; class
   online: { label: "Online", className: "border-brand-gold/40 bg-gold-100 text-brand-gold-text" },
 };
 
-const PROFILE_STATUS_STYLE: Record<ProfileStatus, string> = {
-  complete: "border-brand-green/30 bg-green-100/70 text-brand-green-deep",
-  progress: "border-brand-gold/40 bg-gold-100 text-brand-gold-text",
-  empty: "border-line bg-surface text-ink-muted",
+const ROLE_BADGE_STYLE: Record<UserRole, string> = {
+  admin: "border-primary/25 bg-primary text-white",
+  direksi_pengurus: "border-brand-gold/45 bg-gold-100 text-brand-gold-text",
+  pengawas_pembina: "border-brand-gold/40 bg-gold-50 text-brand-gold-text",
+  tamu_undangan: "border-brand-green/30 bg-green-100/70 text-brand-green-deep",
+  pengisi_acara: "border-brand-green/30 bg-green-100/70 text-brand-green-deep",
+  peserta: "border-line bg-surface text-primary",
+  user: "border-line bg-surface text-ink-muted",
 };
 
-function ProfileStatusBadge({ profile }: { profile: UserProfile }) {
-  const { status, filled, total } = profileStatus(profile);
+function RoleBadge({ role }: { role: UserRole }) {
   return (
     <span
-      className={cn("inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold", PROFILE_STATUS_STYLE[status])}
-      title={`${filled} dari ${total} data profil terisi`}
+      className={cn(
+        "inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
+        ROLE_BADGE_STYLE[role]
+      )}
     >
-      {PROFILE_STATUS_LABEL[status]}
-      {status === "progress" && <span className="ml-1 tabular-nums">{filled}/{total}</span>}
+      {ROLE_LABEL[role]}
     </span>
   );
 }
@@ -820,7 +821,7 @@ export function UserManagement({
               <TableHead className="text-xs font-bold text-ink-muted">Perwakilan Daerah</TableHead>
               <TableHead className="text-xs font-bold text-ink-muted">Kehadiran</TableHead>
               <TableHead className="text-xs font-bold text-ink-muted">Kamar</TableHead>
-              <TableHead className="text-xs font-bold text-ink-muted">Status Profil</TableHead>
+              <TableHead className="text-xs font-bold text-ink-muted">Peran</TableHead>
               <TableHead className="text-right text-xs font-bold text-ink-muted">Aksi</TableHead>
             </TableRow>
           </TableHeader>
@@ -855,7 +856,7 @@ export function UserManagement({
                     <KamarBadge kamar={u.kamar} />
                   </TableCell>
                   <TableCell>
-                    <ProfileStatusBadge profile={u.profile} />
+                    <RoleBadge role={u.role} />
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1.5">
@@ -1003,7 +1004,7 @@ export function UserManagement({
                   <div className="flex flex-wrap items-center gap-1.5 pl-[2.75rem]">
                     <KehadiranBadge profile={u.profile} hideEmpty />
                     <KamarBadge kamar={u.kamar} hideEmpty />
-                    <ProfileStatusBadge profile={u.profile} />
+                    <RoleBadge role={u.role} />
                   </div>
                   <div className="pl-[2.75rem] pt-1">
                     <Button

@@ -7,7 +7,7 @@ import { useState, useTransition } from "react";
 import { logoutAdmin } from "@/app/admin/actions";
 import {
   ArrowUpRight, BookOpen, ChevronDown, ChevronRight, FilePen, LayoutDashboard,
-  LogOut, Monitor, QrCode, ScanLine, X, type LucideIcon,
+  LogOut, Monitor, QrCode, ScanLine, Settings, ShieldCheck, X, type LucideIcon,
 } from "lucide-react";
 import { tenantDisplayPath } from "@/lib/tenant";
 import { cn } from "cn";
@@ -34,6 +34,13 @@ interface NavigationItem {
   badge?: string;
   external?: boolean;
 }
+
+const standaloneButtonClass =
+  "h-10 gap-2.5 rounded-[10px] px-2.5 text-[13.5px] font-medium text-[#E4F7EE] transition-colors duration-150 max-md:h-11 " +
+  "[&>svg:first-child]:size-4 [&>svg:first-child]:shrink-0 [&>svg:first-child]:text-current " +
+  "hover:bg-white/10 hover:text-white " +
+  "data-active:bg-sidebar-primary data-active:font-semibold data-active:text-sidebar-primary-foreground " +
+  "data-active:hover:bg-sidebar-primary data-active:hover:text-sidebar-primary-foreground";
 
 const groupTriggerClass =
   "h-10 gap-2.5 rounded-[10px] px-2.5 text-[13.5px] font-medium text-[#E4F7EE] transition-colors duration-150 max-md:h-11 " +
@@ -73,16 +80,19 @@ export function AppSidebar({
   const displayAbsenHref = tenantDisplayPath(activeTenantSlug, "display-absen");
 
   const adminItems: NavigationItem[] = [
-    { label: "Dashboard Analitik", href: "/dashboard" },
-    ...(isSuperAdmin ? [{ label: "Kelola Daerah", href: "/kelola-daerah" }] : []),
+    ...(isSuperAdmin
+      ? [
+          { label: "Monitoring Daerah", href: "/monitoring-daerah" },
+          { label: "Kelola Daerah", href: "/kelola-daerah" },
+        ]
+      : []),
     { label: "Manajemen User", href: "/manajemen-user" },
-    { label: "Pengaturan", href: "/pengaturan" },
   ];
 
   const groups: { label: string; icon: LucideIcon; items: NavigationItem[] }[] = [
     {
       label: "Administrasi",
-      icon: LayoutDashboard,
+      icon: ShieldCheck,
       items: adminItems,
     },
     {
@@ -145,7 +155,29 @@ export function AppSidebar({
     (pathname === item.href ||
       (item.href !== "/admin/qr" && pathname.startsWith(`${item.href}/`)));
 
-  const anyGroupActive = groups.some((g) => g.items.some(isItemActive));
+
+  const renderStandalone = (label: string, href: string, Icon: LucideIcon) => {
+    const active = isItemActive({ label, href });
+    return (
+      <SidebarMenuItem key={href}>
+        <SidebarMenuButton
+          tooltip={label}
+          isActive={active}
+          className={standaloneButtonClass}
+          render={
+            <Link
+              href={href}
+              aria-current={active ? "page" : undefined}
+              onClick={closeMobile}
+            />
+          }
+        >
+          <Icon aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate">{label}</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  };
 
   return (
     <Sidebar collapsible="offcanvas" variant="floating">
@@ -193,11 +225,10 @@ export function AppSidebar({
         <nav aria-label="Navigasi administrasi">
           <SidebarGroup className="p-0">
             <SidebarMenu className="gap-1">
+              {renderStandalone("Dashboard", "/dashboard", LayoutDashboard)}
               {groups.map((group) => {
                 const hasActive = group.items.some(isItemActive);
-                const defaultOpen =
-                  hasActive || (!anyGroupActive && group.label === "Administrasi");
-                const isOpen = openOverrides[group.label] ?? defaultOpen;
+                const isOpen = openOverrides[group.label] ?? hasActive;
 
                 return (
                   <Collapsible
@@ -334,6 +365,7 @@ export function AppSidebar({
                   </Collapsible>
                 );
               })}
+              {renderStandalone("Pengaturan", "/pengaturan", Settings)}
             </SidebarMenu>
           </SidebarGroup>
         </nav>

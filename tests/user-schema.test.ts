@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it, expect } from "vitest";
 import {
   createUserSchema,
@@ -77,5 +79,12 @@ describe("pembantu baris pengguna", () => {
   it("formatUserDate: 'Belum pernah' bila kosong", () => {
     expect(formatUserDate(null)).toBe("Belum pernah");
     expect(formatUserDate("2026-12-08T03:00:00Z")).toContain("2026");
+  });
+
+  it("tabel manajemen user mengganti kolom Status Profil menjadi Peran", () => {
+    const ui = fs.readFileSync(path.join(__dirname, "..", "components", "admin", "user-management.tsx"), "utf-8");
+    expect(ui).not.toContain(">Status Profil<");
+    expect(ui).toContain(">Peran<");
+    expect(ui).toContain("<RoleBadge role={u.role} />");
   });
 });

@@ -17,6 +17,7 @@ describe("Sidebar administrasi", () => {
     const html = renderSidebar({ isSuperAdmin: true });
     for (const href of [
       "/dashboard",
+      "/monitoring-daerah",
       "/kelola-daerah",
       "/rekap-kehadiran",
       "/kelola-sesi-acara",
@@ -54,13 +55,16 @@ describe("Sidebar administrasi", () => {
     ]) {
       expect(html).toContain(`href="${visible}"`);
     }
-    for (const hidden of ["/kelola-daerah", "/admin/qr", "/admin/qr/live", "/display-absen", "/surabaya/display-absen", "/absen"]) {
+    for (const hidden of ["/monitoring-daerah", "/kelola-daerah", "/admin/qr", "/admin/qr/live", "/display-absen", "/surabaya/display-absen", "/absen"]) {
       expect(html).not.toContain(`href="${hidden}"`);
     }
   });
 
   it.each([
     ["/dashboard", "/dashboard"],
+    ["/pengaturan", "/pengaturan"],
+    ["/monitoring-daerah", "/monitoring-daerah"],
+    ["/monitoring-daerah/jawa-timur", "/monitoring-daerah"],
     ["/admin/qr", "/admin/qr"],
     ["/admin/qr/live", "/admin/qr/live"],
     ["/manajemen-user/detail", "/manajemen-user"],
@@ -71,6 +75,20 @@ describe("Sidebar administrasi", () => {
       .filter((tag) => tag.includes('aria-current="page"'));
     expect(activeLinks).toHaveLength(1);
     expect(activeLinks[0]).toContain(`href="${expectedHref}"`);
+  });
+
+  it("Dashboard dan Pengaturan menjadi menu mandiri di luar grup dropdown", () => {
+    navigation.pathname = "/monitoring-daerah";
+    const html = renderSidebar({ isSuperAdmin: true });
+    const triggers = [...html.matchAll(/<button\b[^>]*data-slot="collapsible-trigger"[\s\S]*?<\/button>/g)].map(([t]) => t);
+    expect(triggers.some((t) => t.includes("Administrasi") && t.includes('aria-expanded="true"'))).toBe(true);
+    for (const href of ["/dashboard", "/pengaturan"]) {
+      const idx = html.indexOf(`href="${href}"`);
+      expect(idx).toBeGreaterThan(-1);
+      const panels = [...html.matchAll(/data-slot="collapsible-panel"[\s\S]*?<\/div>/g)];
+      expect(panels.some((m) => m[0].includes(`href="${href}"`))).toBe(false);
+    }
+    navigation.pathname = "/dashboard";
   });
 
   it("menampilkan statistik nol dan hanya menawarkan submenu sesi bila tersedia untuk Super Admin", () => {
@@ -90,7 +108,7 @@ describe("Sidebar administrasi", () => {
 
     navigation.pathname = "/dashboard";
     const dashboardHtml = renderSidebar({ isSuperAdmin: true });
-    expect(getGroupButton(dashboardHtml, "Administrasi")).toContain('aria-expanded="true"');
+    expect(getGroupButton(dashboardHtml, "Administrasi")).toContain('aria-expanded="false"');
     expect(getGroupButton(dashboardHtml, "Absensi")).toContain('aria-expanded="false"');
     expect(getGroupButton(dashboardHtml, "Kelola Konten")).toContain('aria-expanded="false"');
     expect(getGroupButton(dashboardHtml, "Kelola Publikasi")).toContain('aria-expanded="false"');
