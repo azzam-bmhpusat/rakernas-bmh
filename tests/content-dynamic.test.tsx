@@ -192,4 +192,26 @@ describe("konten dinamis: wiring", () => {
     expect(sql).toContain("Penghuni kamar harus ber-role peserta");
     expect(sql).toContain("public.is_admin()");
   });
+
+  it("halaman notula baru & edit memakai lebar penuh dan dialog materi/album memakai grid lebar", () => {
+    expect(CONTENT_KINDS.album.wideDialog).toBe(true);
+    expect(CONTENT_KINDS.album.fields.every((f) => typeof f.colSpan === "number")).toBe(true);
+    expect(CONTENT_KINDS.album.fields.reduce((sum, f) => sum + (f.colSpan ?? 0), 0)).toBe(36);
+
+    expect(CONTENT_KINDS.materi.wideDialog).toBe(true);
+    expect(CONTENT_KINDS.materi.fields.every((f) => typeof f.colSpan === "number")).toBe(true);
+    expect(CONTENT_KINDS.materi.fields.reduce((sum, f) => sum + (f.colSpan ?? 0), 0)).toBe(48);
+
+    const notulaForm = read("components", "admin", "notula-form.tsx");
+    expect(notulaForm).not.toContain("max-w-4xl");
+    expect(notulaForm).toContain("min-w-0 w-full");
+
+    const editNotulaPage = read("app", "(admin)", "kelola-konten", "notula-rapat", "[id]", "edit", "page.tsx");
+    expect(editNotulaPage).not.toContain("max-w-4xl");
+
+    const contentManager = read("components", "admin", "content-manager.tsx");
+    expect(contentManager).toContain("sm:max-w-3xl");
+    expect(contentManager).toContain("lg:max-w-4xl");
+    expect(contentManager).toContain("md:grid-cols-12");
+  });
 });

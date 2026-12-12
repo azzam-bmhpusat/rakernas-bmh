@@ -31,7 +31,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CONTENT_KINDS, rowToFormValues, type ContentKind, type FieldConfig } from "@/lib/content/admin-config";
+import { CONTENT_KINDS, rowToFormValues, type ContentKind, type FieldColSpan, type FieldConfig } from "@/lib/content/admin-config";
 import Image from "next/image";
 import { CONTENT_IMAGE_MAX_BYTES, CONTENT_IMAGE_MIME, CONTENT_MEDIA_MAX_BYTES, contentImageUrl, type ContentResult, type FieldErrors, type NotulaSesi } from "@/lib/content/schema";
 import { deleteContent, saveContent } from "@/app/(admin)/kelola-konten/actions";
@@ -1084,10 +1084,22 @@ const SHRINK_PRESETS: Partial<Record<ContentKind, ShrinkImageOptions>> = {
   album: { maxSide: 1280, quality: 0.80, targetMaxBytes: 320 * 1024, maxBytes: CONTENT_IMAGE_MAX_BYTES },
 };
 
+const FIELD_COL_SPAN: Record<FieldColSpan, string> = {
+  2: "md:col-span-2",
+  3: "md:col-span-3",
+  4: "md:col-span-4",
+  5: "md:col-span-5",
+  6: "md:col-span-6",
+  8: "md:col-span-8",
+  9: "md:col-span-9",
+  12: "md:col-span-12",
+};
+
 export function ContentFormDialog({
   kind, row, onClose, onSaved,
 }: { kind: ContentKind; row: ContentRowData | null; onClose: () => void; onSaved: () => void }) {
   const cfg = CONTENT_KINDS[kind];
+  const isWide = Boolean(cfg.wideDialog);
   const initial = row ? rowToFormValues(row) : {};
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isPending, startTransition] = useTransition();
@@ -1133,7 +1145,13 @@ export function ContentFormDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !isPending && onClose()}>
-      <DialogContent className="max-h-[90svh] max-w-lg overflow-y-auto rounded-3xl p-6">
+      <DialogContent
+        className={
+          isWide
+            ? "max-h-[92svh] overflow-y-auto rounded-3xl p-5 sm:max-w-3xl sm:p-6 lg:max-w-4xl"
+            : "max-h-[90svh] overflow-y-auto rounded-3xl p-6 sm:max-w-lg"
+        }
+      >
         <DialogHeader>
           <DialogTitle className="font-heading text-lg font-bold text-primary">
             {row ? `Edit ${cfg.singular}` : `Tambah ${cfg.singular}`}
@@ -1141,10 +1159,22 @@ export function ContentFormDialog({
           <DialogDescription className="text-xs text-ink-muted">Perubahan langsung tampil di halaman publik.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" noValidate>
-          {cfg.fields.map((f) => (
-            <Field key={f.name} field={f} defaultValue={initial[f.name] ?? (f.name === "urutan" ? "0" : "")} error={errors[f.name]} isEdit={Boolean(row)} />
-          ))}
-          <DialogFooter className="flex items-center justify-end gap-2 pt-2">
+          {isWide ? (
+            <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-12">
+              {cfg.fields.map((f) => (
+                <div key={f.name} className={f.colSpan ? FIELD_COL_SPAN[f.colSpan] : "md:col-span-12"}>
+                  <Field field={f} defaultValue={initial[f.name] ?? (f.name === "urutan" ? "0" : "")} error={errors[f.name]} isEdit={Boolean(row)} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {cfg.fields.map((f) => (
+                <Field key={f.name} field={f} defaultValue={initial[f.name] ?? (f.name === "urutan" ? "0" : "")} error={errors[f.name]} isEdit={Boolean(row)} />
+              ))}
+            </div>
+          )}
+          <DialogFooter className="mx-0 mb-0 flex items-center justify-end gap-2 rounded-none border-0 bg-transparent p-0 pt-2">
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onClose} disabled={isPending}>Batal</Button>
             <Button type="submit" className="h-11 gap-2 rounded-xl" disabled={isPending}>
               {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
@@ -1233,7 +1263,7 @@ export function Field({ field: f, defaultValue, error, isEdit }: { field: FieldC
   switch (f.type) {
     case "textarea":
     case "lines":
-      control = <Textarea {...common} defaultValue={defaultValue} rows={f.type === "lines" ? 5 : 3} />;
+      control = <Textarea {...common} defaultValue={defaultValue} rows={f.rows ?? (f.type === "lines" ? 5 : 3)} />;
       break;
     case "select":
       control = (

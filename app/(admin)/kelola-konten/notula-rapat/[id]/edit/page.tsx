@@ -28,7 +28,7 @@ async function EditNotulaContent({ params }: { params: Promise<{ id: string }> }
 
 export default function EditNotulaRapatPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<Skeleton className="mx-auto h-96 w-full max-w-4xl rounded-3xl" />}>
+    <Suspense fallback={<Skeleton className="h-96 w-full rounded-3xl" />}>
       <EditNotulaContent params={params} />
     </Suspense>
   );

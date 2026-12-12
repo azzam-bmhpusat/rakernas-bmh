@@ -11,6 +11,8 @@ export type ContentKind =
   | "facility"
   | "explore";
 
+export type FieldColSpan = 2 | 3 | 4 | 5 | 6 | 8 | 9 | 12;
+
 export type FieldType = "text" | "textarea" | "number" | "date" | "url" | "lines" | "select" | "image" | "sesi";
 export type FieldConfig = {
   name: string;
@@ -20,11 +22,14 @@ export type FieldConfig = {
   options?: readonly string[];
   placeholder?: string;
   hint?: string;
+  colSpan?: FieldColSpan;
+  rows?: number;
 };
 
 export type KindConfig = {
   title: string;
   singular: string;
+  wideDialog?: boolean;
   /** Kolom ringkas di tabel admin. type "image": nilai = cover_path, tampil sebagai thumbnail. */
   columns: { name: string; label: string; type?: "image" }[];
   fields: FieldConfig[];
@@ -57,34 +62,36 @@ export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
   album: {
     title: "Album Foto",
     singular: "album",
+    wideDialog: true,
     columns: [{ name: "coverPath", label: "Sampul", type: "image" }, { name: "judul", label: "Judul" },{ name: "tanggal", label: "Tanggal" }, { name: "lokasi", label: "Lokasi" }, { name: "jumlahFoto", label: "Foto" }],
     fields: [
-      { name: "judul", label: "Judul album", type: "text", required: true },
-      { name: "tanggal", label: "Tanggal", type: "date", required: true },
-      { name: "lokasi", label: "Lokasi", type: "text", required: true },
-      { name: "jumlahFoto", label: "Jumlah foto", type: "number", required: true },
-      { name: "cover", label: "Foto sampul", type: "image", hint: "Semua format gambar, termasuk HEIC dari iPhone. Foto besar otomatis diperkecil. Kosongkan saat edit untuk memakai sampul lama." },
-      { name: "deskripsi", label: "Deskripsi", type: "textarea" },
-      { name: "driveUrl", label: "Link (Google Drive atau lainnya)", type: "url", placeholder: "https://drive.google.com/…", hint: "Kosongkan bila belum ada; tombol di halaman publik nonaktif." },
-      urutan,
+      { name: "judul", label: "Judul album", type: "text", required: true, colSpan: 6 },
+      { name: "tanggal", label: "Tanggal", type: "date", required: true, colSpan: 3 },
+      { name: "jumlahFoto", label: "Jumlah foto", type: "number", required: true, colSpan: 3 },
+      { name: "lokasi", label: "Lokasi", type: "text", required: true, colSpan: 6 },
+      { name: "cover", label: "Foto sampul", type: "image", colSpan: 6, hint: "Semua format gambar, termasuk HEIC dari iPhone. Foto besar otomatis diperkecil. Kosongkan saat edit untuk memakai sampul lama." },
+      { name: "deskripsi", label: "Deskripsi", type: "textarea", colSpan: 5, rows: 2 },
+      { name: "driveUrl", label: "Link (Google Drive atau lainnya)", type: "url", colSpan: 5, placeholder: "https://drive.google.com/…", hint: "Kosongkan bila belum ada; tombol di halaman publik nonaktif." },
+      { ...urutan, colSpan: 2 },
     ],
   },
   materi: {
     title: "Materi Presentasi",
     singular: "materi",
+    wideDialog: true,
     columns: [{ name: "judul", label: "Judul" }, { name: "pemateri", label: "Pemateri" }, { name: "sesi", label: "Sesi" }, { name: "tanggal", label: "Tanggal" }],
     fields: [
-      { name: "judul", label: "Judul materi", type: "text", required: true },
-      { name: "pemateri", label: "Pemateri", type: "text", required: true },
-      { name: "jabatan", label: "Jabatan / instansi", type: "text" },
-      { name: "sesi", label: "Sesi", type: "text", required: true },
-      { name: "tanggal", label: "Tanggal", type: "date", required: true },
-      { name: "waktu", label: "Jam mulai", type: "text", placeholder: "08.30" },
-      { name: "format", label: "Format", type: "select", options: ["PDF", "PPTX"], required: true },
-      { name: "ukuran", label: "Ukuran file", type: "text", placeholder: "3,2 MB" },
-      { name: "deskripsi", label: "Deskripsi", type: "textarea" },
-      { name: "driveUrl", label: "Link (Google Drive atau lainnya)", type: "url", placeholder: "https://drive.google.com/…", hint: "Kosongkan bila belum ada; tombol di halaman publik nonaktif." },
-      urutan,
+      { name: "judul", label: "Judul materi", type: "text", required: true, colSpan: 8 },
+      { name: "sesi", label: "Sesi", type: "text", required: true, colSpan: 4 },
+      { name: "pemateri", label: "Pemateri", type: "text", required: true, colSpan: 6 },
+      { name: "jabatan", label: "Jabatan / instansi", type: "text", colSpan: 6 },
+      { name: "tanggal", label: "Tanggal", type: "date", required: true, colSpan: 3 },
+      { name: "waktu", label: "Jam mulai", type: "text", placeholder: "08.30", colSpan: 3 },
+      { name: "format", label: "Format", type: "select", options: ["PDF", "PPTX"], required: true, colSpan: 3 },
+      { name: "ukuran", label: "Ukuran file", type: "text", placeholder: "3,2 MB", colSpan: 3 },
+      { name: "deskripsi", label: "Deskripsi", type: "textarea", colSpan: 5, rows: 2 },
+      { name: "driveUrl", label: "Link (Google Drive atau lainnya)", type: "url", colSpan: 5, placeholder: "https://drive.google.com/…", hint: "Kosongkan bila belum ada; tombol di halaman publik nonaktif." },
+      { ...urutan, colSpan: 2 },
     ],
   },
   notula: {

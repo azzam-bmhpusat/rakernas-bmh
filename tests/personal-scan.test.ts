@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { hariLabel, isPersonalScanResult, personalScanChannel } from "@/lib/qr-verification";
 import { filterAbsentParticipants, type ExportAttendance } from "@/lib/attendance-export";
@@ -62,5 +64,25 @@ describe("filterAbsentParticipants", () => {
   it("ikut filter daerah & pencarian", () => {
     expect(filterAbsentParticipants(participants, attendances, sessions, { sessionId: 4, daerah: "Jabar" }).map((p) => p.id)).toEqual(["b"]);
     expect(filterAbsentParticipants(participants, attendances, sessions, { sessionId: 4, q: "cit" }).map((p) => p.id)).toEqual(["c"]);
+  });
+});
+
+describe("scan-absen mobile layout", () => {
+  const read = (...p: string[]) => fs.readFileSync(path.join(__dirname, "..", ...p), "utf-8");
+
+  it("halaman scan-absen menampilkan judul sedang di mobile dan menyembunyikan eyebrow", () => {
+    const page = read("app", "(admin)", "scan-absen", "page.tsx");
+    expect(page).toContain("text-lg font-bold text-primary");
+    expect(page).toContain("space-y-3 md:space-y-5");
+  });
+
+  it("QrScanner menempatkan Sesi Absensi Aktif, lalu preview kamera, lalu volume", () => {
+    const scanner = read("components", "admin", "qr-scanner.tsx");
+    const sessionIdx = scanner.indexOf("Sesi Absensi Aktif");
+    const readerIdx = scanner.indexOf('id="qr-reader"');
+    const volumeIdx = scanner.indexOf("<VerificationVolume");
+    expect(sessionIdx).toBeGreaterThan(-1);
+    expect(readerIdx).toBeGreaterThan(sessionIdx);
+    expect(volumeIdx).toBeGreaterThan(readerIdx);
   });
 });

@@ -280,7 +280,13 @@ export function QrScanner({ sessions }: { sessions: Session[] }) {
             ))}
           </SelectContent>
         </Select>
-        <p id="scan-session-help" className="text-xs leading-relaxed text-ink-muted">
+        <p
+          id="scan-session-help"
+          className={cn(
+            "text-xs leading-relaxed text-ink-muted",
+            sessions.length > 0 && "hidden md:block",
+          )}
+        >
           {sessions.length ? "Pastikan sesi sesuai sebelum memindai QR peserta." : "Tambahkan sesi terlebih dahulu melalui Kelola Sesi Acara."}
         </p>
       </div>

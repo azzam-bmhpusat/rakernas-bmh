@@ -27,13 +27,13 @@ async function ScanAbsenContent() {
   }));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 md:space-y-5">
       <div className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <p className="text-[11px] font-bold tracking-wider text-brand-green-text uppercase">
+          <p className="hidden text-[11px] font-bold tracking-wider text-brand-green-text uppercase md:block">
             {activeTenant.nama} &bull; Absensi
           </p>
-          <h1 className="font-heading text-2xl font-bold text-primary sm:text-[28px]">
+          <h1 className="font-heading text-lg font-bold text-primary sm:text-2xl md:text-[28px]">
             Scan QR Absensi
           </h1>
           <p className="hidden text-sm text-ink-muted sm:block">
