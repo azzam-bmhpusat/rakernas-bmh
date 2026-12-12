@@ -156,6 +156,12 @@
   --sidebar-accent-foreground: #FFFFFF;
   --sidebar-border: color-mix(in oklab, var(--brand-green) 22%, var(--brand-green-night));
   --sidebar-ring: var(--brand-gold-soft);
+
+  /* Scrollbar tipis & simpel */
+  --scrollbar-size: 8px;
+  --scrollbar-thumb: color-mix(in oklab, var(--brand-green-deep) 20%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklab, var(--brand-green-deep) 38%, transparent);
+  --scrollbar-thumb-active: color-mix(in oklab, var(--brand-green-deep) 54%, transparent);
 }
 
 /* Tema videotron: tambahkan class "display-theme" pada wrapper /display */
@@ -192,6 +198,14 @@
   --line: var(--border);
   --surface: var(--card);
   --success: var(--brand-green);
+}
+
+.display-theme,
+.dark,
+[data-slot="sidebar"] {
+  --scrollbar-thumb: color-mix(in oklab, var(--brand-green) 24%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklab, var(--brand-green) 42%, transparent);
+  --scrollbar-thumb-active: color-mix(in oklab, var(--brand-green) 58%, transparent);
 }
 
 @layer components {
@@ -263,6 +277,55 @@
   }
   html {
     @apply font-sans;
+  }
+
+  *::-webkit-scrollbar {
+    width: var(--scrollbar-size);
+    height: var(--scrollbar-size);
+  }
+
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    min-width: 28px;
+    min-height: 28px;
+    border-radius: 9999px;
+    background-color: var(--scrollbar-thumb);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+
+  *::-webkit-scrollbar-thumb:active {
+    background-color: var(--scrollbar-thumb-active);
+  }
+
+  [data-slot="dialog-content"]::-webkit-scrollbar-track {
+    margin-block: 0.875rem;
+  }
+
+  [data-slot="select-content"]::-webkit-scrollbar-track,
+  [data-slot="dropdown-menu-content"]::-webkit-scrollbar-track {
+    margin-block: 0.5rem;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
   }
 }
 

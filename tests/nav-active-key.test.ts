@@ -6,6 +6,7 @@ describe("keyForHref", () => {
     expect(keyForHref("/")).toBe("beranda");
     expect(keyForHref("#top")).toBe("beranda");
     expect(keyForHref("#rundown")).toBe("rundown");
+    expect(keyForHref("/#rundown")).toBe("rundown");
     expect(keyForHref("#dresscode")).toBe("dresscode");
     expect(keyForHref("/informasi-kamar-hotel")).toBe("kamar-hotel");
     expect(keyForHref("/peraturan-acara")).toBe("peraturan-acara");
@@ -17,6 +18,7 @@ describe("keyForHref", () => {
 
 describe("navPathFor", () => {
   it("di /login memakai halaman tujuan ?next=", () => {
+    expect(keyForHref(navPathFor("/login", "/#rundown"))).toBe("rundown");
     expect(keyForHref(navPathFor("/login", "/informasi-kamar-hotel"))).toBe("kamar-hotel");
     expect(keyForHref(navPathFor("/login", "/publikasi/foto-galeri-kegiatan"))).toBe("publikasi");
     expect(keyForHref(navPathFor("/login", "/publikasi/materi-presentasi-rakernas"))).toBe("publikasi");

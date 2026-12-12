@@ -28,7 +28,23 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useLenis } from "lenis/react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin, ZoomIn } from "lucide-react";
 
-export function LocationSection({ settings = DEFAULT_EVENT_SETTINGS }: { settings?: EventSettings } = {}) {
+export function LocationSection({
+  settings = DEFAULT_EVENT_SETTINGS,
+  facilityTitle = "Fasilitas Hotel",
+  facilities = LOCATION_DATA.gallery,
+  exploreTitle = "Jelajah Sekitar Blok M",
+  exploreSubtitle = "Blok M, Jakarta Selatan",
+  exploreItems = JAKARTA_EXPLORE_GALLERY,
+  showJamRamai = true,
+}: {
+  settings?: EventSettings;
+  facilityTitle?: string;
+  facilities?: GalleryItem[];
+  exploreTitle?: string;
+  exploreSubtitle?: string;
+  exploreItems?: GalleryItem[];
+  showJamRamai?: boolean;
+} = {}) {
   const mapsButton = (className: string) => (
     <a
       href={settings.mapsUrl}
@@ -67,24 +83,28 @@ export function LocationSection({ settings = DEFAULT_EVENT_SETTINGS }: { setting
         {mapsButton("w-full lg:hidden")}
       </div>
 
-      <PhotoGallery
-        title="Fasilitas Hotel"
-        items={LOCATION_DATA.gallery}
-        variant="portrait"
-        detail="dialog"
-        altSuffix={settings.venueName}
-        dialogDescription={`Foto fasilitas ${settings.venueName}`}
-      />
+      {facilities.length > 0 && (
+        <PhotoGallery
+          title={facilityTitle}
+          items={facilities}
+          variant="portrait"
+          detail="dialog"
+          altSuffix={settings.venueName}
+          dialogDescription={`Foto ${facilityTitle.toLowerCase()} ${settings.venueName}`}
+        />
+      )}
 
-      <PhotoGallery
-        title="Jelajah Sekitar Blok M"
-        items={JAKARTA_EXPLORE_GALLERY}
-        variant="landscape"
-        detail="drawer"
-        altSuffix="Blok M, Jakarta Selatan"
-        dialogDescription="Jelajah sekitar Blok M, Jakarta Selatan"
-        showJamRamai
-      />
+      {exploreItems.length > 0 && (
+        <PhotoGallery
+          title={exploreTitle}
+          items={exploreItems}
+          variant="landscape"
+          detail="drawer"
+          altSuffix={exploreSubtitle || settings.venueName}
+          dialogDescription={exploreSubtitle ? `${exploreTitle} — ${exploreSubtitle}` : exploreTitle}
+          showJamRamai={showJamRamai}
+        />
+      )}
     </div>
   );
 }

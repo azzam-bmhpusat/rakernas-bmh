@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { toast } from "sonner";
-import { Volume2, VolumeX } from "lucide-react";
+import { AlertCircle, CheckCircle2, ScanLine, Volume2, VolumeX, XCircle } from "lucide-react";
 import { recordScan, setVerificationVolume, type ScanResult } from "@/app/(admin)/scan-absen/actions";
 import { DEFAULT_SCAN_VOLUME, clampVolume, hariLabel } from "@/lib/qr-verification";
 import { playScanSound, unlockScanSound, type ScanSound } from "@/lib/scan-sound";
@@ -64,10 +64,15 @@ function VerificationVolume() {
 
   const Icon = percent === 0 ? VolumeX : Volume2;
   return (
-    <div className="min-w-0 space-y-2">
-      <Label htmlFor="scan-volume" className="text-ink">Volume layar verifikasi</Label>
-      <div className="flex min-h-11 items-center gap-3">
-        <Icon className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
+    <div className="min-w-0 space-y-2.5 rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor="scan-volume" className="font-heading text-sm font-bold text-primary">
+          Volume Layar Verifikasi
+        </Label>
+        <span className="font-heading text-sm font-bold text-primary tabular-nums">{percent}%</span>
+      </div>
+      <div className="flex min-h-10 items-center gap-3">
+        <Icon className="size-4 shrink-0 text-brand-green-text" aria-hidden="true" />
         <input
           id="scan-volume"
           type="range"
@@ -78,21 +83,36 @@ function VerificationVolume() {
           onChange={(e) => onChange(Number(e.target.value))}
           aria-describedby="scan-volume-help"
           aria-valuetext={`${percent} persen`}
-          className="h-11 min-w-0 flex-1 cursor-pointer accent-primary"
+          className="h-9 min-w-0 flex-1 cursor-pointer accent-primary"
         />
-        <span className="w-11 shrink-0 text-right text-sm font-medium tabular-nums text-ink">{percent}%</span>
       </div>
-      <p id="scan-volume-help" className="text-xs leading-relaxed text-ink-muted">
-        Mengatur bunyi di layar Verifikasi QR (videotron). Layar akan berbunyi sekali sebagai contoh.
+      <p id="scan-volume-help" className="hidden text-xs leading-relaxed text-ink-muted sm:block">
+        Mengatur bunyi di layar Verifikasi QR (videotron). Layar berbunyi sekali sebagai contoh.
       </p>
     </div>
   );
 }
 
+interface RecentScanEntry {
+  id: string;
+  nama: string;
+  daerah: string;
+  status: "ok" | "already";
+  time: string;
+}
+
+const wibShortFmt = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
 export function QrScanner({ sessions }: { sessions: Session[] }) {
   const isMobile = useIsMobile();
   const [sessionId, setSessionId] = useState<number | null>(sessions.find((s) => s.aktif)?.id ?? sessions[0]?.id ?? null);
   const [result, setResult] = useState<ScanResult | null>(null);
+  const [recentScans, setRecentScans] = useState<RecentScanEntry[]>([]);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const busy = useRef(false);
   const last = useRef<{ token: string; at: number } | null>(null);
@@ -121,6 +141,21 @@ export function QrScanner({ sessions }: { sessions: Session[] }) {
 
   const showResult = useEffectEvent((res: ScanResult) => {
     setResult(res);
+    if (res.status !== "error") {
+      const nowStr = wibShortFmt.format(new Date()).replace(/\./g, ":");
+      setRecentScans((prev) =>
+        [
+          {
+            id: `${Date.now()}-${res.nama}`,
+            nama: res.nama,
+            daerah: res.daerah,
+            status: res.status,
+            time: nowStr,
+          },
+          ...prev,
+        ].slice(0, 3)
+      );
+    }
     playScanSound(SOUND_BY_STATUS[res.status]);
     if (!isMobile) return;
 
@@ -201,10 +236,29 @@ export function QrScanner({ sessions }: { sessions: Session[] }) {
     };
   }, []);
 
+  const selectedSession = sessions.find((s) => s.id === sessionId);
+
   return (
-    <div className="min-w-0 space-y-5">
-      <div className="min-w-0 space-y-2">
-        <Label htmlFor="scan-session" className="text-ink">Sesi absensi</Label>
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start xl:gap-5">
+      {/* 1. Sesi Absensi Aktif (Atas di Mobile, Kanan Baris 1 di Desktop) */}
+      <div className="min-w-0 space-y-2.5 rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5 xl:col-start-2 xl:row-start-1">
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="scan-session" className="font-heading text-sm font-bold text-primary">
+            Sesi Absensi Aktif
+          </Label>
+          {selectedSession && (
+            <span
+              className={cn(
+                "rounded-full px-2.5 py-0.5 text-[10px] font-bold",
+                selectedSession.aktif
+                  ? "bg-green-100 text-brand-green-deep"
+                  : "bg-surface text-ink-muted"
+              )}
+            >
+              {selectedSession.aktif ? "Buka" : "Ditutup"}
+            </span>
+          )}
+        </div>
         <Select
           items={sessions.map((s) => ({ value: s.id, label: `${s.nama}${s.aktif ? "" : " (ditutup)"}` }))}
           value={sessionId}
@@ -214,7 +268,7 @@ export function QrScanner({ sessions }: { sessions: Session[] }) {
           <SelectTrigger
             id="scan-session"
             aria-describedby="scan-session-help"
-            className="w-full min-w-0 rounded-xl border-line bg-white px-3 data-[size=default]:h-11"
+            className="w-full min-w-0 rounded-xl border-line bg-surface px-3 data-[size=default]:h-11"
           >
             <SelectValue className="min-w-0 truncate" placeholder={sessions.length ? "Pilih sesi" : "Belum ada sesi"} />
           </SelectTrigger>
@@ -231,41 +285,125 @@ export function QrScanner({ sessions }: { sessions: Session[] }) {
         </p>
       </div>
 
-      <VerificationVolume />
+      {/* 2. Viewfinder Kamera + Kartu Hasil Scan Instan (Kiri di Desktop) */}
+      <div className="min-w-0 space-y-4 xl:col-start-1 xl:row-span-3 xl:row-start-1">
+        <div className="space-y-3 rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+          <div className="hidden items-center justify-between gap-2 sm:flex">
+            <span className="inline-flex items-center gap-2 font-heading text-sm font-bold text-primary">
+              <ScanLine className="size-4 text-brand-green-text" aria-hidden="true" />
+              Kamera Pemindai QR
+            </span>
+            <span className="rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-muted">
+              Auto Focus
+            </span>
+          </div>
 
-      <div className="space-y-2">
-        <div id="qr-reader" className="min-h-60 w-full overflow-hidden rounded-xl border border-line bg-black" />
-        {cameraError ? (
-          <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm leading-relaxed text-red-700">{cameraError}</p>
-        ) : (
-          <p className="text-center text-xs leading-relaxed text-ink-muted">Posisikan QR di dalam bingkai kamera. Hasil scan akan muncul otomatis.</p>
+          <div
+            id="qr-reader"
+            className="min-h-60 w-full overflow-hidden rounded-2xl border-2 border-brand-green/40 bg-brand-green-night sm:min-h-[340px]"
+          />
+
+          {cameraError ? (
+            <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm leading-relaxed text-danger">
+              {cameraError}
+            </p>
+          ) : (
+            <p className="text-center text-xs leading-relaxed text-ink-muted">
+              Posisikan QR di dalam bingkai kamera. Hasil scan tercatat otomatis ke sesi aktif.
+            </p>
+          )}
+        </div>
+
+        {result && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={cn(
+              "flex items-center gap-3.5 rounded-2xl border p-4 shadow-2xs",
+              result.status === "ok" && "border-brand-green/35 bg-green-100/50 text-primary",
+              result.status === "already" && "border-brand-gold/45 bg-gold-50 text-brand-gold-text",
+              result.status === "error" && "border-red-200 bg-red-50 text-danger"
+            )}
+          >
+            <span
+              className={cn(
+                "flex size-10 shrink-0 items-center justify-center rounded-xl",
+                result.status === "ok" && "bg-brand-green text-white",
+                result.status === "already" && "bg-brand-gold text-brand-green-night",
+                result.status === "error" && "bg-danger text-white"
+              )}
+            >
+              {result.status === "ok" ? (
+                <CheckCircle2 className="size-5" aria-hidden="true" />
+              ) : result.status === "already" ? (
+                <AlertCircle className="size-5" aria-hidden="true" />
+              ) : (
+                <XCircle className="size-5" aria-hidden="true" />
+              )}
+            </span>
+
+            <div className="min-w-0 flex-1">
+              {result.status === "error" ? (
+                <>
+                  <p className="text-xs font-bold uppercase tracking-wide">Scan Gagal</p>
+                  <p className="mt-0.5 text-sm font-semibold">{result.message}</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs font-semibold">
+                    {result.status === "ok" ? "Hadir Tercatat" : "Sudah Tercatat Sebelumnya"} &bull; {sessionText(result)}
+                  </p>
+                  <p className="mt-0.5 truncate font-heading text-base font-bold text-primary">
+                    {result.nama}
+                  </p>
+                  <p className="truncate text-xs text-ink-muted">{result.daerah}</p>
+                </>
+              )}
+            </div>
+          </div>
         )}
       </div>
 
-      {result && !isMobile && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={cn(
-            "break-words rounded-xl p-4 text-sm",
-            result.status === "ok" && "bg-green-50 text-green-900 ring-1 ring-green-200",
-            result.status === "already" && "bg-amber-50 text-amber-900 ring-1 ring-amber-200",
-            result.status === "error" && "bg-red-50 text-red-900 ring-1 ring-red-200",
-          )}
-        >
-          {result.status === "error" ? (
-            <p className="font-semibold">❌ {result.message}</p>
-          ) : (
-            <>
-              <p className="font-semibold">
-                {result.status === "ok" ? "✅ Hadir tercatat" : "⚠️ Sudah tercatat sebelumnya"} — {sessionText(result)}
-              </p>
-              <p className="mt-1 text-base font-bold">{result.nama}</p>
-              <p>{result.daerah}</p>
-            </>
-          )}
-        </div>
-      )}
+      {/* 3. Volume Layar Verifikasi */}
+      <div className="xl:col-start-2 xl:row-start-2">
+        <VerificationVolume />
+      </div>
+
+      {/* 4. 3 Scan Terakhir */}
+      <div className="space-y-3 rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5 xl:col-start-2 xl:row-start-3">
+        <h2 className="font-heading text-sm font-bold text-primary">3 Scan Terakhir</h2>
+        {recentScans.length === 0 ? (
+          <p className="py-3 text-xs text-ink-muted">
+            Belum ada pemindaian pada sesi layar ini.
+          </p>
+        ) : (
+          <div className="divide-y divide-line/60">
+            {recentScans.map((entry) => (
+              <div key={entry.id} className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-primary">{entry.nama}</p>
+                  <p className="truncate text-[11px] text-ink-muted">{entry.daerah}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                      entry.status === "ok"
+                        ? "bg-green-100 text-brand-green-deep"
+                        : "bg-gold-100 text-brand-gold-text"
+                    )}
+                  >
+                    {entry.status === "ok" ? "Hadir" : "Sudah"}
+                  </span>
+                  <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                    {entry.time}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

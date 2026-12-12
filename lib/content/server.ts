@@ -2,16 +2,24 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPusatTenant } from "@/lib/tenant-server";
+import { DRESSCODE_DATA, JAKARTA_EXPLORE_GALLERY, LOCATION_DATA } from "@/content/rakernas";
 import {
   CONTENT_TAGS,
   contentTag,
   albumToView,
+  dresscodeToView,
+  exploreToView,
+  facilityToView,
   kontribusiToView,
   materiToView,
   notulaToView,
   roomToKamar,
   type AlbumKegiatan,
   type AlbumRow,
+  type DresscodeItemView,
+  type DresscodeRow,
+  type ExploreRow,
+  type FacilityRow,
   type FotoKontributor,
   type KontribusiRow,
   type InfoPenting,
@@ -27,6 +35,9 @@ import {
   type RundownDayView,
   type RundownItemView,
   type RundownPicItem,
+  type SiteContentSettings,
+  type SiteContentSettingsRow,
+  type VenueGalleryItemView,
 } from "@/lib/content/schema";
 
 /**
@@ -249,3 +260,219 @@ export async function readAdminRundown(tenantId: string): Promise<RundownDayView
 
 /** Untuk halaman admin (tanpa cache). */
 export const readAdminRows = rows;
+
+const DEFAULT_SETTINGS_PUSAT: SiteContentSettings = {
+  dresscodeNote: "Songkok Nasional di setiap sesi",
+  facilityTitle: "Fasilitas Hotel",
+  exploreTitle: "Jelajah Sekitar Blok M",
+  exploreSubtitle: "Blok M, Jakarta Selatan",
+  showJamRamai: true,
+};
+
+const DEFAULT_SETTINGS_DAERAH: SiteContentSettings = {
+  dresscodeNote: "Songkok Nasional di setiap sesi",
+  facilityTitle: "Fasilitas Hotel",
+  exploreTitle: "Jelajah Sekitar",
+  exploreSubtitle: "",
+  showJamRamai: false,
+};
+
+function isMissingTableError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return (
+    error.code === "42P01" ||
+    error.code === "PGRST205" ||
+    /does not exist|Could not find the table/i.test(error.message ?? "")
+  );
+}
+
+function mapSiteSettings(row: SiteContentSettingsRow | null, isPusat: boolean): SiteContentSettings {
+  const defaults = isPusat ? DEFAULT_SETTINGS_PUSAT : DEFAULT_SETTINGS_DAERAH;
+  if (!row) return defaults;
+  return {
+    dresscodeNote: row.dresscode_note ?? defaults.dresscodeNote,
+    facilityTitle: row.facility_title?.trim() || defaults.facilityTitle,
+    exploreTitle: row.explore_title?.trim() || defaults.exploreTitle,
+    exploreSubtitle: row.explore_subtitle ?? defaults.exploreSubtitle,
+    showJamRamai: Boolean(row.show_jam_ramai),
+  };
+}
+
+async function fetchDresscodeData(
+  tenantId: string,
+  isPusat: boolean,
+): Promise<{ settings: SiteContentSettings; rows: DresscodeRow[]; migrationMissing: boolean }> {
+  const db = createAdminClient();
+  const [settingsRes, itemsRes] = await Promise.all([
+    db
+      .from("site_content_settings")
+      .select("tenant_id, dresscode_note, facility_title, explore_title, explore_subtitle, show_jam_ramai")
+      .eq("tenant_id", tenantId)
+      .maybeSingle(),
+    db
+      .from("dresscode_items")
+      .select("id, day_label, description, image_path, urutan")
+      .eq("tenant_id", tenantId)
+      .order("urutan")
+      .order("id"),
+  ]);
+
+  if (isMissingTableError(settingsRes.error) || isMissingTableError(itemsRes.error)) {
+    return {
+      settings: isPusat ? DEFAULT_SETTINGS_PUSAT : DEFAULT_SETTINGS_DAERAH,
+      rows: isPusat
+        ? DRESSCODE_DATA.map((d, i) => ({
+            id: i + 1,
+            day_label: d.day,
+            description: d.desc,
+            image_path: d.src,
+            urutan: i + 1,
+          }))
+        : [],
+      migrationMissing: true,
+    };
+  }
+  if (settingsRes.error) throw new Error(`Gagal memuat site_content_settings: ${settingsRes.error.message}`);
+  if (itemsRes.error) throw new Error(`Gagal memuat dresscode_items: ${itemsRes.error.message}`);
+
+  return {
+    settings: mapSiteSettings((settingsRes.data ?? null) as SiteContentSettingsRow | null, isPusat),
+    rows: (itemsRes.data ?? []) as DresscodeRow[],
+    migrationMissing: false,
+  };
+}
+
+async function getCachedDresscodeContent(
+  tenantId: string,
+  isPusat: boolean,
+): Promise<{ note: string; items: DresscodeItemView[] }> {
+  "use cache";
+  cacheTag(CONTENT_TAGS.dresscode, contentTag("dresscode", tenantId));
+  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+  const data = await fetchDresscodeData(tenantId, isPusat);
+  return {
+    note: data.settings.dresscodeNote,
+    items: data.rows.map(dresscodeToView),
+  };
+}
+
+export async function getDresscodeContent(
+  tenantId?: string | null,
+): Promise<{ note: string; items: DresscodeItemView[] }> {
+  const pusatId = (await getPusatTenant()).id;
+  const resolved = tenantId ?? pusatId;
+  return getCachedDresscodeContent(resolved, resolved === pusatId);
+}
+
+export async function readAdminDresscode(tenantId: string, isPusat: boolean) {
+  return fetchDresscodeData(tenantId, isPusat);
+}
+
+async function fetchVenueShowcaseData(
+  tenantId: string,
+  isPusat: boolean,
+): Promise<{
+  settings: SiteContentSettings;
+  facilities: FacilityRow[];
+  exploreItems: ExploreRow[];
+  migrationMissing: boolean;
+}> {
+  const db = createAdminClient();
+  const [settingsRes, facilityRes, exploreRes] = await Promise.all([
+    db
+      .from("site_content_settings")
+      .select("tenant_id, dresscode_note, facility_title, explore_title, explore_subtitle, show_jam_ramai")
+      .eq("tenant_id", tenantId)
+      .maybeSingle(),
+    db
+      .from("facility_items")
+      .select("id, caption, description, image_path, credit, urutan")
+      .eq("tenant_id", tenantId)
+      .order("urutan")
+      .order("id"),
+    db
+      .from("explore_items")
+      .select("id, caption, description, image_path, maps_query, highlights, credit, urutan")
+      .eq("tenant_id", tenantId)
+      .order("urutan")
+      .order("id"),
+  ]);
+
+  if (
+    isMissingTableError(settingsRes.error) ||
+    isMissingTableError(facilityRes.error) ||
+    isMissingTableError(exploreRes.error)
+  ) {
+    return {
+      settings: isPusat ? DEFAULT_SETTINGS_PUSAT : DEFAULT_SETTINGS_DAERAH,
+      facilities: isPusat
+        ? LOCATION_DATA.gallery.map((g, i) => ({
+            id: i + 1,
+            caption: g.caption,
+            description: g.description ?? "",
+            image_path: g.src,
+            credit: g.credit ?? "",
+            urutan: i + 1,
+          }))
+        : [],
+      exploreItems: isPusat
+        ? JAKARTA_EXPLORE_GALLERY.map((g, i) => ({
+            id: i + 1,
+            caption: g.caption,
+            description: g.description ?? "",
+            image_path: g.src,
+            maps_query: g.mapsQuery ?? "",
+            highlights: g.highlights ?? [],
+            credit: g.credit ?? "",
+            urutan: i + 1,
+          }))
+        : [],
+      migrationMissing: true,
+    };
+  }
+  if (settingsRes.error) throw new Error(`Gagal memuat site_content_settings: ${settingsRes.error.message}`);
+  if (facilityRes.error) throw new Error(`Gagal memuat facility_items: ${facilityRes.error.message}`);
+  if (exploreRes.error) throw new Error(`Gagal memuat explore_items: ${exploreRes.error.message}`);
+
+  return {
+    settings: mapSiteSettings((settingsRes.data ?? null) as SiteContentSettingsRow | null, isPusat),
+    facilities: (facilityRes.data ?? []) as FacilityRow[],
+    exploreItems: (exploreRes.data ?? []) as ExploreRow[],
+    migrationMissing: false,
+  };
+}
+
+async function getCachedVenueShowcaseContent(
+  tenantId: string,
+  isPusat: boolean,
+): Promise<{
+  facilityTitle: string;
+  facilities: VenueGalleryItemView[];
+  exploreTitle: string;
+  exploreSubtitle: string;
+  showJamRamai: boolean;
+  exploreItems: VenueGalleryItemView[];
+}> {
+  "use cache";
+  cacheTag(CONTENT_TAGS.fasilitas, contentTag("fasilitas", tenantId));
+  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+  const data = await fetchVenueShowcaseData(tenantId, isPusat);
+  return {
+    facilityTitle: data.settings.facilityTitle,
+    facilities: data.facilities.map(facilityToView),
+    exploreTitle: data.settings.exploreTitle,
+    exploreSubtitle: data.settings.exploreSubtitle,
+    showJamRamai: data.settings.showJamRamai,
+    exploreItems: data.exploreItems.map(exploreToView),
+  };
+}
+
+export async function getVenueShowcaseContent(tenantId?: string | null) {
+  const pusatId = (await getPusatTenant()).id;
+  const resolved = tenantId ?? pusatId;
+  return getCachedVenueShowcaseContent(resolved, resolved === pusatId);
+}
+
+export async function readAdminVenueShowcase(tenantId: string, isPusat: boolean) {
+  return fetchVenueShowcaseData(tenantId, isPusat);
+}

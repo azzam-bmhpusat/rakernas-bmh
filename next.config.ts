@@ -9,9 +9,14 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // ExcelJS memakai API Node; adapter S3 opsional unzipper tidak digunakan aplikasi.
   serverExternalPackages: ["exceljs"],
-  // Cover album galeri dari bucket Storage publik 'konten' (lib/content/schema.ts).
+  // Gambar konten dari bucket Storage publik 'konten' dan 'konten-media' (lib/content/schema.ts).
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/konten/**" }],
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2678400,
+    remotePatterns: [
+      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/konten/**" },
+      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/konten-media/**" },
+    ],
   },
   // Service worker PWA: jangan di-cache agar versi baru langsung terpakai.
   async headers() {

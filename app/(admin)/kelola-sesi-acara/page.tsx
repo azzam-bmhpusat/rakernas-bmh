@@ -7,14 +7,25 @@ import {
   SessionManager,
   type AdminSessionItem,
 } from "@/components/admin/session-manager";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function SesiSkeleton() {
   return (
-    <div className="space-y-4">
-      <Skeleton className="h-10 w-full rounded-2xl" />
-      <Skeleton className="h-96 w-full rounded-3xl" />
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-2">
+          <Skeleton className="h-3.5 w-32 rounded-md" />
+          <Skeleton className="h-8 w-52 rounded-lg" />
+          <Skeleton className="h-4 w-72 rounded-md" />
+        </div>
+        <Skeleton className="h-10 w-36 rounded-xl" />
+      </div>
+      <Skeleton className="h-14 w-full rounded-2xl" />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-56 rounded-2xl" />
+        ))}
+      </div>
     </div>
   );
 }
@@ -61,16 +72,12 @@ async function SesiContent() {
   );
 
   return (
-    <Card className="rounded-3xl border-line bg-white/95 shadow-sm">
-      <CardContent className="p-5 sm:p-6">
-        <SessionManager
-          initialSessions={adminSessions}
-          attendancesCountBySession={attendancesCountBySession}
-          activeTenantSlug={activeTenant.slug}
-          activeTenantName={activeTenant.nama}
-        />
-      </CardContent>
-    </Card>
+    <SessionManager
+      initialSessions={adminSessions}
+      attendancesCountBySession={attendancesCountBySession}
+      activeTenantSlug={activeTenant.slug}
+      activeTenantName={activeTenant.nama}
+    />
   );
 }
 

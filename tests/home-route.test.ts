@@ -33,9 +33,9 @@ describe("Guardrail: Rute Beranda (/) Bebas dari Redirect ke /absen", () => {
     // S2: CountdownSection
     expect(pageContent).toContain('id="countdown"');
     expect(pageContent).toContain("<CountdownSection");
-    // S3: RundownSection
+    // S3: RundownSection (dibungkus RundownSlot agar hanya tampil setelah login)
     expect(pageContent).toContain('id="rundown"');
-    expect(pageContent).toContain("<RundownSection");
+    expect(pageContent).toContain("<RundownSlot");
     // S4: DresscodeSection
     expect(pageContent).toContain('id="dresscode"');
     expect(pageContent).toContain("<DresscodeSection");

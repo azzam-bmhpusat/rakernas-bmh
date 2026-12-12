@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   AlertTriangle,
   CalendarDays,
+  ExternalLink,
   Loader2,
   Pencil,
   Plus,
@@ -49,9 +51,15 @@ import type {
 
 interface RundownManagerProps {
   days: RundownDayView[];
+  publicHref?: string;
+  tenantName?: string;
 }
 
-export function RundownManager({ days }: RundownManagerProps) {
+export function RundownManager({
+  days,
+  publicHref = "/#rundown",
+  tenantName = "BMH Pusat",
+}: RundownManagerProps) {
   const router = useRouter();
   const [selectedDayId, setSelectedDayId] = useState<number | null>(days[0]?.id ?? null);
   const [dayModal, setDayModal] = useState<RundownDayView | "new" | null>(null);
@@ -86,9 +94,47 @@ export function RundownManager({ days }: RundownManagerProps) {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-5">
+      {/* Page Header */}
+      <header className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-[11px] font-bold tracking-wider text-brand-green-text uppercase">
+            Kelola Konten &bull; {tenantName}
+          </p>
+          <h1 className="font-heading text-2xl font-bold text-primary sm:text-[28px]">
+            Rundown Acara
+          </h1>
+          <p className="hidden text-sm text-ink-muted sm:block">
+            Susun jadwal acara per hari secara fleksibel sesuai kebutuhan wilayah.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          {activeDay && (
+            <Button
+              type="button"
+              className="h-11 flex-1 gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-brand-green-deep sm:order-2 sm:h-[42px] sm:flex-initial sm:px-5 sm:text-sm"
+              onClick={() => setItemModal({ dayId: activeDay.id, item: null })}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              <span>Tambah Agenda</span>
+            </Button>
+          )}
+          <Link
+            href={publicHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-line bg-white px-3.5 text-xs font-semibold text-primary shadow-2xs transition-colors hover:bg-secondary sm:order-1 sm:h-[42px] sm:px-4 sm:text-sm"
+          >
+            <span className="hidden sm:inline">Lihat Halaman Publik</span>
+            <ExternalLink className="size-4 text-brand-green-text" aria-hidden="true" />
+          </Link>
+        </div>
+      </header>
+
+      {/* Mobile Day Tabs + Meta */}
+      <div className="space-y-3 md:hidden">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           {days.map((day) => {
             const active = activeDay?.id === day.id;
             return (
@@ -97,130 +143,187 @@ export function RundownManager({ days }: RundownManagerProps) {
                 type="button"
                 onClick={() => setSelectedDayId(day.id)}
                 className={cn(
-                  "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors",
+                  "inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors",
                   active
-                    ? "border-primary bg-primary text-white shadow-2xs"
-                    : "border-line bg-secondary/40 text-primary hover:bg-secondary",
+                    ? "border-primary bg-primary text-white"
+                    : "border-line bg-white text-primary"
                 )}
               >
                 <span>{day.label}</span>
-                <span
-                  className={cn(
-                    "rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
-                    active ? "bg-white/20 text-white" : "bg-white text-ink-muted",
-                  )}
-                >
-                  {day.items.length}
-                </span>
+                <span className="tabular-nums opacity-80">({day.items.length})</span>
               </button>
             );
           })}
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            aria-label="Tambah Hari"
+            className="size-9 shrink-0 rounded-xl border-line bg-white"
+            onClick={() => setDayModal("new")}
+          >
+            <Plus className="size-4 text-primary" aria-hidden="true" />
+          </Button>
         </div>
-        <Button type="button" className="h-10 gap-2 rounded-xl" onClick={() => setDayModal("new")}>
-          <Plus className="size-4" aria-hidden="true" />
-          Tambah Hari
-        </Button>
+
+        {activeDay && (
+          <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+            <span>
+              {activeDay.tanggal || `Hari ke-${activeDay.dayNumber}`} &bull; {activeDay.items.length} agenda
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDayModal(activeDay)}
+                className="font-semibold text-primary hover:underline"
+              >
+                Edit Hari
+              </button>
+              <button
+                type="button"
+                onClick={() => setDayToDelete(activeDay)}
+                className="font-semibold text-danger hover:underline"
+              >
+                Hapus
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {!activeDay ? (
-        <div className="rounded-3xl border border-dashed border-line bg-white p-10 text-center">
+        <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center shadow-2xs">
           <CalendarDays className="mx-auto size-10 text-brand-green-text/60" aria-hidden="true" />
           <h2 className="mt-3 font-heading text-lg font-bold text-primary">Belum Ada Hari Rundown</h2>
           <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-ink-muted">
-            Wilayah ini belum memiliki jadwal acara. Klik tombol <strong>Tambah Hari</strong> untuk mulai menambahkan Hari 1, Hari 2, dan seterusnya sesuai durasi rapat wilayah Anda.
+            Wilayah ini belum memiliki jadwal acara. Klik tombol <strong>Tambah Hari</strong> untuk mulai menambahkan jadwal.
           </p>
+          <Button type="button" className="mt-4 h-10 gap-2 rounded-xl" onClick={() => setDayModal("new")}>
+            <Plus className="size-4" aria-hidden="true" />
+            Tambah Hari
+          </Button>
         </div>
       ) : (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <h2 className="font-heading text-lg font-bold text-primary">
-                {activeDay.label}{" "}
-                <span className="text-sm font-normal text-ink-muted">
-                  (Hari ke-{activeDay.dayNumber}
-                  {activeDay.tanggal ? ` · ${activeDay.tanggal}` : ""} · {activeDay.items.length} agenda)
-                </span>
-              </h2>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-10 gap-1.5 rounded-xl"
-                onClick={() => setDayModal(activeDay)}
-              >
-                <Pencil className="size-3.5" aria-hidden="true" />
-                Edit Hari
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-10 gap-1.5 rounded-xl text-danger hover:bg-danger/10 hover:text-danger"
-                onClick={() => setDayToDelete(activeDay)}
-              >
-                <Trash2 className="size-3.5" aria-hidden="true" />
-                Hapus Hari
-              </Button>
-              <Button
-                type="button"
-                className="h-10 gap-2 rounded-xl"
-                onClick={() => setItemModal({ dayId: activeDay.id, item: null })}
-              >
-                <Plus className="size-4" aria-hidden="true" />
-                Tambah Agenda
-              </Button>
-            </div>
-          </div>
+        <>
+          {/* Desktop Unified Card */}
+          <div className="hidden overflow-hidden rounded-2xl border border-line bg-white shadow-2xs md:block">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                {days.map((day) => {
+                  const active = activeDay.id === day.id;
+                  return (
+                    <button
+                      key={day.id}
+                      type="button"
+                      onClick={() => setSelectedDayId(day.id)}
+                      className={cn(
+                        "inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors",
+                        active
+                          ? "border-primary bg-primary text-white shadow-2xs"
+                          : "border-line bg-surface text-primary hover:bg-secondary"
+                      )}
+                    >
+                      <span>{day.label}</span>
+                      <span
+                        className={cn(
+                          "rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                          active ? "bg-white/20 text-brand-gold-soft" : "bg-white text-ink-muted"
+                        )}
+                      >
+                        {day.items.length}
+                      </span>
+                    </button>
+                  );
+                })}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-9 gap-1.5 rounded-xl border-line bg-white px-3 text-xs font-semibold text-primary hover:bg-secondary"
+                  onClick={() => setDayModal("new")}
+                >
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  Tambah Hari
+                </Button>
+              </div>
 
-          <div className="overflow-x-auto rounded-xl border border-line bg-white shadow-sm">
+              <div className="flex items-center gap-2">
+                <span className="mr-1 text-xs text-ink-muted">
+                  {activeDay.tanggal ? `${activeDay.tanggal} • ` : `Hari ke-${activeDay.dayNumber} • `}
+                  {activeDay.items.length} agenda
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-1.5 rounded-xl border-line bg-white text-xs font-semibold text-primary hover:bg-secondary"
+                  onClick={() => setDayModal(activeDay)}
+                >
+                  <Pencil className="size-3.5" aria-hidden="true" />
+                  Edit Hari
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label={`Hapus ${activeDay.label}`}
+                  className="size-9 rounded-xl border-red-200 bg-red-50/70 text-danger hover:bg-red-100 hover:text-danger"
+                  onClick={() => setDayToDelete(activeDay)}
+                >
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+
             <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-16">Urut</TableHead>
-                  <TableHead className="w-36">Waktu</TableHead>
-                  <TableHead>Agenda &amp; Bagian</TableHead>
-                  <TableHead className="hidden md:table-cell">PIC / Narasumber</TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
+              <TableHeader className="bg-surface">
+                <TableRow className="border-line hover:bg-surface">
+                  <TableHead className="w-16 text-center text-xs font-bold text-ink-muted">Urut</TableHead>
+                  <TableHead className="w-36 text-xs font-bold text-ink-muted">Waktu</TableHead>
+                  <TableHead className="text-xs font-bold text-ink-muted">Agenda &amp; Bagian</TableHead>
+                  <TableHead className="text-xs font-bold text-ink-muted">PIC / Narasumber</TableHead>
+                  <TableHead className="w-28 text-right text-xs font-bold text-ink-muted">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {activeDay.items.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="py-10 text-center text-sm text-ink-muted">
+                    <TableCell colSpan={5} className="py-12 text-center text-sm text-ink-muted">
                       Belum ada agenda pada {activeDay.label}. Klik <strong>Tambah Agenda</strong> untuk mengisi jadwal.
                     </TableCell>
                   </TableRow>
                 ) : (
                   activeDay.items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-mono text-xs text-ink-muted tabular-nums">
-                        {item.urutan}
+                    <TableRow key={item.id} className="border-line hover:bg-surface/60">
+                      <TableCell className="text-center">
+                        <span className="inline-flex size-7 items-center justify-center rounded-lg bg-surface font-mono text-xs font-bold text-primary tabular-nums">
+                          {item.urutan}
+                        </span>
                       </TableCell>
-                      <TableCell className="font-mono text-xs font-semibold text-primary whitespace-nowrap">
-                        {item.time}
+                      <TableCell>
+                        <span className="inline-flex rounded-lg border border-brand-green/25 bg-green-100/50 px-2.5 py-1 font-mono text-xs font-bold whitespace-nowrap text-primary">
+                          {item.time}
+                        </span>
                       </TableCell>
-                      <TableCell className="max-w-md">
+                      <TableCell className="max-w-md whitespace-normal">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             {item.section && (
-                              <Badge variant="outline" className="text-[10px] font-medium">
+                              <Badge variant="outline" className="border-line bg-surface text-[10px] font-semibold text-ink-muted">
                                 {item.section}
                               </Badge>
                             )}
                             {item.core && (
-                              <Badge className="gap-1 border-brand-gold/40 bg-gold-50 text-[10px] font-semibold text-brand-gold-text">
+                              <Badge className="gap-1 border-brand-gold/40 bg-gold-100 text-[10px] font-semibold text-brand-gold-text hover:bg-gold-100">
                                 <Sparkles className="size-2.5" aria-hidden="true" />
                                 Inti Acara
                               </Badge>
                             )}
                           </div>
-                          <p className="font-medium text-ink">{item.title}</p>
+                          <p className="text-sm font-bold text-primary">{item.title}</p>
                           {item.note && <p className="text-xs text-ink-muted">{item.note}</p>}
                         </div>
                       </TableCell>
-                      <TableCell className="hidden max-w-xs md:table-cell">
+                      <TableCell className="max-w-xs whitespace-normal">
                         {item.pic && item.pic.length > 0 ? (
                           <ul className="space-y-0.5 text-xs text-ink-muted">
                             {item.pic.map((p, idx) => (
@@ -235,26 +338,26 @@ export function RundownManager({ days }: RundownManagerProps) {
                         )}
                       </TableCell>
                       <TableCell>
-                        <div className="flex justify-end gap-2">
+                        <div className="flex justify-end gap-1.5">
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="gap-1.5 rounded-lg"
+                            className="h-8 gap-1.5 rounded-lg border-line bg-white px-2.5 text-xs font-semibold text-primary hover:bg-secondary"
                             onClick={() => setItemModal({ dayId: activeDay.id, item })}
                           >
-                            <Pencil className="size-3.5" aria-hidden="true" />
+                            <Pencil className="size-3" aria-hidden="true" />
                             Edit
                           </Button>
                           <Button
                             type="button"
                             variant="ghost"
-                            size="sm"
-                            className="gap-1 rounded-lg text-danger hover:bg-danger/10 hover:text-danger"
+                            size="icon-sm"
+                            className="size-8 rounded-lg bg-red-50/70 text-danger hover:bg-red-100 hover:text-danger"
                             onClick={() => setItemToDelete(item)}
+                            aria-label={`Hapus agenda ${item.title}`}
                           >
                             <Trash2 className="size-3.5" aria-hidden="true" />
-                            <span className="sr-only sm:not-sr-only">Hapus</span>
                           </Button>
                         </div>
                       </TableCell>
@@ -264,7 +367,68 @@ export function RundownManager({ days }: RundownManagerProps) {
               </TableBody>
             </Table>
           </div>
-        </section>
+
+          {/* Mobile Timeline Cards */}
+          <div className="space-y-2.5 md:hidden">
+            {activeDay.items.length === 0 ? (
+              <div className="rounded-2xl border border-line bg-white px-4 py-10 text-center text-xs text-ink-muted shadow-2xs">
+                Belum ada agenda pada {activeDay.label}.
+              </div>
+            ) : (
+              activeDay.items.map((item) => (
+                <div key={item.id} className="space-y-2 rounded-2xl border border-line bg-white p-3.5 shadow-2xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex rounded-lg border border-brand-green/25 bg-green-100/50 px-2 py-0.5 font-mono text-[11px] font-bold text-primary">
+                      {item.time}
+                    </span>
+                    {item.core ? (
+                      <Badge className="gap-1 border-brand-gold/40 bg-gold-100 text-[10px] font-semibold text-brand-gold-text">
+                        Inti Acara
+                      </Badge>
+                    ) : item.section ? (
+                      <span className="text-[11px] font-medium text-ink-muted">{item.section}</span>
+                    ) : null}
+                  </div>
+
+                  <div>
+                    <p className="font-heading text-sm font-bold text-primary">{item.title}</p>
+                    {item.note && <p className="mt-0.5 text-xs text-ink-muted">{item.note}</p>}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span className="truncate text-[11px] text-ink-muted">
+                      {item.pic && item.pic.length > 0
+                        ? `${item.pic[0].role ? `${item.pic[0].role}: ` : ""}${item.pic[0].name}`
+                        : "Tanpa PIC"}
+                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-8 rounded-lg text-primary hover:bg-secondary"
+                        onClick={() => setItemModal({ dayId: activeDay.id, item })}
+                        aria-label={`Edit agenda ${item.title}`}
+                      >
+                        <Pencil className="size-3.5" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-8 rounded-lg text-danger hover:bg-red-50"
+                        onClick={() => setItemToDelete(item)}
+                        aria-label={`Hapus agenda ${item.title}`}
+                      >
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </>
       )}
 
       {dayModal && (

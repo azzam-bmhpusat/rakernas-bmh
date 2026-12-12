@@ -9,41 +9,48 @@ import {
   DashboardStatCards,
   SessionBarChart,
   CompositionGauge,
-  NextSessionCard,
-  SessionTracker,
+  ActiveSessionCard,
+  RecentAttendancesCard,
+  QuickAccessCard,
+  NationalRegionStatsCard,
+  LiveWibClock,
+  type RecentAttendanceItem,
+  type NationalRegionStatRow,
 } from "@/components/admin/dashboard-widgets";
-import { EnterTenantButton } from "@/components/admin/enter-tenant-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { formatToWibDateTime } from "@/lib/csv";
-import { Clock, Activity, ArrowRight, Monitor, Globe, Building2 } from "lucide-react";
+import { Clock, Activity, Monitor, Globe, Building2, ScanLine } from "lucide-react";
 
 function DashboardSkeleton() {
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-2">
+          <Skeleton className="h-3.5 w-36 rounded-md" />
+          <Skeleton className="h-8 w-56 rounded-lg" />
+          <Skeleton className="h-4 w-72 rounded-md" />
+        </div>
+        <div className="flex gap-2">
+          <Skeleton className="h-10 w-36 rounded-xl" />
+          <Skeleton className="h-10 w-36 rounded-xl" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-36 rounded-2xl" />
+          <Skeleton key={i} className="h-32 rounded-2xl sm:h-36" />
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-6">
-          <Skeleton className="h-[360px] rounded-3xl" />
-          <Skeleton className="h-[320px] rounded-3xl" />
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-5">
+          <Skeleton className="h-[340px] rounded-2xl" />
+          <Skeleton className="h-[320px] rounded-2xl" />
         </div>
-        <div className="space-y-6">
-          <Skeleton className="h-[200px] rounded-3xl" />
-          <Skeleton className="h-[300px] rounded-3xl" />
-          <Skeleton className="h-[180px] rounded-3xl" />
+        <div className="space-y-5">
+          <Skeleton className="h-[240px] rounded-2xl" />
+          <Skeleton className="h-[260px] rounded-2xl" />
+          <Skeleton className="h-[190px] rounded-2xl" />
         </div>
       </div>
     </div>
@@ -99,30 +106,71 @@ async function DashboardContent() {
     const walkInCount = rawAttendances.filter((a) => a.is_walk_in).length;
     const activeSessionsCount = rawSessions.filter((s) => s.is_active !== false).length;
     const recentAttendances = rawAttendances.slice(0, 8);
+    const daerahCount = ctx.allTenants.filter((t) => !t.isPusat).length;
+
+    const regionTimeFmt = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+
+    const regionRows: NationalRegionStatRow[] = ctx.allTenants.map((t) => {
+      const guests = guestCountByTenant.get(t.id) ?? 0;
+      const sess = sessionCountByTenant.get(t.id) ?? { total: 0, active: 0 };
+      const att = attStatsByTenant.get(t.id) ?? { count: 0, lastAt: null };
+      let lastAtLabel = "Belum ada";
+      if (att.lastAt) {
+        const d = new Date(att.lastAt);
+        lastAtLabel = Number.isNaN(d.getTime())
+          ? formatToWibDateTime(att.lastAt)
+          : `${regionTimeFmt.format(d).replace(/\./g, ":")} WIB`;
+      }
+      return {
+        id: t.id,
+        slug: t.slug,
+        nama: t.nama,
+        isPusat: t.isPusat,
+        isActive: t.isActive,
+        guests,
+        sessionsActive: sess.active,
+        sessionsTotal: sess.total,
+        attendances: att.count,
+        lastAtLabel,
+      };
+    });
 
     return (
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/40 bg-gold-50 px-3 py-0.5 text-[11px] font-semibold text-brand-gold-text">
-              <Globe className="size-3.5" />
-              Pantauan Nasional (Pusat + {ctx.allTenants.filter((t) => !t.isPusat).length} Daerah)
+      <div className="space-y-5">
+        <div className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/40 bg-gold-50 px-3 py-1 text-[11px] font-semibold text-brand-gold-text">
+              <Globe className="size-3.5" aria-hidden="true" />
+              <span className="sm:hidden">Pantauan Nasional &bull; {ctx.allTenants.length} Wilayah</span>
+              <span className="hidden sm:inline">
+                Pantauan Nasional (Pusat + {daerahCount} Daerah)
+              </span>
             </div>
-            <h1 className="font-heading text-3xl font-bold text-primary">Dashboard Nasional</h1>
-            <p className="text-sm text-ink-muted">
+            <h1 className="font-heading text-2xl font-bold text-primary sm:text-[28px]">
+              Dashboard Nasional
+            </h1>
+            <p className="hidden text-sm text-ink-muted sm:block">
               Ringkasan statistik peserta, sesi rapat, dan histori absensi seluruh wilayah BMH.
             </p>
           </div>
+
           <Link
             href="/kelola-daerah"
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-brand-green-deep"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-brand-green-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-[42px]"
           >
-            <Building2 className="size-4" />
-            Kelola Daerah &amp; Admin
+            <Building2 className="size-4" aria-hidden="true" />
+            <span>Kelola Daerah &amp; Admin</span>
           </Link>
         </div>
 
         <DashboardStatCards
+          mode="national"
+          wilayahCount={ctx.allTenants.length}
           totalGuests={rawGuests.length}
           totalAttendances={rawAttendances.length}
           walkInCount={walkInCount}
@@ -130,103 +178,49 @@ async function DashboardContent() {
           sessionsCount={rawSessions.length}
         />
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-          <Card className="overflow-hidden rounded-3xl border-line bg-white shadow-sm">
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2 font-heading text-base font-bold text-primary">
-                <Building2 className="h-4 w-4 text-brand-green-text" />
-                Statistik Per Wilayah
-              </CardTitle>
-              <Link
-                href="/rekap-kehadiran"
-                className="flex items-center gap-1 text-xs font-semibold text-primary hover:text-brand-green-text"
-              >
-                Rekap Gabungan
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </CardHeader>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-secondary/40 hover:bg-secondary/40">
-                    <TableHead>Wilayah</TableHead>
-                    <TableHead>Peserta</TableHead>
-                    <TableHead>Sesi</TableHead>
-                    <TableHead>Absensi</TableHead>
-                    <TableHead>Aktivitas Terakhir</TableHead>
-                    <TableHead className="text-right">Aksi</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {ctx.allTenants.map((t) => {
-                    const guests = guestCountByTenant.get(t.id) ?? 0;
-                    const sess = sessionCountByTenant.get(t.id) ?? { total: 0, active: 0 };
-                    const att = attStatsByTenant.get(t.id) ?? { count: 0, lastAt: null };
-                    return (
-                      <TableRow key={t.id}>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-ink">{t.nama}</span>
-                            {t.isPusat && (
-                              <Badge className="border-brand-gold/40 bg-gold-100 text-[10px] text-brand-gold-text">
-                                Pusat
-                              </Badge>
-                            )}
-                            {!t.isActive && (
-                              <Badge variant="outline" className="border-red-200 text-[10px] text-red-600">
-                                Nonaktif
-                              </Badge>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="tabular-nums">{guests}</TableCell>
-                        <TableCell className="tabular-nums text-xs">
-                          <span className="font-semibold text-primary">{sess.active}</span>
-                          <span className="text-ink-muted">/{sess.total}</span>
-                        </TableCell>
-                        <TableCell className="font-semibold tabular-nums text-primary">{att.count}</TableCell>
-                        <TableCell className="font-mono text-[11px] text-ink-muted">
-                          {att.lastAt ? formatToWibDateTime(att.lastAt) : "Belum ada"}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <EnterTenantButton slug={t.slug} nama={t.nama} />
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
+          <NationalRegionStatsCard rows={regionRows} />
 
-          <Card className="rounded-3xl border-line bg-white shadow-sm">
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
+          <Card className="rounded-2xl border-line bg-white shadow-2xs">
+            <CardHeader className="flex flex-row items-center justify-between pb-3">
               <CardTitle className="flex items-center gap-2 font-heading text-base font-bold text-primary">
-                <Activity className="h-4 w-4 text-brand-green-text" />
-                Presensi Terbaru Lintas Daerah
+                <Activity className="size-4 text-brand-green-text" aria-hidden="true" />
+                <span className="sm:hidden">Presensi Lintas Daerah</span>
+                <span className="hidden sm:inline">Presensi Terbaru Lintas Daerah</span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="pt-1">
+            <CardContent className="pt-0">
               {recentAttendances.length === 0 ? (
                 <div className="py-8 text-center text-xs text-ink-muted">
-                  <Clock className="mx-auto mb-2 h-8 w-8 text-ink-muted/40" />
+                  <Clock className="mx-auto mb-2 size-7 text-ink-muted/40" aria-hidden="true" />
                   Belum ada aktivitas presensi yang masuk.
                 </div>
               ) : (
                 <div className="divide-y divide-line/60">
                   {recentAttendances.map((item) => {
                     const t = tenantById.get(item.tenant_id as string);
+                    const d = new Date(item.checked_in_at);
+                    const shortT = Number.isNaN(d.getTime())
+                      ? formatToWibDateTime(item.checked_in_at)
+                      : regionTimeFmt.format(d).replace(/\./g, ":");
+
                     return (
                       <div key={item.id} className="space-y-1 py-3 text-xs">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-primary">{item.nama}</span>
-                          <Badge className="border-brand-green/25 bg-green-50 text-[10px] font-semibold text-brand-green-deep">
+                          <span className="truncate font-bold text-primary">{item.nama}</span>
+                          <Badge className="hidden shrink-0 border-brand-green/25 bg-green-100/60 text-[10px] font-semibold text-brand-green-deep sm:inline-flex">
                             {t?.nama ?? "Daerah"}
                           </Badge>
+                          <span className="shrink-0 font-mono text-[11px] text-ink-muted tabular-nums sm:hidden">
+                            {shortT}
+                          </span>
                         </div>
-                        <div className="flex items-center justify-between text-[11px] text-ink-muted">
-                          <span className="truncate">{item.perwakilan_daerah}</span>
-                          <span className="shrink-0 font-mono">{formatToWibDateTime(item.checked_in_at)}</span>
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted">
+                          <span className="truncate sm:hidden">{t?.nama ?? item.perwakilan_daerah}</span>
+                          <span className="hidden truncate sm:inline">{item.perwakilan_daerah}</span>
+                          <span className="hidden shrink-0 font-mono tabular-nums sm:inline">
+                            {shortT} WIB
+                          </span>
                         </div>
                       </div>
                     );
@@ -271,6 +265,7 @@ async function DashboardContent() {
     id: s.id,
     nama: s.nama,
     hari: s.hari ?? (s.id <= 3 ? 1 : s.id <= 6 ? 2 : 3),
+    isActive: s.is_active !== false,
   }));
 
   const sessionNameMap = new Map<number, string>(
@@ -290,6 +285,9 @@ async function DashboardContent() {
   const registeredCount = rawAttendances.filter((a) => !a.is_walk_in).length;
   const walkInCount = rawAttendances.filter((a) => a.is_walk_in).length;
   const activeSessionsCount = rawSessions.filter((s) => s.is_active !== false).length;
+  const uniqueDaerahCount = new Set(
+    rawGuests.map((g) => g.perwakilan_daerah).filter(Boolean)
+  ).size;
 
   const activeRaw = rawSessions.find((s) => s.is_active !== false);
   const activeSession = activeRaw
@@ -300,137 +298,126 @@ async function DashboardContent() {
       }
     : null;
 
-  const recentAttendances = rawAttendances.slice(0, 6);
+  const activeSessionCount = activeSession
+    ? attendancesCountBySession[activeSession.id] || 0
+    : 0;
+  const activeSessionLabel = activeSession
+    ? `Hari ${activeSession.hari} • ${activeSession.nama}`
+    : "Belum ada sesi aktif";
+
+  const timeFormatter = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
+  const recentAttendances: RecentAttendanceItem[] = rawAttendances.slice(0, 20).map((item) => {
+    const sName = sessionNameMap.get(item.session_id) || `Sesi ${item.session_id}`;
+    const d = new Date(item.checked_in_at);
+    const shortTime = Number.isNaN(d.getTime())
+      ? formatToWibDateTime(item.checked_in_at)
+      : timeFormatter.format(d).replace(/\./g, ":");
+
+    return {
+      id: String(item.id),
+      nama: item.nama,
+      perwakilan_daerah: item.perwakilan_daerah || "Tanpa asal daerah",
+      sessionName: sName,
+      is_walk_in: Boolean(item.is_walk_in),
+      wibTime: `${shortTime} WIB`,
+      shortTime,
+    };
+  });
+
   const displayUrl = tenantDisplayPath(activeTenant.slug, "display");
+  const currentDay = activeSession?.hari ?? sessions[0]?.hari ?? 1;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-5">
+      {/* Page Header Responsif */}
+      <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1">
-          <p className="text-xs font-semibold tracking-wider text-brand-green-text uppercase">
-            {activeTenant.nama}
+          <p className="text-[11px] font-bold tracking-wider text-brand-green-text uppercase">
+            {activeTenant.nama} &bull; Hari ke-{currentDay}
           </p>
-          <h1 className="font-heading text-3xl font-bold text-primary">
-            Dashboard
+          <h1 className="font-heading text-2xl font-bold text-primary sm:text-[28px]">
+            Dashboard Analitik
           </h1>
-          <p className="text-sm text-ink-muted">
-            Pantau kehadiran peserta {activeTenant.nama} secara realtime.
+          <p className="text-xs text-ink-muted sm:hidden">
+            <LiveWibClock variant="inline" /> &bull; Pantauan realtime
+          </p>
+          <p className="hidden text-sm text-ink-muted sm:block">
+            Pantau kehadiran peserta {activeTenant.nama} secara realtime dengan hierarki aksi yang jelas.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
+          <div className="hidden xl:block">
+            <LiveWibClock variant="pill" />
+          </div>
+          <Link
+            href="/scan-absen"
+            className="order-1 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-brand-green-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:order-2 sm:h-[42px]"
+          >
+            <ScanLine className="size-4" aria-hidden="true" />
+            <span>Scan QR Absensi</span>
+          </Link>
           <Link
             href={displayUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-5 py-2.5 text-xs font-semibold text-primary shadow-sm transition-colors hover:border-ring"
+            className="order-2 inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 text-xs font-semibold text-primary shadow-2xs transition-colors hover:border-ring hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:order-1 sm:h-[42px]"
           >
-            <Monitor className="h-4 w-4 text-brand-green-text" />
-            Buka Videotron
+            <Monitor className="size-4 text-brand-green-text" aria-hidden="true" />
+            <span>Buka Videotron</span>
           </Link>
         </div>
       </div>
 
+      {/* Strip 4 KPI Cards (2x2 di Mobile, 4 Kolom di Desktop) */}
       <DashboardStatCards
         totalGuests={totalGuests}
         totalAttendances={totalAttendances}
         walkInCount={walkInCount}
         activeSessionsCount={activeSessionsCount}
         sessionsCount={sessions.length}
+        uniqueDaerahCount={uniqueDaerahCount}
+        activeSessionLabel={activeSessionLabel}
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-        <div className="min-w-0 space-y-6">
+      {/* Sesi Berlangsung di Mobile (< xl) */}
+      <div className="xl:hidden">
+        <ActiveSessionCard
+          activeSession={activeSession}
+          activeSessionCount={activeSessionCount}
+          totalGuests={totalGuests}
+        />
+      </div>
+
+      {/* Grid Utama Asimetris (Desktop: Kiri Grafik+List, Kanan Sesi+Gauge+Akses Cepat) */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
+        <div className="min-w-0 space-y-5">
           <SessionBarChart
             sessions={sessions}
             attendancesCountBySession={attendancesCountBySession}
           />
-
-          <Card className="rounded-3xl border-line bg-white shadow-sm">
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2 font-heading text-base font-bold text-primary">
-                <Activity className="h-4 w-4 text-brand-green-text" />
-                Presensi Terkini
-              </CardTitle>
-              <Link
-                href="/rekap-kehadiran"
-                className="flex items-center gap-1 text-xs font-semibold text-primary transition-colors hover:text-brand-green-text"
-              >
-                Lihat Semua
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </CardHeader>
-            <CardContent className="pt-1">
-              {recentAttendances.length === 0 ? (
-                <div className="py-8 text-center text-xs text-ink-muted">
-                  <Clock className="mx-auto mb-2 h-8 w-8 text-ink-muted/40" />
-                  Belum ada aktivitas presensi yang masuk.
-                </div>
-              ) : (
-                <div className="divide-y divide-line/60">
-                  {recentAttendances.map((item) => {
-                    const sName =
-                      sessionNameMap.get(item.session_id) ||
-                      `Sesi ${item.session_id}`;
-                    const wib = formatToWibDateTime(item.checked_in_at);
-                    const initials = item.nama
-                      .split(" ")
-                      .slice(0, 2)
-                      .map((w: string) => w[0])
-                      .join("")
-                      .toUpperCase();
-
-                    return (
-                      <div
-                        key={item.id}
-                        className="flex flex-col gap-2 py-3 text-xs sm:flex-row sm:items-center sm:justify-between"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-100 font-heading text-xs font-bold text-primary">
-                            {initials}
-                          </span>
-                          <div className="min-w-0 space-y-0.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-bold text-primary">
-                                {item.nama}
-                              </span>
-                              {item.is_walk_in ? (
-                                <Badge className="border-gold-300 bg-gold-100 text-[10px] font-semibold text-brand-gold-text">
-                                  Tamu Baru
-                                </Badge>
-                              ) : (
-                                <Badge className="border-brand-green/30 bg-green-100 text-[10px] font-semibold text-brand-green-deep">
-                                  Terdaftar
-                                </Badge>
-                              )}
-                            </div>
-                            <p className="truncate text-[11px] text-ink-muted">
-                              {item.perwakilan_daerah} &bull;{" "}
-                              <span className="font-medium text-primary">
-                                {sName}
-                              </span>
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="shrink-0 font-mono text-[11px] text-ink-muted sm:text-right">
-                          {wib}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <RecentAttendancesCard items={recentAttendances} />
         </div>
 
-        <div className="space-y-6">
-          <NextSessionCard activeSession={activeSession} />
+        <div className="min-w-0 space-y-5">
+          <div className="hidden xl:block">
+            <ActiveSessionCard
+              activeSession={activeSession}
+              activeSessionCount={activeSessionCount}
+              totalGuests={totalGuests}
+            />
+          </div>
           <CompositionGauge
             registeredCount={registeredCount}
             walkInCount={walkInCount}
           />
-          <SessionTracker />
+          <QuickAccessCard isSuperAdmin={ctx.isSuperAdmin} />
         </div>
       </div>
     </div>

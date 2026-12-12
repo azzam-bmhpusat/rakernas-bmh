@@ -21,7 +21,10 @@ const DEFAULT_SUBTITLE = "Masuk untuk melihat dan melengkapi profil Anda";
 
 /** Nama halaman tujuan dari menu navbar (mis. "/informasi-kamar-hotel" -> "Informasi Kamar Hotel"). */
 const PAGE_LABELS = new Map(
-  NAV_MENU.flatMap((entry) => (entry.children ? entry.children : [entry])).map((item) => [item.href, item.label])
+  NAV_MENU.flatMap((entry) => (entry.children ? entry.children : [entry])).map((item) => [
+    item.href.startsWith("#") ? `/${item.href}` : item.href,
+    item.label,
+  ])
 );
 
 /** Nilai ?error= dari alur login Google -> jenis pesan di LoginForm. */

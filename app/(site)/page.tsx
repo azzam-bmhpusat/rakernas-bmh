@@ -4,7 +4,7 @@ import Image from "next/image";
 import { EVENT_INFO, SITE_METADATA, INVITED_GUESTS_CONTENT, HADROH_TEAM } from "@/content/rakernas";
 import { HeroSection } from "@/components/rakernas/hero";
 import { CountdownSection } from "@/components/rakernas/countdown";
-import { RundownSection } from "@/components/rakernas/rundown-tabs";
+import { RundownSkeleton, RundownSlot } from "@/components/rakernas/rundown-slot";
 import { DresscodeSection } from "@/components/rakernas/dresscode-carousel";
 import { LocationSection } from "@/components/rakernas/location-section";
 import { TransportSection } from "@/components/rakernas/transport-accordion";
@@ -13,7 +13,7 @@ import { InvitedGuestsSection } from "@/components/rakernas/invited-guests-secti
 import { SiteFooter } from "@/components/rakernas/site-footer";
 import { Reveal } from "@/components/motion/reveal";
 import { getEventSettings } from "@/lib/event-settings-server";
-import { getRundownDays } from "@/lib/content/server";
+import { getDresscodeContent, getVenueShowcaseContent } from "@/lib/content/server";
 import { formatEventDateRange } from "@/lib/event-settings";
 import { buildSocialMetadata } from "@/lib/og-metadata";
 
@@ -32,9 +32,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [settings, rundownDays] = await Promise.all([
+  const [settings, dresscode, venueShowcase] = await Promise.all([
     getEventSettings(),
-    getRundownDays().catch(() => []),
+    getDresscodeContent(),
+    getVenueShowcaseContent(),
   ]);
   return (
     <>
@@ -59,10 +60,9 @@ export default async function HomePage() {
           aria-label="Rundown Acara"
         >
           <Reveal>
-            <RundownSection
-              startsAt={settings.startsAt}
-              days={rundownDays.length > 0 ? rundownDays : undefined}
-            />
+            <Suspense fallback={<RundownSkeleton />}>
+              <RundownSlot startsAt={settings.startsAt} />
+            </Suspense>
           </Reveal>
         </section>
 
@@ -96,13 +96,17 @@ export default async function HomePage() {
         </section>
 
         {/* S4 — Dress Code */}
-        <section
-          id="dresscode"
-          className="bg-white scroll-mt-20 py-12 lg:py-[120px]"
-          aria-label="Dress Code"
-        >
-          <Reveal><DresscodeSection /></Reveal>
-        </section>
+        {dresscode.items.length > 0 && (
+          <section
+            id="dresscode"
+            className="bg-white scroll-mt-20 py-12 lg:py-[120px]"
+            aria-label="Dress Code"
+          >
+            <Reveal>
+              <DresscodeSection items={dresscode.items} note={dresscode.note} />
+            </Reveal>
+          </section>
+        )}
 
         {/* S5 — Lokasi Rakernas */}
         <section
@@ -110,7 +114,17 @@ export default async function HomePage() {
           className="bg-[#F4F8F7] scroll-mt-20 py-14 lg:py-[104px]"
           aria-label="Lokasi Rakernas"
         >
-          <Reveal><LocationSection settings={settings} /></Reveal>
+          <Reveal>
+            <LocationSection
+              settings={settings}
+              facilityTitle={venueShowcase.facilityTitle}
+              facilities={venueShowcase.facilities}
+              exploreTitle={venueShowcase.exploreTitle}
+              exploreSubtitle={venueShowcase.exploreSubtitle}
+              exploreItems={venueShowcase.exploreItems}
+              showJamRamai={venueShowcase.showJamRamai}
+            />
+          </Reveal>
         </section>
 
         {/* S6 — Info Transportasi */}

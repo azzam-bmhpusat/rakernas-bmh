@@ -20,6 +20,7 @@ interface TenantSwitcherProps {
   activeTenant: TenantInfo | null;
   isAllScope: boolean;
   tenants: TenantInfo[];
+  compact?: boolean;
 }
 
 export function TenantSwitcher({
@@ -28,6 +29,7 @@ export function TenantSwitcher({
   activeTenant,
   isAllScope,
   tenants,
+  compact = false,
 }: TenantSwitcherProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -47,9 +49,18 @@ export function TenantSwitcher({
 
   if (!isSuperAdmin) {
     return (
-      <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-secondary/60 px-3 text-xs font-semibold text-primary">
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 border border-line text-xs font-semibold text-primary",
+          compact
+            ? "h-9 rounded-[10px] bg-surface px-2.5"
+            : "h-10 rounded-xl bg-secondary/60 px-3"
+        )}
+      >
         <Building2 className="size-3.5 shrink-0 text-brand-green-text" aria-hidden="true" />
-        <span className="max-w-[160px] truncate sm:max-w-[220px]">{ownTenant.nama}</span>
+        <span className={cn("truncate", compact ? "max-w-[118px]" : "max-w-[160px] sm:max-w-[220px]")}>
+          {ownTenant.nama}
+        </span>
       </span>
     );
   }
@@ -78,7 +89,17 @@ export function TenantSwitcher({
             type="button"
             disabled={isPending}
             aria-label="Pilih workspace wilayah"
-            className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-line bg-background px-3 text-xs font-semibold text-primary shadow-2xs transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            className={cn(
+              "flex cursor-pointer items-center border text-xs font-semibold text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+              isAllScope
+                ? "border-brand-gold/50 bg-gold-50 hover:bg-gold-100/70"
+                : compact
+                  ? "border-line bg-surface hover:bg-secondary"
+                  : "border-line bg-background hover:bg-secondary",
+              compact
+                ? "h-9 gap-1.5 rounded-[10px] px-2.5"
+                : "h-10 gap-2 rounded-xl px-3"
+            )}
           />
         }
       >
@@ -87,7 +108,9 @@ export function TenantSwitcher({
         ) : (
           <Building2 className="size-3.5 shrink-0 text-brand-green-text" aria-hidden="true" />
         )}
-        <span className="max-w-[140px] truncate sm:max-w-[200px]">{label}</span>
+        <span className={cn("truncate", compact ? "max-w-[116px]" : "max-w-[140px] sm:max-w-[200px]")}>
+          {label}
+        </span>
         <ChevronDown className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent

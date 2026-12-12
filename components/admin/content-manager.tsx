@@ -1,10 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  Check,
+  ExternalLink,
+  FileSpreadsheet,
+  FileText,
+  Image as ImageIcon,
+  Images,
+  Link2,
+  Loader2,
+  Pencil,
+  Plus,
+  Presentation,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { cn } from "cn";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,19 +33,31 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CONTENT_KINDS, rowToFormValues, type ContentKind, type FieldConfig } from "@/lib/content/admin-config";
 import Image from "next/image";
-import { CONTENT_IMAGE_MAX_BYTES, CONTENT_IMAGE_MIME, contentImageUrl, type ContentResult, type FieldErrors, type NotulaSesi } from "@/lib/content/schema";
+import { CONTENT_IMAGE_MAX_BYTES, CONTENT_IMAGE_MIME, CONTENT_MEDIA_MAX_BYTES, contentImageUrl, type ContentResult, type FieldErrors, type NotulaSesi } from "@/lib/content/schema";
 import { deleteContent, saveContent } from "@/app/(admin)/kelola-konten/actions";
-import { IMAGE_ACCEPT, UNREADABLE_IMAGE, shrinkImage } from "@/lib/shrink-image";
+import { IMAGE_ACCEPT, UNREADABLE_IMAGE, shrinkImage, type ShrinkImageOptions } from "@/lib/shrink-image";
 
 export type ContentRowData = Record<string, unknown> & { id: number };
 
-/** Tabel + dialog tambah/edit/hapus untuk satu jenis konten (lihat CONTENT_KINDS). */
+const HIGHLIGHT_CARD_THEMES = [
+  "border-brand-green/25 bg-green-100/40",
+  "border-brand-gold/45 bg-gold-50",
+  "border-line bg-surface",
+];
+
+/** Tabel / kartu + dialog tambah/edit/hapus untuk satu jenis konten (lihat CONTENT_KINDS). */
 export function ContentManager({
   kind,
   rows,
   renderActions,
   createHref,
   editHrefTemplate,
+  pageTitle,
+  pageDescription,
+  publicHref,
+  tenantName,
+  secondaryHeader = false,
+  sectionSubtitle,
 }: {
   kind: ContentKind;
   rows: ContentRowData[];
@@ -37,11 +67,21 @@ export function ContentManager({
   createHref?: string;
   /** Jika diisi, template URL edit per baris (mis. "/kelola-konten/notula-rapat/[id]/edit"). */
   editHrefTemplate?: string;
+  /** Judul halaman lengkap saat ContentManager merender Page Header terpadu. */
+  pageTitle?: string;
+  pageDescription?: string;
+  publicHref?: string;
+  tenantName?: string;
+  /** Jadikan tombol tambah pada header section sebagai outline sekunder (dipakai di Keputusan Kunci & Info). */
+  secondaryHeader?: boolean;
+  sectionSubtitle?: string;
 }) {
   const cfg = CONTENT_KINDS[kind];
   const router = useRouter();
   const [editing, setEditing] = useState<ContentRowData | "new" | null>(null);
   const [toDelete, setToDelete] = useState<ContentRowData | null>(null);
+  const [query, setQuery] = useState("");
+  const [subFilter, setSubFilter] = useState<string>("all");
   const [isPending, startTransition] = useTransition();
 
   const confirmDelete = () => {
@@ -58,95 +98,950 @@ export function ContentManager({
   const labelColumn = cfg.columns.find((c) => c.type !== "image")?.name ?? "";
   const label = (row: ContentRowData) => String(row[labelColumn] ?? row.judul ?? row.nomor ?? "");
 
-  return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-heading text-lg font-semibold text-primary">
-          {cfg.title} <span className="text-sm font-normal text-ink-muted">({rows.length})</span>
-        </h2>
-        {createHref ? (
-          <Link href={createHref} className={buttonVariants({ className: "h-10 gap-2 rounded-xl" })}>
-            <Plus className="size-4" aria-hidden="true" />
-            Tambah {cfg.singular}
-          </Link>
-        ) : (
-          <Button type="button" className="h-10 gap-2 rounded-xl" onClick={() => setEditing("new")}>
-            <Plus className="size-4" aria-hidden="true" />
-            Tambah {cfg.singular}
-          </Button>
-        )}
-      </div>
+  const filteredRows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rows.filter((row) => {
+      const v = rowToFormValues(row);
+      if (q) {
+        const hay = Object.values(v).join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (kind === "album" && subFilter !== "all") {
+        const hasDrive = Boolean(v.driveUrl?.trim());
+        if (subFilter === "linked" && !hasDrive) return false;
+        if (subFilter === "missing" && hasDrive) return false;
+      }
+      if (kind === "materi" && subFilter !== "all") {
+        if ((v.format || "").toUpperCase() !== subFilter) return false;
+      }
+      if (kind === "notula" && subFilter !== "all") {
+        if ((v.status || "Final") !== subFilter) return false;
+      }
+      return true;
+    });
+  }, [rows, query, subFilter, kind]);
 
-      <div className="overflow-x-auto rounded-lg border border-line bg-white shadow-sm">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {cfg.columns.map((c) => <TableHead key={c.name}>{c.label}</TableHead>)}
-              <TableHead className="text-right">Aksi</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={cfg.columns.length + 1} className="py-8 text-center text-sm text-ink-muted">
-                  Belum ada data.
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((row) => {
-                const values = rowToFormValues(row);
+  const albumStats = useMemo(() => {
+    if (kind !== "album") return null;
+    const totalPhotos = rows.reduce((sum, r) => sum + (Number(r.jumlahFoto) || 0), 0);
+    const linked = rows.filter((r) => Boolean(String(r.driveUrl ?? "").trim())).length;
+    return { totalPhotos, linked, missing: rows.length - linked };
+  }, [kind, rows]);
+
+  const materiStats = useMemo(() => {
+    if (kind !== "materi") return null;
+    const pdf = rows.filter((r) => String(r.format ?? "").toUpperCase() === "PDF").length;
+    const pptx = rows.filter((r) => String(r.format ?? "").toUpperCase() === "PPTX").length;
+    const linked = rows.filter((r) => Boolean(String(r.driveUrl ?? "").trim())).length;
+    return { pdf, pptx, linked };
+  }, [kind, rows]);
+
+  const notulaStats = useMemo(() => {
+    if (kind !== "notula") return null;
+    const finalCnt = rows.filter((r) => String(r.status ?? "Final") === "Final").length;
+    return { finalCnt, draftCnt: rows.length - finalCnt };
+  }, [kind, rows]);
+
+  const addButtonLabel = kind === "highlight" ? "Tambah Poin" : `Tambah ${cfg.singular}`;
+
+  const renderAddControl = (primary: boolean, className?: string) =>
+    createHref ? (
+      <Link
+        href={createHref}
+        className={buttonVariants({
+          variant: primary ? "default" : "outline",
+          className: cn(
+            "h-10 gap-2 rounded-xl text-xs font-semibold sm:h-[42px] sm:text-sm",
+            primary
+              ? "bg-primary text-white hover:bg-brand-green-deep"
+              : "border-primary bg-white text-primary hover:bg-secondary",
+            className
+          ),
+        })}
+      >
+        <Plus className="size-4" aria-hidden="true" />
+        <span>{addButtonLabel}</span>
+      </Link>
+    ) : (
+      <Button
+        type="button"
+        variant={primary ? "default" : "outline"}
+        onClick={() => setEditing("new")}
+        className={cn(
+          "h-10 gap-2 rounded-xl text-xs font-semibold sm:h-[42px] sm:text-sm",
+          primary
+            ? "bg-primary text-white hover:bg-brand-green-deep"
+            : "border-primary bg-white text-primary hover:bg-secondary",
+          className
+        )}
+      >
+        <Plus className="size-4" aria-hidden="true" />
+        <span>{addButtonLabel}</span>
+      </Button>
+    );
+
+  const renderEditAction = (row: ContentRowData, compact = false) =>
+    editHrefTemplate ? (
+      <Link
+        href={editHrefTemplate.replace("[id]", String(row.id))}
+        aria-label={`Edit ${label(row)}`}
+        className={buttonVariants({
+          variant: "outline",
+          size: compact ? "icon-sm" : "sm",
+          className: compact
+            ? "size-8 rounded-lg border-line bg-white hover:bg-secondary"
+            : "h-8 gap-1.5 rounded-lg border-line bg-white hover:bg-secondary",
+        })}
+      >
+        <Pencil className="size-3.5 text-primary" aria-hidden="true" />
+        {!compact && <span>Edit</span>}
+      </Link>
+    ) : (
+      <Button
+        type="button"
+        variant="outline"
+        size={compact ? "icon-sm" : "sm"}
+        aria-label={`Edit ${label(row)}`}
+        className={
+          compact
+            ? "size-8 rounded-lg border-line bg-white hover:bg-secondary"
+            : "h-8 gap-1.5 rounded-lg border-line bg-white hover:bg-secondary"
+        }
+        onClick={() => setEditing(row)}
+      >
+        <Pencil className="size-3.5 text-primary" aria-hidden="true" />
+        {!compact && <span>Edit</span>}
+      </Button>
+    );
+
+  const renderDeleteAction = (row: ContentRowData, compact = false) => (
+    <Button
+      type="button"
+      variant={compact ? "ghost" : "outline"}
+      size={compact ? "icon-sm" : "sm"}
+      aria-label={`Hapus ${label(row)}`}
+      className={
+        compact
+          ? "size-8 rounded-lg bg-red-50/70 text-danger hover:bg-red-100 hover:text-danger"
+          : "h-8 gap-1.5 rounded-lg border-red-200 bg-red-50/70 text-danger hover:bg-red-100 hover:text-danger"
+      }
+      onClick={() => setToDelete(row)}
+    >
+      <Trash2 className="size-3.5" aria-hidden="true" />
+      {!compact && <span>Hapus</span>}
+    </Button>
+  );
+
+  return (
+    <section className="space-y-5">
+      {/* Page Header (jika dipakai sebagai halaman utama) */}
+      {pageTitle ? (
+        <header className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1">
+            <p className="text-[11px] font-bold tracking-wider text-brand-green-text uppercase">
+              {kind === "album" || kind === "materi" || kind === "notula"
+                ? "Kelola Publikasi"
+                : "Kelola Konten"}
+              {tenantName ? ` • ${tenantName}` : ""}
+            </p>
+            <h1 className="font-heading text-2xl font-bold text-primary sm:text-[28px]">
+              {pageTitle}
+            </h1>
+            {pageDescription && (
+              <p className="hidden text-sm text-ink-muted sm:block">{pageDescription}</p>
+            )}
+          </div>
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            {renderAddControl(true, "flex-1 sm:flex-initial sm:order-2 px-4 sm:px-5")}
+            {publicHref && (
+              <Link
+                href={publicHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-line bg-white px-3.5 text-xs font-semibold text-primary shadow-2xs transition-colors hover:bg-secondary sm:order-1 sm:h-[42px] sm:px-4 sm:text-sm"
+              >
+                <span className="hidden sm:inline">Halaman Publik</span>
+                <ExternalLink className="size-4 text-brand-green-text" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+        </header>
+      ) : kind !== "highlight" && kind !== "info" ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-heading text-lg font-semibold text-primary">
+            {cfg.title} <span className="text-sm font-normal text-ink-muted">({rows.length})</span>
+          </h2>
+          {renderAddControl(!secondaryHeader)}
+        </div>
+      ) : null}
+
+      {/* KPI Strip untuk Album */}
+      {kind === "album" && albumStats && (
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-2xs sm:p-4">
+            <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-green-100 text-primary sm:flex">
+              <Images className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-heading text-lg font-bold text-primary tabular-nums sm:text-2xl">
+                {rows.length}
+              </p>
+              <p className="text-[11px] font-medium text-ink-muted sm:text-xs">Total Album</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-2xs sm:p-4">
+            <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-gold-50 text-brand-gold-text sm:flex">
+              <ImageIcon className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-heading text-lg font-bold text-primary tabular-nums sm:text-2xl">
+                {albumStats.totalPhotos}
+              </p>
+              <p className="text-[11px] font-medium text-ink-muted sm:text-xs">Total Foto</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-2xs sm:p-4">
+            <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-green-100/60 text-brand-green-text sm:flex">
+              <Link2 className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-heading text-lg font-bold text-primary tabular-nums sm:text-2xl">
+                {albumStats.linked} / {rows.length}
+              </p>
+              <p className="text-[11px] font-medium text-ink-muted sm:text-xs">Link Drive</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* KPI Strip untuk Materi */}
+      {kind === "materi" && materiStats && (
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-2xs sm:p-4">
+            <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-green-100 text-primary sm:flex">
+              <Presentation className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-heading text-lg font-bold text-primary tabular-nums sm:text-2xl">
+                {rows.length}
+              </p>
+              <p className="text-[11px] font-medium text-ink-muted sm:text-xs">Total Materi</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-2xs sm:p-4">
+            <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-gold-50 text-brand-gold-text sm:flex">
+              <FileText className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-heading text-lg font-bold text-primary tabular-nums sm:text-2xl">
+                {materiStats.pdf}
+              </p>
+              <p className="text-[11px] font-medium text-ink-muted sm:text-xs">Dokumen PDF</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-2xs sm:p-4">
+            <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-green-100/60 text-brand-green-text sm:flex">
+              <FileSpreadsheet className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-heading text-lg font-bold text-primary tabular-nums sm:text-2xl">
+                {materiStats.pptx}
+              </p>
+              <p className="text-[11px] font-medium text-ink-muted sm:text-xs">Slide PPTX</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tampilan Khusus: Keputusan Kunci (Grid 3 Kartu Highlight) */}
+      {kind === "highlight" ? (
+        <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4 sm:px-5">
+            <div>
+              <h2 className="font-heading text-base font-bold text-primary sm:text-lg">
+                {cfg.title}
+              </h2>
+              <p className="text-xs text-ink-muted">
+                {sectionSubtitle || "Poin angka strategis yang ditampilkan pada ringkasan publikasi."}
+              </p>
+            </div>
+            {renderAddControl(false, "h-9 px-3.5 text-xs")}
+          </div>
+
+          {rows.length === 0 ? (
+            <p className="px-5 py-10 text-center text-sm text-ink-muted">
+              Belum ada poin keputusan kunci.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-3.5 p-4 md:grid-cols-3 sm:p-5">
+              {rows.map((row, idx) => {
+                const v = rowToFormValues(row);
+                const theme = HIGHLIGHT_CARD_THEMES[idx % HIGHLIGHT_CARD_THEMES.length];
                 return (
-                  <TableRow key={row.id}>
-                    {cfg.columns.map((c) =>
-                      c.type === "image" ? (
-                        <TableCell key={c.name}>
-                          {values[c.name] ? (
-                            <Image
-                              src={contentImageUrl(values[c.name])}
-                              alt={`Sampul ${label(row)}`}
-                              width={80}
-                              height={56}
-                              sizes="80px"
-                              className="h-14 w-20 rounded-md border border-line object-cover"
-                            />
-                          ) : (
-                            <span className="text-ink-muted">-</span>
-                          )}
-                        </TableCell>
-                      ) : (
-                        <TableCell key={c.name} className="max-w-xs truncate">{values[c.name] || "-"}</TableCell>
-                      ),
+                  <div
+                    key={row.id}
+                    className={cn(
+                      "flex flex-col justify-between gap-3 rounded-2xl border p-4",
+                      theme
                     )}
-                    <TableCell>
-                      <div className="flex flex-wrap justify-end gap-2">
-                        {renderActions?.(row)}
-                        {editHrefTemplate ? (
-                          <Link
-                            href={editHrefTemplate.replace("[id]", String(row.id))}
-                            className={buttonVariants({ variant: "outline", size: "sm", className: "gap-1.5 rounded-lg" })}
-                          >
-                            <Pencil className="size-3.5" aria-hidden="true" />
-                            Edit
-                          </Link>
-                        ) : (
-                          <Button type="button" variant="outline" size="sm" className="gap-1.5 rounded-lg" onClick={() => setEditing(row)}>
-                            <Pencil className="size-3.5" aria-hidden="true" />
-                            Edit
-                          </Button>
-                        )}
-                        <Button type="button" variant="outline" size="sm" className="gap-1.5 rounded-lg text-danger" onClick={() => setToDelete(row)}>
-                          <Trash2 className="size-3.5" aria-hidden="true" />
-                          Hapus
-                        </Button>
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md border border-line bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-primary tabular-nums">
+                        #{idx + 1}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {renderEditAction(row, true)}
+                        {renderDeleteAction(row, true)}
                       </div>
-                    </TableCell>
-                  </TableRow>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="font-heading text-xl font-bold text-primary sm:text-2xl">
+                        {v.nilai || "-"}
+                      </p>
+                      <p className="text-xs leading-relaxed font-medium text-ink-muted">
+                        {v.label || "-"}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : kind === "info" ? (
+        /* Tampilan Khusus: Info & Ketentuan (List Card Rapi) */
+        <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4 sm:px-5">
+            <div>
+              <h2 className="font-heading text-base font-bold text-primary sm:text-lg">
+                {cfg.title}
+              </h2>
+              <p className="text-xs text-ink-muted">
+                {sectionSubtitle || "Aturan menginap dan fasilitas akomodasi peserta."}
+              </p>
+            </div>
+            {renderAddControl(false, "h-9 px-3.5 text-xs")}
+          </div>
+
+          {rows.length === 0 ? (
+            <p className="px-5 py-10 text-center text-sm text-ink-muted">
+              Belum ada info &amp; ketentuan.
+            </p>
+          ) : (
+            <div className="divide-y divide-line">
+              {rows.map((row) => {
+                const v = rowToFormValues(row);
+                return (
+                  <div
+                    key={row.id}
+                    className="flex items-start justify-between gap-3 p-4 transition-colors hover:bg-surface/50 sm:px-5"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <p className="font-heading text-sm font-bold text-primary">
+                        {v.judul || "-"}
+                      </p>
+                      <p className="text-xs leading-relaxed text-ink-muted">
+                        {v.isi || "-"}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      {renderEditAction(row, true)}
+                      {renderDeleteAction(row, true)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Album, Materi, Notula, dan default */
+        <>
+          {(kind === "album" || kind === "materi" || kind === "notula") && (
+            <div className="space-y-3 md:hidden">
+              <div className="relative">
+                <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={
+                    kind === "album"
+                      ? "Cari judul album atau lokasi..."
+                      : kind === "materi"
+                        ? "Cari judul materi atau pemateri..."
+                        : "Cari judul notula atau tempat..."
+                  }
+                  className="h-10 rounded-xl border-line bg-white pl-9 text-sm"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {kind === "album" &&
+                  [
+                    ["all", `Semua (${rows.length})`],
+                    ["linked", `Drive Aktif (${albumStats?.linked ?? 0})`],
+                    ["missing", `Belum Ada (${albumStats?.missing ?? 0})`],
+                  ].map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setSubFilter(val)}
+                      className={cn(
+                        "cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                        subFilter === val
+                          ? "border-primary bg-primary text-white"
+                          : "border-line bg-white text-primary"
+                      )}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+
+                {kind === "materi" &&
+                  [
+                    ["all", `Semua (${rows.length})`],
+                    ["PDF", `PDF (${materiStats?.pdf ?? 0})`],
+                    ["PPTX", `PPTX (${materiStats?.pptx ?? 0})`],
+                  ].map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setSubFilter(val)}
+                      className={cn(
+                        "cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                        subFilter === val
+                          ? "border-primary bg-primary text-white"
+                          : "border-line bg-white text-primary"
+                      )}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+
+                {kind === "notula" &&
+                  [
+                    ["all", `Semua (${rows.length})`],
+                    ["Final", `Final (${notulaStats?.finalCnt ?? 0})`],
+                    ["Draf", `Draf (${notulaStats?.draftCnt ?? 0})`],
+                  ].map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setSubFilter(val)}
+                      className={cn(
+                        "cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                        subFilter === val
+                          ? "border-primary bg-primary text-white"
+                          : "border-line bg-white text-primary"
+                      )}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {/* Mobile Cards (< md) */}
+          <div className="space-y-2.5 md:hidden">
+            {filteredRows.length === 0 ? (
+              <div className="rounded-2xl border border-line bg-white px-4 py-10 text-center text-sm text-ink-muted shadow-2xs">
+                Belum ada data yang sesuai.
+              </div>
+            ) : (
+              filteredRows.map((row) => {
+                const v = rowToFormValues(row);
+                if (kind === "album") {
+                  const hasLink = Boolean(v.driveUrl?.trim());
+                  return (
+                    <div key={row.id} className="space-y-3 rounded-2xl border border-line bg-white p-3.5 shadow-2xs">
+                      <div className="flex items-center gap-3">
+                        {v.coverPath ? (
+                          <Image
+                            src={contentImageUrl(v.coverPath)}
+                            alt={`Sampul ${label(row)}`}
+                            width={72}
+                            height={54}
+                            sizes="72px"
+                            className="h-14 w-[72px] shrink-0 rounded-xl border border-line object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-14 w-[72px] shrink-0 items-center justify-center rounded-xl border border-line bg-green-100/50 text-brand-green-text">
+                            <ImageIcon className="size-5" aria-hidden="true" />
+                          </span>
+                        )}
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <p className="line-clamp-2 font-heading text-sm font-bold text-primary">
+                            {v.judul || "-"}
+                          </p>
+                          <p className="truncate text-xs text-ink-muted">
+                            {v.tanggal || "-"} &bull; {v.lokasi || "-"}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[10px] font-semibold text-primary">
+                            {v.jumlahFoto || "0"} foto
+                          </span>
+                          <span
+                            className={cn(
+                              "rounded-full px-2.5 py-0.5 text-[10px] font-semibold",
+                              hasLink
+                                ? "bg-green-100 text-brand-green-deep"
+                                : "bg-gold-100 text-brand-gold-text"
+                            )}
+                          >
+                            {hasLink ? "Drive Aktif" : "Belum Ada Link"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {renderEditAction(row, true)}
+                          {renderDeleteAction(row, true)}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+
+                if (kind === "materi") {
+                  const fmt = (v.format || "PDF").toUpperCase();
+                  const isPdf = fmt === "PDF";
+                  const hasUrl = Boolean(v.driveUrl?.trim());
+                  return (
+                    <div key={row.id} className="space-y-2 rounded-2xl border border-line bg-white p-3.5 shadow-2xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={cn(
+                              "rounded-md px-2 py-0.5 text-[10px] font-bold",
+                              isPdf
+                                ? "bg-gold-100 text-brand-gold-text"
+                                : "bg-green-100 text-brand-green-deep"
+                            )}
+                          >
+                            {fmt}
+                          </span>
+                          {v.ukuran && (
+                            <span className="text-[11px] font-medium text-ink-muted">{v.ukuran}</span>
+                          )}
+                        </div>
+                        <span
+                          className={cn(
+                            "rounded-full px-2.5 py-0.5 text-[10px] font-semibold",
+                            hasUrl
+                              ? "bg-green-100 text-brand-green-deep"
+                              : "bg-gold-100 text-brand-gold-text"
+                          )}
+                        >
+                          {hasUrl ? "Tersedia" : "Belum Ada"}
+                        </span>
+                      </div>
+
+                      <p className="font-heading text-sm font-bold text-primary">{v.judul || "-"}</p>
+                      <p className="truncate text-xs text-ink">
+                        {v.pemateri || "-"}
+                        {v.jabatan ? ` • ${v.jabatan}` : ""}
+                      </p>
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span className="truncate text-[11px] text-ink-muted">
+                          {v.sesi || "-"} &bull; {v.tanggal || "-"}
+                        </span>
+                        <div className="flex shrink-0 items-center gap-1">
+                          {renderEditAction(row, true)}
+                          {renderDeleteAction(row, true)}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+
+                if (kind === "notula") {
+                  const isFinal = (v.status || "Final") === "Final";
+                  return (
+                    <div key={row.id} className="space-y-2 rounded-2xl border border-line bg-white p-3.5 shadow-2xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={cn(
+                            "rounded-full px-2.5 py-0.5 text-[10px] font-bold",
+                            isFinal
+                              ? "bg-green-100 text-brand-green-deep"
+                              : "bg-gold-100 text-brand-gold-text"
+                          )}
+                        >
+                          {v.status || "Final"}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          {renderEditAction(row, true)}
+                          {renderDeleteAction(row, true)}
+                        </div>
+                      </div>
+                      <p className="font-heading text-sm font-bold text-primary">{v.judul || "-"}</p>
+                      <p className="text-xs font-medium text-ink">
+                        Notulis: {v.notulis || "-"}
+                        {v.jumlahPeserta ? ` • ${v.jumlahPeserta} peserta` : ""}
+                      </p>
+                      <p className="text-[11px] text-ink-muted">
+                        {v.tanggal || "-"} &bull; {v.tempat || "-"}
+                      </p>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={row.id} className="space-y-2 rounded-2xl border border-line bg-white p-3.5 shadow-2xs">
+                    <p className="font-heading text-sm font-bold text-primary">{label(row)}</p>
+                    <div className="flex justify-end gap-2">
+                      {renderActions?.(row)}
+                      {renderEditAction(row)}
+                      {renderDeleteAction(row)}
+                    </div>
+                  </div>
                 );
               })
             )}
-          </TableBody>
-        </Table>
-      </div>
+          </div>
+
+          {/* Desktop Card + Table */}
+          <div className="hidden overflow-hidden rounded-2xl border border-line bg-white shadow-2xs md:block">
+            {(kind === "album" || kind === "materi" || kind === "notula") && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="relative w-64 lg:w-72">
+                    <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+                    <Input
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder={
+                        kind === "album"
+                          ? "Cari judul album atau lokasi..."
+                          : kind === "materi"
+                            ? "Cari judul materi atau pemateri..."
+                            : "Cari judul notula atau tempat..."
+                      }
+                      className="h-10 rounded-xl border-line bg-surface pl-9 text-xs"
+                    />
+                  </div>
+
+                  {kind === "materi" && (
+                    <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
+                      {[
+                        ["all", `Semua (${rows.length})`],
+                        ["PDF", `PDF (${materiStats?.pdf ?? 0})`],
+                        ["PPTX", `PPTX (${materiStats?.pptx ?? 0})`],
+                      ].map(([val, lbl]) => (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => setSubFilter(val)}
+                          className={cn(
+                            "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+                            subFilter === val
+                              ? "bg-primary text-white"
+                              : "text-ink-muted hover:text-primary"
+                          )}
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {kind === "notula" && (
+                    <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
+                      {[
+                        ["all", `Semua (${rows.length})`],
+                        ["Final", `Final (${notulaStats?.finalCnt ?? 0})`],
+                        ["Draf", `Draf (${notulaStats?.draftCnt ?? 0})`],
+                      ].map(([val, lbl]) => (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => setSubFilter(val)}
+                          className={cn(
+                            "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+                            subFilter === val
+                              ? "bg-primary text-white"
+                              : "text-ink-muted hover:text-primary"
+                          )}
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {kind === "album" && (
+                    <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
+                      {[
+                        ["all", "Semua Status"],
+                        ["linked", "Terhubung"],
+                        ["missing", "Belum Ada"],
+                      ].map(([val, lbl]) => (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => setSubFilter(val)}
+                          className={cn(
+                            "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+                            subFilter === val
+                              ? "bg-primary text-white"
+                              : "text-ink-muted hover:text-primary"
+                          )}
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <span className="rounded-full border border-brand-green/25 bg-green-100/50 px-3 py-1 text-xs font-semibold text-primary tabular-nums">
+                  {filteredRows.length} {cfg.singular.toLowerCase()}
+                </span>
+              </div>
+            )}
+
+            <Table>
+              <TableHeader className="bg-surface">
+                <TableRow className="border-line hover:bg-surface">
+                  {kind === "album" ? (
+                    <>
+                      <TableHead className="w-28 text-xs font-bold text-ink-muted">Sampul</TableHead>
+                      <TableHead className="text-xs font-bold text-ink-muted">Judul &amp; Deskripsi Album</TableHead>
+                      <TableHead className="w-52 text-xs font-bold text-ink-muted">Tanggal &amp; Lokasi</TableHead>
+                      <TableHead className="w-24 text-center text-xs font-bold text-ink-muted">Foto</TableHead>
+                      <TableHead className="w-32 text-center text-xs font-bold text-ink-muted">Link Drive</TableHead>
+                      <TableHead className="w-24 text-right text-xs font-bold text-ink-muted">Aksi</TableHead>
+                    </>
+                  ) : kind === "materi" ? (
+                    <>
+                      <TableHead className="text-xs font-bold text-ink-muted">Judul &amp; Format File</TableHead>
+                      <TableHead className="w-56 text-xs font-bold text-ink-muted">Pemateri &amp; Jabatan</TableHead>
+                      <TableHead className="w-52 text-xs font-bold text-ink-muted">Sesi &amp; Jadwal</TableHead>
+                      <TableHead className="w-32 text-center text-xs font-bold text-ink-muted">Link Unduhan</TableHead>
+                      <TableHead className="w-24 text-right text-xs font-bold text-ink-muted">Aksi</TableHead>
+                    </>
+                  ) : kind === "notula" ? (
+                    <>
+                      <TableHead className="text-xs font-bold text-ink-muted">Judul Notula &amp; Notulis</TableHead>
+                      <TableHead className="w-44 text-xs font-bold text-ink-muted">Tanggal &amp; Waktu</TableHead>
+                      <TableHead className="w-48 text-xs font-bold text-ink-muted">Tempat</TableHead>
+                      <TableHead className="w-24 text-center text-xs font-bold text-ink-muted">Peserta</TableHead>
+                      <TableHead className="w-28 text-center text-xs font-bold text-ink-muted">Status</TableHead>
+                      <TableHead className="w-24 text-right text-xs font-bold text-ink-muted">Aksi</TableHead>
+                    </>
+                  ) : (
+                    <>
+                      {cfg.columns.map((c) => (
+                        <TableHead key={c.name} className="text-xs font-bold text-ink-muted">
+                          {c.label}
+                        </TableHead>
+                      ))}
+                      <TableHead className="text-right text-xs font-bold text-ink-muted">Aksi</TableHead>
+                    </>
+                  )}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredRows.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="py-10 text-center text-sm text-ink-muted">
+                      Belum ada data.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredRows.map((row) => {
+                    const v = rowToFormValues(row);
+                    if (kind === "album") {
+                      const hasLink = Boolean(v.driveUrl?.trim());
+                      return (
+                        <TableRow key={row.id} className="border-line hover:bg-surface/60">
+                          <TableCell>
+                            {v.coverPath ? (
+                              <Image
+                                src={contentImageUrl(v.coverPath)}
+                                alt={`Sampul ${label(row)}`}
+                                width={84}
+                                height={56}
+                                sizes="84px"
+                                className="h-14 w-[84px] rounded-xl border border-line object-cover"
+                              />
+                            ) : (
+                              <span className="flex h-14 w-[84px] items-center justify-center rounded-xl border border-line bg-green-100/50 text-brand-green-text">
+                                <ImageIcon className="size-5" aria-hidden="true" />
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="whitespace-normal">
+                            <p className="text-sm font-bold text-primary">{v.judul || "-"}</p>
+                            {v.deskripsi && (
+                              <p className="mt-0.5 line-clamp-1 text-xs text-ink-muted">{v.deskripsi}</p>
+                            )}
+                          </TableCell>
+                          <TableCell className="whitespace-normal">
+                            <p className="text-xs font-semibold text-ink">{v.tanggal || "-"}</p>
+                            <p className="text-[11px] text-ink-muted">{v.lokasi || "-"}</p>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <span className="inline-flex rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-primary tabular-nums">
+                              {v.jumlahFoto || "0"} foto
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Badge
+                              className={cn(
+                                "inline-flex items-center gap-1 text-[11px] font-semibold",
+                                hasLink
+                                  ? "border-brand-green/30 bg-green-100 text-brand-green-deep hover:bg-green-100"
+                                  : "border-brand-gold/40 bg-gold-100 text-brand-gold-text hover:bg-gold-100"
+                              )}
+                            >
+                              {hasLink ? (
+                                <Check className="size-3" aria-hidden="true" />
+                              ) : (
+                                <AlertCircle className="size-3" aria-hidden="true" />
+                              )}
+                              {hasLink ? "Terhubung" : "Belum Ada"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex justify-end gap-1.5">
+                              {renderEditAction(row, true)}
+                              {renderDeleteAction(row, true)}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    }
+
+                    if (kind === "materi") {
+                      const fmt = (v.format || "PDF").toUpperCase();
+                      const isPdf = fmt === "PDF";
+                      const hasUrl = Boolean(v.driveUrl?.trim());
+                      return (
+                        <TableRow key={row.id} className="border-line hover:bg-surface/60">
+                          <TableCell className="whitespace-normal">
+                            <p className="text-sm font-bold text-primary">{v.judul || "-"}</p>
+                            <div className="mt-1 flex items-center gap-2">
+                              <span
+                                className={cn(
+                                  "rounded-md px-2 py-0.5 text-[10px] font-bold",
+                                  isPdf
+                                    ? "bg-gold-100 text-brand-gold-text"
+                                    : "bg-green-100 text-brand-green-deep"
+                                )}
+                              >
+                                {fmt}
+                              </span>
+                              {v.ukuran && (
+                                <span className="text-[11px] font-medium text-ink-muted">{v.ukuran}</span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="whitespace-normal">
+                            <p className="text-xs font-semibold text-ink">{v.pemateri || "-"}</p>
+                            {v.jabatan && <p className="text-[11px] text-ink-muted">{v.jabatan}</p>}
+                          </TableCell>
+                          <TableCell className="whitespace-normal">
+                            <p className="text-xs font-semibold text-primary">{v.sesi || "-"}</p>
+                            <p className="text-[11px] text-ink-muted">
+                              {v.tanggal || "-"}
+                              {v.waktu ? ` • ${v.waktu}` : ""}
+                            </p>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Badge
+                              className={cn(
+                                "inline-flex items-center gap-1 text-[11px] font-semibold",
+                                hasUrl
+                                  ? "border-brand-green/30 bg-green-100 text-brand-green-deep hover:bg-green-100"
+                                  : "border-brand-gold/40 bg-gold-100 text-brand-gold-text hover:bg-gold-100"
+                              )}
+                            >
+                              {hasUrl ? (
+                                <Check className="size-3" aria-hidden="true" />
+                              ) : (
+                                <AlertCircle className="size-3" aria-hidden="true" />
+                              )}
+                              {hasUrl ? "Tersedia" : "Belum Ada"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex justify-end gap-1.5">
+                              {renderEditAction(row, true)}
+                              {renderDeleteAction(row, true)}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    }
+
+                    if (kind === "notula") {
+                      const isFinal = (v.status || "Final") === "Final";
+                      return (
+                        <TableRow key={row.id} className="border-line hover:bg-surface/60">
+                          <TableCell className="whitespace-normal">
+                            <p className="text-sm font-bold text-primary">{v.judul || "-"}</p>
+                            <p className="mt-0.5 text-[11px] text-ink-muted">
+                              Notulis: {v.notulis || "-"}
+                            </p>
+                          </TableCell>
+                          <TableCell className="whitespace-normal">
+                            <p className="text-xs font-semibold text-ink">{v.tanggal || "-"}</p>
+                            {v.waktu && <p className="text-[11px] text-ink-muted">{v.waktu}</p>}
+                          </TableCell>
+                          <TableCell className="text-xs font-medium text-ink-muted whitespace-normal">
+                            {v.tempat || "-"}
+                          </TableCell>
+                          <TableCell className="text-center text-xs font-semibold text-primary tabular-nums">
+                            {v.jumlahPeserta ? `${v.jumlahPeserta} orang` : "-"}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Badge
+                              className={cn(
+                                "text-[11px] font-bold",
+                                isFinal
+                                  ? "border-brand-green/30 bg-green-100 text-brand-green-deep hover:bg-green-100"
+                                  : "border-brand-gold/40 bg-gold-100 text-brand-gold-text hover:bg-gold-100"
+                              )}
+                            >
+                              {v.status || "Final"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex justify-end gap-1.5">
+                              {renderEditAction(row, true)}
+                              {renderDeleteAction(row, true)}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    }
+
+                    return (
+                      <TableRow key={row.id} className="border-line hover:bg-surface/60">
+                        {cfg.columns.map((c) => (
+                          <TableCell key={c.name} className="max-w-xs truncate">
+                            {v[c.name] || "-"}
+                          </TableCell>
+                        ))}
+                        <TableCell>
+                          <div className="flex flex-wrap justify-end gap-2">
+                            {renderActions?.(row)}
+                            {renderEditAction(row)}
+                            {renderDeleteAction(row)}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </>
+      )}
 
       {editing && (
         <ContentFormDialog
@@ -182,7 +1077,14 @@ export function ContentManager({
   );
 }
 
-function ContentFormDialog({
+const SHRINK_PRESETS: Partial<Record<ContentKind, ShrinkImageOptions>> = {
+  dresscode: { maxSide: 960, quality: 0.78, targetMaxBytes: 220 * 1024, maxBytes: CONTENT_MEDIA_MAX_BYTES },
+  facility: { maxSide: 960, quality: 0.78, targetMaxBytes: 220 * 1024, maxBytes: CONTENT_MEDIA_MAX_BYTES },
+  explore: { maxSide: 1200, quality: 0.78, targetMaxBytes: 280 * 1024, maxBytes: CONTENT_MEDIA_MAX_BYTES },
+  album: { maxSide: 1280, quality: 0.80, targetMaxBytes: 320 * 1024, maxBytes: CONTENT_IMAGE_MAX_BYTES },
+};
+
+export function ContentFormDialog({
   kind, row, onClose, onSaved,
 }: { kind: ContentKind; row: ContentRowData | null; onClose: () => void; onSaved: () => void }) {
   const cfg = CONTENT_KINDS[kind];
@@ -194,20 +1096,23 @@ function ContentFormDialog({
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     if (row) fd.set("id", String(row.id));
+    const shrinkOpts = SHRINK_PRESETS[kind];
+    const maxBytes = shrinkOpts?.maxBytes ?? CONTENT_IMAGE_MAX_BYTES;
+    const maxLabel = maxBytes <= 1024 * 1024 ? "1 MB" : "2 MB";
     startTransition(async () => {
-      // Foto dari HP sering 3–8 MB, di atas batas body Server Action: perkecil dulu di browser.
+      // Foto dari HP sering 3–8 MB: perkecil di browser ke WebP ringan sebelum upload.
       for (const f of cfg.fields) {
         if (f.type !== "image") continue;
         const file = fd.get(f.name);
         if (!(file instanceof File) || file.size === 0) continue;
         try {
-          fd.set(f.name, await shrinkImage(file, "sampul"));
+          fd.set(f.name, await shrinkImage(file, f.name, shrinkOpts));
         } catch (err) {
           // File asli hanya boleh dikirim bila formatnya sudah diterima server dan ukurannya pas.
-          const serverReady = (CONTENT_IMAGE_MIME as readonly string[]).includes(file.type) && file.size <= CONTENT_IMAGE_MAX_BYTES;
+          const serverReady = (CONTENT_IMAGE_MIME as readonly string[]).includes(file.type) && file.size <= maxBytes;
           if (!serverReady) {
-            const msg = file.size > CONTENT_IMAGE_MAX_BYTES && (CONTENT_IMAGE_MIME as readonly string[]).includes(file.type)
-              ? "Gambar terlalu besar (maksimal 2 MB) dan tidak dapat diperkecil otomatis."
+            const msg = file.size > maxBytes && (CONTENT_IMAGE_MIME as readonly string[]).includes(file.type)
+              ? `Gambar terlalu besar (maksimal ${maxLabel}) dan tidak dapat diperkecil otomatis.`
               : err instanceof Error ? err.message : UNREADABLE_IMAGE;
             setErrors({ [f.name]: msg });
             toast.error(msg);

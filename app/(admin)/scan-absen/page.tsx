@@ -1,10 +1,11 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { BadgeCheck } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminContext } from "@/lib/auth/admin-context";
 import { QrScanner } from "@/components/admin/qr-scanner";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function ScanAbsenContent() {
@@ -26,28 +27,55 @@ async function ScanAbsenContent() {
   }));
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-xl space-y-5">
-      <div className="space-y-1.5">
-        <p className="text-xs font-semibold tracking-wider text-brand-green-text uppercase">
-          {activeTenant.nama}
-        </p>
-        <h1 className="font-heading text-2xl font-bold text-primary">Scan QR Absensi</h1>
-        <p className="text-sm leading-relaxed text-ink-muted">
-          Pilih sesi, lalu arahkan kamera ke QR pribadi peserta/panitia di halaman Profil mereka.
-        </p>
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-[11px] font-bold tracking-wider text-brand-green-text uppercase">
+            {activeTenant.nama} &bull; Absensi
+          </p>
+          <h1 className="font-heading text-2xl font-bold text-primary sm:text-[28px]">
+            Scan QR Absensi
+          </h1>
+          <p className="hidden text-sm text-ink-muted sm:block">
+            Pilih sesi, lalu arahkan kamera ke QR pribadi peserta atau panitia di halaman Profil.
+          </p>
+        </div>
+
+        <div className="hidden flex-wrap items-center gap-2.5 sm:flex">
+          <span className="inline-flex h-[42px] items-center gap-2 rounded-xl border border-brand-green/30 bg-green-100/50 px-3.5 text-xs font-semibold text-brand-green-text">
+            <span className="size-2 rounded-full bg-brand-green" aria-hidden="true" />
+            <span>Kamera Siap</span>
+          </span>
+          <Link
+            href="/admin/verifikasi-qr"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-[42px] items-center gap-2 rounded-xl border border-line bg-white px-4 text-xs font-semibold text-primary shadow-2xs transition-colors hover:bg-secondary"
+          >
+            <BadgeCheck className="size-4 text-brand-green-text" aria-hidden="true" />
+            <span>Buka Verifikasi QR</span>
+          </Link>
+        </div>
       </div>
-      <Card className="gap-0 rounded-2xl border border-line bg-white/95 py-0 shadow-sm">
-        <CardContent className="p-4 sm:p-6">
-          <QrScanner sessions={sessions} />
-        </CardContent>
-      </Card>
+
+      <QrScanner sessions={sessions} />
     </div>
   );
 }
 
 export default function ScanAbsenPage() {
   return (
-    <Suspense fallback={<Skeleton className="mx-auto h-96 w-full max-w-xl rounded-2xl" />}>
+    <Suspense
+      fallback={
+        <div className="space-y-5">
+          <Skeleton className="h-16 w-72 rounded-xl" />
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <Skeleton className="h-[420px] rounded-2xl" />
+            <Skeleton className="h-[380px] rounded-2xl" />
+          </div>
+        </div>
+      }
+    >
       <ScanAbsenContent />
     </Suspense>
   );

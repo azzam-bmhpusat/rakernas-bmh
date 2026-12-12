@@ -66,10 +66,12 @@ export function RundownSection({
   startsAt = DEFAULT_EVENT_SETTINGS.startsAt,
   days,
   subtitle,
+  eyebrow = "Jadwal Kegiatan",
 }: {
   startsAt?: string;
   days?: RundownDayView[];
   subtitle?: string;
+  eyebrow?: string;
 } = {}) {
   const daysConfig: DayTabConfig[] = useMemo(() => {
     if (days !== undefined) {
@@ -157,7 +159,7 @@ export function RundownSection({
     <div className="site-container">
       <div className="mx-auto flex max-w-3xl flex-col items-center gap-2 text-center md:gap-3">
         <p className="text-[11px] font-semibold tracking-[2px] text-[#1E7F62] uppercase md:text-xs md:tracking-[2.4px]">
-          Jadwal Kegiatan
+          {eyebrow}
         </p>
         <h2 className="font-heading text-[28px] font-bold text-primary md:text-[40px]">Rundown Acara</h2>
         <p className="text-sm/[21px] text-[#4F7A72] md:text-base">{resolvedSubtitle}</p>

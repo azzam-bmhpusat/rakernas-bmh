@@ -70,7 +70,7 @@ export function NotulaRapatList({ notula, kunci }: { notula: NotulaRapat[]; kunc
   return (
     <div className="space-y-10">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div role="group" aria-label="Filter status" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        <div role="group" aria-label="Filter status" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 no-scrollbar">
           {(["Semua", "Final", "Draf"] as const).map((s) => (
             <Chip key={s} active={status === s} onClick={() => setStatus(s)}>
               {s}

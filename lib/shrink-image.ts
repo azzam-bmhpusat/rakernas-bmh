@@ -51,25 +51,59 @@ export async function decodeImage(file: File): Promise<ImageBitmap> {
   throw new Error(UNREADABLE_IMAGE);
 }
 
+export interface ShrinkImageOptions {
+  /** Sisi terpanjang maksimal dalam piksel (default 1600). */
+  maxSide?: number;
+  /** Kualitas awal WebP 0..1 (default 0.82). */
+  quality?: number;
+  /** Jika terisi dan hasil lebih besar, kualitas diturunkan bertahap agar tetap ringan. */
+  targetMaxBytes?: number;
+  /** Batas maksimum ukuran file asli agar lolos langsung bila WebP lebih besar (default CONTENT_IMAGE_MAX_BYTES). */
+  maxBytes?: number;
+}
+
 /**
- * Perkecil foto di browser ke sisi terpanjang 1600px WebP agar di bawah batas body Server Action
- * dan selalu dalam format yang diterima server (JPEG/PNG/WebP).
+ * Perkecil foto di browser ke format WebP ringan agar cepat di-load dan lolos batas Server Action.
  * Melempar Error(UNREADABLE_IMAGE) bila format tidak bisa dibaca.
  */
-export async function shrinkImage(file: File, name = "foto"): Promise<File> {
+export async function shrinkImage(
+  file: File,
+  name = "foto",
+  options?: ShrinkImageOptions,
+): Promise<File> {
+  const maxSide = options?.maxSide ?? MAX_IMAGE_SIDE;
+  const initialQuality = options?.quality ?? 0.82;
+  const maxLimit = options?.maxBytes ?? CONTENT_IMAGE_MAX_BYTES;
+
   const bitmap = await decodeImage(file);
-  const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas tidak tersedia");
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+
+  const encode = (q: number) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", q));
+
+  let blob = await encode(initialQuality);
   if (!blob || blob.type !== "image/webp") throw new Error("WebP tidak didukung");
+
+  if (options?.targetMaxBytes && blob.size > options.targetMaxBytes) {
+    for (const nextQuality of [Math.max(0.6, initialQuality - 0.12), 0.56]) {
+      if (nextQuality >= initialQuality) continue;
+      const candidate = await encode(nextQuality);
+      if (candidate && candidate.type === "image/webp" && candidate.size < blob.size) {
+        blob = candidate;
+      }
+      if (blob.size <= options.targetMaxBytes) break;
+    }
+  }
+
   // Asli boleh dipakai hanya bila formatnya sudah diterima server, sudah kecil, dan hasil WebP tidak lebih kecil.
   const serverReady = (CONTENT_IMAGE_MIME as readonly string[]).includes(file.type);
-  if (serverReady && blob.size >= file.size && file.size <= CONTENT_IMAGE_MAX_BYTES) return file;
+  if (serverReady && blob.size >= file.size && file.size <= maxLimit) return file;
   return new File([blob], `${name}.webp`, { type: "image/webp" });
 }

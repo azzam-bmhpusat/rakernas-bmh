@@ -1,6 +1,15 @@
 /** Konfigurasi form CRUD "Kelola Konten" (client-safe). Nama field = camelCase dari kolom DB. */
 
-export type ContentKind = "room" | "info" | "album" | "materi" | "notula" | "highlight";
+export type ContentKind =
+  | "room"
+  | "info"
+  | "album"
+  | "materi"
+  | "notula"
+  | "highlight"
+  | "dresscode"
+  | "facility"
+  | "explore";
 
 export type FieldType = "text" | "textarea" | "number" | "date" | "url" | "lines" | "select" | "image" | "sesi";
 export type FieldConfig = {
@@ -102,6 +111,43 @@ export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
     fields: [
       { name: "nilai", label: "Nilai", type: "text", required: true, placeholder: "18%", hint: "Angka singkat yang ditonjolkan, maks. 20 karakter." },
       { name: "label", label: "Keterangan", type: "text", required: true, placeholder: "Kenaikan target penghimpunan 2027" },
+      urutan,
+    ],
+  },
+  dresscode: {
+    title: "Dress Code",
+    singular: "dress code",
+    columns: [{ name: "imagePath", label: "Foto", type: "image" }, { name: "dayLabel", label: "Hari / Judul" }, { name: "description", label: "Deskripsi" }, { name: "urutan", label: "Urutan" }],
+    fields: [
+      { name: "dayLabel", label: "Hari / Judul", type: "text", required: true, placeholder: "Hari Pertama" },
+      { name: "description", label: "Deskripsi busana", type: "textarea", required: true, placeholder: "Kemeja lengan panjang + Jas + Songkok Nasional." },
+      { name: "image", label: "Foto busana", type: "image", required: true, hint: "Format JPG, PNG, WebP, atau HEIC. Kosongkan saat edit untuk mempertahankan foto lama." },
+      urutan,
+    ],
+  },
+  facility: {
+    title: "Fasilitas",
+    singular: "fasilitas",
+    columns: [{ name: "imagePath", label: "Foto", type: "image" }, { name: "caption", label: "Nama" }, { name: "urutan", label: "Urutan" }],
+    fields: [
+      { name: "caption", label: "Nama fasilitas", type: "text", required: true, placeholder: "Ruang Acara" },
+      { name: "description", label: "Keterangan singkat", type: "textarea", placeholder: "Opsional, tampil saat foto diperbesar." },
+      { name: "image", label: "Foto fasilitas (rasio potret 3:4)", type: "image", required: true, hint: "Format JPG, PNG, WebP, atau HEIC. Kosongkan saat edit untuk mempertahankan foto lama." },
+      { name: "credit", label: "Kredit foto (opsional)", type: "text", placeholder: "Contoh: Dok. Panitia" },
+      urutan,
+    ],
+  },
+  explore: {
+    title: "Tempat Jelajah Sekitar",
+    singular: "tempat jelajah",
+    columns: [{ name: "imagePath", label: "Foto", type: "image" }, { name: "caption", label: "Nama tempat" }, { name: "mapsQuery", label: "Peta" }, { name: "urutan", label: "Urutan" }],
+    fields: [
+      { name: "caption", label: "Nama tempat", type: "text", required: true, placeholder: "M Bloc Space" },
+      { name: "description", label: "Deskripsi tempat", type: "textarea", placeholder: "Penjelasan singkat mengenai daya tarik lokasi ini." },
+      { name: "image", label: "Foto tempat (rasio lanskap 4:3)", type: "image", required: true, hint: "Format JPG, PNG, WebP, atau HEIC. Kosongkan saat edit untuk mempertahankan foto lama." },
+      { name: "highlights", label: "Poin 'Ada apa di sini'", type: "lines", placeholder: "Panggung musik & seni\nKafe & restoran\nGaleri seni", hint: "Satu poin per baris (maks. 20 poin)." },
+      { name: "mapsQuery", label: "Kata kunci pencarian Google Maps", type: "text", placeholder: "M Bloc Space, Jl. Panglima Polim, Jakarta Selatan", hint: "Digunakan untuk tombol 'Lihat Lokasi di Google Maps'." },
+      { name: "credit", label: "Kredit foto (opsional)", type: "text", placeholder: "Foto: Wikimedia Commons" },
       urutan,
     ],
   },

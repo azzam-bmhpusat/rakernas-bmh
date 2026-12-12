@@ -21,6 +21,8 @@ describe("Sidebar administrasi", () => {
       "/rekap-kehadiran",
       "/kelola-sesi-acara",
       "/kelola-konten/rundown",
+      "/kelola-konten/dress-code",
+      "/kelola-konten/fasilitas",
       "/manajemen-user",
       "/pengaturan",
       "/admin/qr",
@@ -40,7 +42,16 @@ describe("Sidebar administrasi", () => {
 
   it("Admin Daerah menyembunyikan menu Pusat (/admin/qr, /admin/qr/live, Videotron Aula, Buka Halaman Absen)", () => {
     const html = renderSidebar({ isSuperAdmin: false, activeTenantSlug: "surabaya", activeTenantName: "BMH Jawa Timur" });
-    for (const visible of ["/dashboard", "/rekap-kehadiran", "/scan-absen", "/kelola-konten/rundown", "/surabaya/display", "/admin/verifikasi-qr"]) {
+    for (const visible of [
+      "/dashboard",
+      "/rekap-kehadiran",
+      "/scan-absen",
+      "/kelola-konten/rundown",
+      "/kelola-konten/dress-code",
+      "/kelola-konten/fasilitas",
+      "/surabaya/display",
+      "/admin/verifikasi-qr",
+    ]) {
       expect(html).toContain(`href="${visible}"`);
     }
     for (const hidden of ["/kelola-daerah", "/admin/qr", "/admin/qr/live", "/display-absen", "/surabaya/display-absen", "/absen"]) {
@@ -69,5 +80,37 @@ describe("Sidebar administrasi", () => {
     expect(html).toContain(">0 Aktif</span>");
     expect(html).toContain('aria-label="Daftar sesi Videotron Aula"');
     expect(html).toContain('aria-expanded="false"');
+  });
+
+  it("merender 5 tema menu sebagai tombol dropdown dengan grup aktif terbuka", () => {
+    const getGroupButton = (html: string, label: string) =>
+      [...html.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)]
+        .map(([tag]) => tag)
+        .find((tag) => tag.includes(`data-slot="collapsible-trigger"`) && tag.includes(`>${label}<`));
+
+    navigation.pathname = "/dashboard";
+    const dashboardHtml = renderSidebar({ isSuperAdmin: true });
+    expect(getGroupButton(dashboardHtml, "Administrasi")).toContain('aria-expanded="true"');
+    expect(getGroupButton(dashboardHtml, "Absensi")).toContain('aria-expanded="false"');
+    expect(getGroupButton(dashboardHtml, "Kelola Konten")).toContain('aria-expanded="false"');
+    expect(getGroupButton(dashboardHtml, "Kelola Publikasi")).toContain('aria-expanded="false"');
+    expect(getGroupButton(dashboardHtml, "Videotron")).toContain('aria-expanded="false"');
+
+    navigation.pathname = "/rekap-kehadiran";
+    const rekapHtml = renderSidebar({ isSuperAdmin: true });
+    expect(getGroupButton(rekapHtml, "Administrasi")).toContain('aria-expanded="false"');
+    expect(getGroupButton(rekapHtml, "Absensi")).toContain('aria-expanded="true"');
+
+    navigation.pathname = "/kelola-konten/foto-galeri";
+    const publikasiHtml = renderSidebar({ isSuperAdmin: true });
+    expect(getGroupButton(publikasiHtml, "Kelola Publikasi")).toContain('aria-expanded="true"');
+    expect(getGroupButton(publikasiHtml, "Kelola Konten")).toContain('aria-expanded="false"');
+
+    navigation.pathname = "/kelola-konten/fasilitas";
+    const kontenHtml = renderSidebar({ isSuperAdmin: true });
+    expect(getGroupButton(kontenHtml, "Kelola Konten")).toContain('aria-expanded="true"');
+    expect(getGroupButton(kontenHtml, "Kelola Publikasi")).toContain('aria-expanded="false"');
+
+    navigation.pathname = "/dashboard";
   });
 });

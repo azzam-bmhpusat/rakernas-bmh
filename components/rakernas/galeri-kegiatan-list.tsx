@@ -28,7 +28,7 @@ export function GaleriKegiatanList({ albums }: { albums: AlbumKegiatan[] }) {
   return (
     <div className="space-y-10 md:space-y-14">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div role="group" aria-label="Filter hari" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        <div role="group" aria-label="Filter hari" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 no-scrollbar">
           <Chip active={hari === null} onClick={() => setHari(null)}>Semua</Chip>
           {allGroups.map((g) => (
             <Chip key={g.nomor} active={hari === g.nomor} onClick={() => setHari(g.nomor)}>Hari {g.nomor}</Chip>

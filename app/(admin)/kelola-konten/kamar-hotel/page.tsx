@@ -3,7 +3,7 @@ import { ROOM_SELECT, readAdminRows } from "@/lib/content/server";
 import type { RoomRow } from "@/lib/content/schema";
 import { ContentManager, type ContentRowData } from "@/components/admin/content-manager";
 import { HotelContactForm, RoomManager, type PesertaOption } from "@/components/admin/room-occupants";
-import { KontenHeader, requireAdminPage } from "../shared";
+import { requireAdminPage } from "../shared";
 
 export const instant = false;
 
@@ -31,19 +31,17 @@ export default async function KelolaKamarHotelPage() {
   });
 
   return (
-    <>
-      <KontenHeader
-        title="Informasi Kamar Hotel"
-        description="Kamar, penghuni (semua akun kecuali role user), info & ketentuan, serta kontak akomodasi."
-        publicHref="/informasi-kamar-hotel"
-        tenantName={activeTenant.nama}
-      />
+    <div className="space-y-6">
       <RoomManager
         rooms={rooms.map(({ hotel_room_occupants, ...r }) => ({ ...r, penghuni: hotel_room_occupants.map((o) => o.profile_id) }))}
         peserta={pesertaOptions}
+        tenantName={activeTenant.nama}
+        publicHref="/informasi-kamar-hotel"
       />
-      <ContentManager kind="info" rows={info} />
-      <HotelContactForm initial={kontak.data ?? null} />
-    </>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
+        <ContentManager kind="info" rows={info} secondaryHeader />
+        <HotelContactForm initial={kontak.data ?? null} />
+      </div>
+    </div>
   );
 }

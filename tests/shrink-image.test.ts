@@ -98,4 +98,30 @@ describe("shrinkImage", () => {
   it("accept memuat HEIC/HEIF agar terlihat di file picker", () => {
     expect(IMAGE_ACCEPT).toBe("image/*,.heic,.heif");
   });
+
+  it("preset targetMaxBytes menurunkan kualitas bertahap agar file tetap ringan", async () => {
+    mocks.createImageBitmap.mockResolvedValue(bitmap());
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({ drawImage: vi.fn() }),
+      toBlob: vi.fn((cb: (b: Blob) => void, type: string, q?: number) => {
+        const bytes = q && q >= 0.7 ? 350_000 : 120_000;
+        cb(new Blob([new Uint8Array(bytes)], { type }));
+      }),
+    };
+    vi.stubGlobal("document", { createElement: () => canvas });
+
+    const out = await shrinkImage(file("photo.jpg", "image/jpeg", 2_000_000), "facility", {
+      maxSide: 960,
+      quality: 0.78,
+      targetMaxBytes: 220 * 1024,
+      maxBytes: 1024 * 1024,
+    });
+    expect(canvas.width).toBe(960);
+    expect(canvas.height).toBe(720);
+    expect(out.size).toBe(120_000);
+    expect(out.type).toBe("image/webp");
+    expect(canvas.toBlob).toHaveBeenCalledTimes(2);
+  });
 });

@@ -133,20 +133,24 @@ export function RekapMenubar({ sessions, filter, filteredCount, onDeleted }: Rek
       <div
         role="toolbar"
         aria-label="Menu ekspor dan hapus rekap kehadiran"
-        className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-2 shadow-2xs"
+        className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5"
       >
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={<Button variant="outline" className={triggerClassName} />}
+            render={
+              <Button
+                className="h-10 gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-white shadow-2xs hover:bg-brand-green-deep sm:order-2 sm:h-[42px] sm:gap-2 sm:px-4 sm:text-sm"
+              />
+            }
             disabled={Boolean(exporting)}
           >
             {exporting ? (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             ) : (
-              <FileSpreadsheet className="size-4 text-brand-green-text" aria-hidden="true" />
+              <FileSpreadsheet className="size-4" aria-hidden="true" />
             )}
-            Ekspor Excel
-            <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
+            <span className="truncate">Ekspor Excel</span>
+            <ChevronDown className="size-3.5 opacity-80" aria-hidden="true" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-72 rounded-xl border border-line p-1.5 shadow-lg">
             <DropdownMenuGroup>
@@ -191,13 +195,13 @@ export function RekapMenubar({ sessions, filter, filteredCount, onDeleted }: Rek
             render={
               <Button
                 variant="outline"
-                className={`${triggerClassName} text-danger hover:text-danger hover:bg-red-50 data-popup-open:bg-red-50`}
+                className={`${triggerClassName} h-10 border-red-200 text-xs text-danger hover:bg-red-50 hover:text-danger data-popup-open:bg-red-50 sm:order-1 sm:h-[42px] sm:px-4 sm:text-sm`}
               />
             }
             disabled={isDeleting}
           >
             <Trash2 className="size-4" aria-hidden="true" />
-            Hapus Data
+            <span className="truncate">Hapus Data</span>
             <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-72 rounded-xl border border-line p-1.5 shadow-lg">

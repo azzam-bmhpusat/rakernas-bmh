@@ -448,7 +448,7 @@ export function AttendanceBoard({
         {/* Navigasi 9 Sesi Acara Berada di Bagian Tengah Footer */}
         {initialSessions && initialSessions.length > 1 && (
           <nav aria-label="Navigasi Sesi Acara" className="flex items-center justify-center flex-1 max-w-full min-w-0 px-2">
-            <div className="flex items-center gap-1 xl:gap-1.5 p-1 rounded-xl xl:rounded-2xl bg-black/35 border border-white/10 shadow-lg max-w-full overflow-x-auto scrollbar-none">
+            <div className="flex items-center gap-1 xl:gap-1.5 p-1 rounded-xl xl:rounded-2xl bg-black/35 border border-white/10 shadow-lg max-w-full overflow-x-auto no-scrollbar">
               {initialSessions.map((s) => {
                 const isCurrent = s.id === currentSession.id;
                 const h = s.hari ?? (s.id <= 3 ? 1 : s.id <= 6 ? 2 : 3);

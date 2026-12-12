@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  Archive,
+  BedDouble,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
   Copy,
   Download,
   Eye,
@@ -19,11 +24,14 @@ import {
   Pencil,
   Plus,
   Power,
+  QrCode,
   Search,
   Shuffle,
   Trash2,
   Upload,
+  UserCheck,
   UserRound,
+  Users,
 } from "lucide-react";
 import { cn } from "cn";
 import { Input } from "@/components/ui/input";
@@ -48,7 +56,9 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -74,6 +84,7 @@ import {
   type UserStatusFilter,
 } from "@/lib/user-row";
 import type { UserExportFormat } from "@/lib/user-export";
+import type { UserQrBulkFormat } from "@/lib/user-qr-export";
 import { downloadFromEndpoint } from "@/lib/download-file";
 import { avatarPublicUrl } from "@/lib/avatar";
 import { UserAvatar } from "@/components/auth/user-avatar";
@@ -96,6 +107,7 @@ import type { TenantInfo } from "@/lib/tenant";
 type Filter = UserStatusFilter;
 
 const EXPORT_ENDPOINT = "/api/admin/manajemen-user/export";
+const QR_EXPORT_ENDPOINT = "/api/admin/manajemen-user/qr";
 const IMPORT_TEMPLATE_ENDPOINT = "/api/admin/manajemen-user/import-template";
 
 function buildUserExportUrl(mode: "all" | "filter", filter: UserFilter, format: UserExportFormat): string {
@@ -110,19 +122,32 @@ function buildUserExportUrl(mode: "all" | "filter", filter: UserFilter, format: 
   return `${EXPORT_ENDPOINT}?${params.toString()}`;
 }
 
+function buildUserQrBulkUrl(mode: "all" | "filter", filter: UserFilter, format: UserQrBulkFormat): string {
+  const params = new URLSearchParams({ mode, format });
+  if (mode === "filter") {
+    params.set("status", filter.status);
+    params.set("jabatan", filter.jabatan);
+    params.set("kehadiran", filter.kehadiran ?? "all");
+    params.set("kamar", filter.kamar ?? "all");
+    if (filter.tenant && filter.tenant !== "all") params.set("tenant", filter.tenant);
+    if (filter.q.trim()) params.set("q", filter.q.trim());
+  }
+  return `${QR_EXPORT_ENDPOINT}?${params.toString()}`;
+}
+
 const menuItemClassName =
   "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium text-ink focus:bg-secondary focus:text-primary";
 
-/** Badge keterangan kehadiran di tabel: offline biru, online merah terang. */
+/** Badge keterangan kehadiran sesuai palet BMH: offline hijau lembut, online emas lembut. */
 const MODE_BADGE: Record<(typeof MODE_KEHADIRAN)[number], { label: string; className: string }> = {
-  offline: { label: "Offline", className: "border-blue-200 bg-blue-50 text-blue-700" },
-  online: { label: "Online", className: "border-red-200 bg-red-50 text-red-500" },
+  offline: { label: "Offline", className: "border-brand-green/30 bg-green-100/70 text-brand-green-deep" },
+  online: { label: "Online", className: "border-brand-gold/40 bg-gold-100 text-brand-gold-text" },
 };
 
 const PROFILE_STATUS_STYLE: Record<ProfileStatus, string> = {
-  complete: "border-brand-green/30 bg-secondary text-brand-green-deep",
+  complete: "border-brand-green/30 bg-green-100/70 text-brand-green-deep",
   progress: "border-brand-gold/40 bg-gold-100 text-brand-gold-text",
-  empty: "border-line bg-white text-ink-muted",
+  empty: "border-line bg-surface text-ink-muted",
 };
 
 function ProfileStatusBadge({ profile }: { profile: UserProfile }) {
@@ -139,19 +164,31 @@ function ProfileStatusBadge({ profile }: { profile: UserProfile }) {
 }
 
 const EMPTY_RESULT = "Tidak ada pengguna yang cocok.";
+const PAGE_SIZE = 15;
 
-/** Avatar + nama (fallback nama Google) + penanda akun sendiri. Dipakai tabel dan kartu mobile. */
-function UserName({ user, isSelf }: { user: UserRow; isSelf: boolean }) {
+/** Avatar + nama (fallback nama Google) + penanda akun sendiri (+ opsional email). */
+function UserName({ user, isSelf, showEmail = false }: { user: UserRow; isSelf: boolean; showEmail?: boolean }) {
   const { nama, nama_google, avatar_url } = user.profile;
   return (
-    <span className="flex min-w-0 items-center gap-2.5">
+    <span className="flex min-w-0 items-center gap-3">
       <UserAvatar src={avatarPublicUrl(avatar_url)} name={nama ?? user.email} />
-      <span className={cn("min-w-0 break-words", nama ? "text-ink" : "text-ink-muted")}>
-        {nama ?? (nama_google ? `${nama_google} (Google)` : "—")}
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className={cn("min-w-0 break-words font-semibold", nama ? "text-primary" : "text-ink-muted")}>
+            {nama ?? (nama_google ? `${nama_google} (Google)` : "—")}
+          </span>
+          {isSelf && (
+            <span className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-brand-green-deep">
+              Anda
+            </span>
+          )}
+        </span>
+        {showEmail && (
+          <span className="mt-0.5 block truncate text-[11px] font-normal text-ink-muted">
+            {user.email}
+          </span>
+        )}
       </span>
-      {isSelf && (
-        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-primary">Anda</span>
-      )}
     </span>
   );
 }
@@ -308,6 +345,7 @@ export function UserManagement({
   const [kehadiran, setKehadiran] = useState<KehadiranFilter>("all");
   const [kamar, setKamar] = useState<KamarFilter>("all");
   const [tenantFilter, setTenantFilter] = useState<string>("all");
+  const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState<UserRow | null>(null);
@@ -338,6 +376,20 @@ export function UserManagement({
     [users, filter, search, kehadiran, kamar, isAllScope, tenantFilter]
   );
 
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedUsers = useMemo(
+    () => visible.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [visible, safePage]
+  );
+  const startRow = visible.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const endRow = Math.min(visible.length, safePage * PAGE_SIZE);
+
+  const completeProfileCount = useMemo(
+    () => users.filter((u) => isProfileComplete(u.profile)).length,
+    [users]
+  );
+
   const tenantFilterOptions = useMemo(() => {
     const countsByTenant = new Map<string, number>();
     for (const u of users) {
@@ -364,8 +416,11 @@ export function UserManagement({
   }, [users]);
 
   const [exporting, setExporting] = useState<UserExportFormat | null>(null);
+  const [exportingQr, setExportingQr] = useState<UserQrBulkFormat | null>(null);
+  const [downloadingQrId, setDownloadingQrId] = useState<string | null>(null);
+
   const runExport = async (format: UserExportFormat, mode: "all" | "filter") => {
-    if (exporting) return;
+    if (exporting || exportingQr) return;
     setExporting(format);
     const label = format === "pdf" ? "PDF" : "Excel";
     try {
@@ -378,6 +433,43 @@ export function UserManagement({
       toast.error(err instanceof Error ? err.message : `Gagal mengekspor ${label}.`);
     } finally {
       setExporting(null);
+    }
+  };
+
+  const runBulkQrExport = async (format: UserQrBulkFormat, mode: "all" | "filter") => {
+    if (exporting || exportingQr) return;
+    setExportingQr(format);
+    const label = format === "zip" ? "ZIP PNG" : "PDF";
+    try {
+      await downloadFromEndpoint(
+        buildUserQrBulkUrl(
+          mode,
+          { status: filter, jabatan: ALL_JABATAN, q: search, kehadiran, kamar, tenant: isAllScope ? tenantFilter : "all" },
+          format,
+        ),
+        `qr-user-bmh.${format}`
+      );
+      toast.success(`QR ${mode === "all" ? "semua user" : "sesuai filter"} (${label}) berhasil diunduh.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : `Gagal mengunduh QR ${label}.`);
+    } finally {
+      setExportingQr(null);
+    }
+  };
+
+  const downloadSingleQr = async (user: UserRow) => {
+    if (downloadingQrId) return;
+    setDownloadingQrId(user.id);
+    try {
+      await downloadFromEndpoint(
+        `${QR_EXPORT_ENDPOINT}?mode=single&userId=${encodeURIComponent(user.id)}`,
+        `qr-${user.id.slice(0, 8)}.png`
+      );
+      toast.success(`QR Code ${user.profile.nama?.trim() || user.email} berhasil diunduh.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal mengunduh QR Code.");
+    } finally {
+      setDownloadingQrId(null);
     }
   };
 
@@ -439,154 +531,321 @@ export function UserManagement({
     { value: "belum", label: "Belum ada kamar" },
   ];
 
+  const scopeLabel = isAllScope ? "Semua Daerah" : activeTenant?.nama ?? "BMH Pusat";
+  const activeCount = users.length - counts.inactive;
+  const offlinePct = users.length > 0 ? ((kehadiranCounts.offline / users.length) * 100).toFixed(1).replace(".", ",") : "0";
+  const completePct = users.length > 0 ? Math.round((completeProfileCount / users.length) * 100) : 0;
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:justify-end">
+    <div className="space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="space-y-1">
+          <p className="text-[11px] font-bold tracking-wider text-brand-green-text uppercase">
+            {scopeLabel} &bull; Administrasi
+          </p>
+          <h1 className="font-heading text-2xl font-bold text-primary sm:text-[28px]">
+            Manajemen User
+          </h1>
+          <p className="text-xs text-ink-muted sm:hidden">
+            {users.length} pengguna terdaftar
+          </p>
+          <p className="hidden text-sm text-ink-muted sm:block">
+            Kelola akun peserta, panitia, kamar hotel, dan kelengkapan profil.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
           <Button
             type="button"
             onClick={() => setCreating(true)}
-            className="col-span-3 h-11 gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-brand-green-night sm:order-last"
+            className="col-span-2 h-11 gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-brand-green-deep sm:order-3 sm:h-[42px] sm:px-5 sm:text-sm"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Tambah User
+            <Plus className="size-4" aria-hidden="true" />
+            <span>Tambah User</span>
           </Button>
-          {(["xlsx", "pdf"] as const).map((format) => (
-            <DropdownMenu key={format}>
-              <DropdownMenuTrigger
-                disabled={exporting !== null}
-                render={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    aria-label={`Export ${format === "pdf" ? "PDF" : "Excel"}`}
-                    className="h-11 min-w-0 gap-1.5 rounded-xl border-line bg-white px-3 text-sm font-semibold text-primary hover:bg-secondary data-popup-open:bg-secondary sm:gap-2 sm:px-4"
-                  />
-                }
-              >
-                {exporting === format ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : format === "pdf" ? (
-                  <FileText className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-                )}
-                <span className="truncate">
-                  <span className="hidden sm:inline">Export </span>
-                  {format === "pdf" ? "PDF" : "Excel"}
-                </span>
-                <ChevronDown className="hidden h-4 w-4 sm:block" aria-hidden="true" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                sideOffset={4}
-                className="w-64 rounded-xl border border-line bg-popover p-1.5 shadow-lg"
-              >
-                <DropdownMenuItem className={menuItemClassName} onClick={() => runExport(format, "all")}>
-                  <Layers className="size-4" aria-hidden="true" />
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setImporting(true)}
+            aria-label="Import Excel"
+            className="h-10 min-w-0 gap-1.5 rounded-xl border-line bg-white px-3 text-xs font-semibold text-primary hover:bg-secondary sm:order-1 sm:h-[42px] sm:gap-2 sm:px-4"
+          >
+            <Upload className="size-4" aria-hidden="true" />
+            <span>Import Excel</span>
+          </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              disabled={exporting !== null || exportingQr !== null}
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-label="Export Data"
+                  className="h-10 min-w-0 gap-1.5 rounded-xl border-line bg-white px-3 text-xs font-semibold text-primary hover:bg-secondary data-popup-open:bg-secondary sm:order-2 sm:h-[42px] sm:gap-2 sm:px-4"
+                />
+              }
+            >
+              {exporting !== null || exportingQr !== null ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="size-4" aria-hidden="true" />
+              )}
+              <span className="truncate">
+                <span className="sm:hidden">Export Data</span>
+                <span className="hidden sm:inline">Export</span>
+              </span>
+              <ChevronDown className="size-3.5 text-ink-muted" aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              sideOffset={4}
+              className="w-64 rounded-xl border border-line bg-popover p-1.5 shadow-lg"
+            >
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-semibold text-ink-muted">
+                  Excel (.xlsx)
+                </DropdownMenuLabel>
+                <DropdownMenuItem className={menuItemClassName} onClick={() => runExport("xlsx", "all")}>
+                  <FileSpreadsheet className="size-4 text-brand-green-text" aria-hidden="true" />
                   Semua user
                   <span className="ml-auto tabular-nums text-ink-muted">{users.length}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className={menuItemClassName}
                   disabled={visible.length === 0}
-                  onClick={() => runExport(format, "filter")}
+                  onClick={() => runExport("xlsx", "filter")}
                 >
-                  <FilterIcon className="size-4" aria-hidden="true" />
+                  <FilterIcon className="size-4 text-brand-green-text" aria-hidden="true" />
                   Sesuai filter
                   <span className="ml-auto tabular-nums text-ink-muted">{visible.length}</span>
                 </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ))}
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setImporting(true)}
-            aria-label="Import Excel"
-            className="h-11 min-w-0 gap-1.5 rounded-xl border-line bg-white px-3 text-sm font-semibold text-primary hover:bg-secondary sm:gap-2 sm:px-4"
-          >
-            <Upload className="h-4 w-4" aria-hidden="true" />
-            <span className="truncate">
-              Import<span className="hidden sm:inline"> Excel</span>
-            </span>
-          </Button>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-semibold text-ink-muted">
+                  Dokumen PDF (.pdf)
+                </DropdownMenuLabel>
+                <DropdownMenuItem className={menuItemClassName} onClick={() => runExport("pdf", "all")}>
+                  <FileText className="size-4 text-brand-gold-text" aria-hidden="true" />
+                  Semua user
+                  <span className="ml-auto tabular-nums text-ink-muted">{users.length}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={menuItemClassName}
+                  disabled={visible.length === 0}
+                  onClick={() => runExport("pdf", "filter")}
+                >
+                  <Layers className="size-4 text-brand-gold-text" aria-hidden="true" />
+                  Sesuai filter
+                  <span className="ml-auto tabular-nums text-ink-muted">{visible.length}</span>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-semibold text-ink-muted">
+                  QR Code Absensi
+                </DropdownMenuLabel>
+                <DropdownMenuItem
+                  className={menuItemClassName}
+                  disabled={users.length === 0}
+                  onClick={() => void runBulkQrExport("pdf", "all")}
+                >
+                  <QrCode className="size-4 text-brand-green-text" aria-hidden="true" />
+                  QR Semua User (PDF Cetak)
+                  <span className="ml-auto tabular-nums text-ink-muted">{users.length}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={menuItemClassName}
+                  disabled={visible.length === 0}
+                  onClick={() => void runBulkQrExport("pdf", "filter")}
+                >
+                  <QrCode className="size-4 text-brand-gold-text" aria-hidden="true" />
+                  QR Sesuai Filter (PDF Cetak)
+                  <span className="ml-auto tabular-nums text-ink-muted">{visible.length}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={menuItemClassName}
+                  disabled={users.length === 0}
+                  onClick={() => void runBulkQrExport("zip", "all")}
+                >
+                  <Archive className="size-4 text-brand-green-text" aria-hidden="true" />
+                  QR Semua User (ZIP PNG)
+                  <span className="ml-auto tabular-nums text-ink-muted">{users.length}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={menuItemClassName}
+                  disabled={visible.length === 0}
+                  onClick={() => void runBulkQrExport("zip", "filter")}
+                >
+                  <Archive className="size-4 text-brand-gold-text" aria-hidden="true" />
+                  QR Sesuai Filter (ZIP PNG)
+                  <span className="ml-auto tabular-nums text-ink-muted">{visible.length}</span>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <div className="relative min-w-0 flex-1">
-          <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama, email, daerah, kamar…"
-            title="Cari nama, email, daerah, jabatan, no. WA, nomor kamar"
-            aria-label="Cari pengguna"
-            className="h-10 rounded-xl border-line pl-9 text-base focus-visible:ring-ring lg:text-xs"
-          />
+      {/* Strip 4 KPI Cards (2x2 di Mobile, 4 Kolom di Desktop) */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-ink-muted">Total User</span>
+            <span className="hidden size-8 shrink-0 items-center justify-center rounded-[10px] bg-green-100/60 text-brand-green-text sm:flex">
+              <Users className="size-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-2 font-heading text-2xl font-bold text-primary tabular-nums sm:text-[28px]">
+            {users.length}
+          </p>
+          <span className="mt-2.5 inline-flex w-fit items-center rounded-full bg-green-100/60 px-2.5 py-0.5 text-[11px] font-semibold text-brand-green-text">
+            Aktif {activeCount} &bull; Nonaktif {counts.inactive}
+          </span>
         </div>
-        <div className="grid grid-cols-2 gap-2 lg:flex">
-          <FilterSelect
-            label="Filter peran dan status"
-            value={filter}
-            onChange={setFilter}
-            options={filters.map((f) => ({ ...f, count: counts[f.value] }))}
-          />
-          <FilterSelect
-            label="Filter keterangan kehadiran"
-            value={kehadiran}
-            onChange={setKehadiran}
-            options={kehadiranFilters.map((f) => ({ ...f, count: kehadiranCounts[f.value] }))}
-          />
-          <div className="col-span-2 lg:contents">
+
+        <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-ink-muted">Kehadiran Offline</span>
+            <span className="hidden size-8 shrink-0 items-center justify-center rounded-[10px] bg-green-100/60 text-brand-green-text sm:flex">
+              <UserCheck className="size-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-2 font-heading text-2xl font-bold text-primary tabular-nums sm:text-[28px]">
+            {kehadiranCounts.offline}
+          </p>
+          <span className="mt-2.5 inline-flex w-fit items-center rounded-full bg-green-100/60 px-2.5 py-0.5 text-[11px] font-semibold text-brand-green-text">
+            {offlinePct}% hadir fisik
+          </span>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-ink-muted">Sudah Ada Kamar</span>
+            <span className="hidden size-8 shrink-0 items-center justify-center rounded-[10px] bg-surface text-primary sm:flex">
+              <BedDouble className="size-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-2 font-heading text-2xl font-bold text-primary tabular-nums sm:text-[28px]">
+            {kamarCounts.ada}
+          </p>
+          <span className="mt-2.5 inline-flex w-fit items-center rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
+            {kamarCounts.belum} belum diatur
+          </span>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-ink-muted">Profil Lengkap</span>
+            <span className="hidden size-8 shrink-0 items-center justify-center rounded-[10px] bg-gold-50 text-brand-gold-text sm:flex">
+              <ClipboardCheck className="size-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-2 font-heading text-2xl font-bold text-primary tabular-nums sm:text-[28px]">
+            {completeProfileCount}
+          </p>
+          <span className="mt-2.5 inline-flex w-fit items-center rounded-full bg-gold-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-gold-text">
+            {completePct}% terisi penuh
+          </span>
+        </div>
+      </div>
+
+      {/* Desktop: Unified Table Card */}
+      <div className="hidden overflow-hidden rounded-2xl border border-line bg-white shadow-2xs lg:block">
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-line p-4">
+          <div className="relative min-w-0 flex-1">
+            <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+            <Input
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Cari nama, email, daerah, kamar…"
+              title="Cari nama, email, daerah, jabatan, no. WA, nomor kamar"
+              aria-label="Cari pengguna"
+              className="h-10 rounded-xl border-line bg-surface pl-9 text-xs focus-visible:ring-ring"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterSelect
+              label="Filter peran dan status"
+              value={filter}
+              onChange={(v) => {
+                setFilter(v);
+                setPage(1);
+              }}
+              options={filters.map((f) => ({ ...f, count: counts[f.value] }))}
+            />
+            <FilterSelect
+              label="Filter keterangan kehadiran"
+              value={kehadiran}
+              onChange={(v) => {
+                setKehadiran(v);
+                setPage(1);
+              }}
+              options={kehadiranFilters.map((f) => ({ ...f, count: kehadiranCounts[f.value] }))}
+            />
             <FilterSelect
               label="Filter kamar"
               value={kamar}
-              onChange={setKamar}
+              onChange={(v) => {
+                setKamar(v);
+                setPage(1);
+              }}
               options={kamarFilters.map((f) => ({ ...f, count: kamarCounts[f.value] }))}
             />
-          </div>
-          {isAllScope && tenants.length > 0 && (
-            <div className="col-span-2 lg:contents">
+            {isAllScope && tenants.length > 0 && (
               <FilterSelect
                 label="Filter wilayah"
                 value={tenantFilter}
-                onChange={setTenantFilter}
+                onChange={(v) => {
+                  setTenantFilter(v);
+                  setPage(1);
+                }}
                 options={tenantFilterOptions}
               />
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
 
-
-      <div className="hidden overflow-x-auto rounded-lg border border-line lg:block">
         <Table>
-          <TableHeader>
-            <TableRow className="bg-surface hover:bg-surface">
-              <TableHead className="w-12 text-xs font-semibold text-primary">No.</TableHead>
-              <TableHead className="text-xs font-semibold text-primary">Nama</TableHead>
-              <TableHead className="text-xs font-semibold text-primary">Perwakilan daerah</TableHead>
-              <TableHead className="text-xs font-semibold text-primary">Keterangan kehadiran</TableHead>
-              <TableHead className="text-xs font-semibold text-primary">Kamar</TableHead>
-              <TableHead className="text-xs font-semibold text-primary">Status profil</TableHead>
-              <TableHead className="text-right text-xs font-semibold text-primary">Aksi</TableHead>
+          <TableHeader className="bg-surface">
+            <TableRow className="border-line hover:bg-surface">
+              <TableHead className="w-12 text-center text-xs font-bold text-ink-muted">No.</TableHead>
+              <TableHead className="text-xs font-bold text-ink-muted">Nama</TableHead>
+              <TableHead className="text-xs font-bold text-ink-muted">Perwakilan Daerah</TableHead>
+              <TableHead className="text-xs font-bold text-ink-muted">Kehadiran</TableHead>
+              <TableHead className="text-xs font-bold text-ink-muted">Kamar</TableHead>
+              <TableHead className="text-xs font-bold text-ink-muted">Status Profil</TableHead>
+              <TableHead className="text-right text-xs font-bold text-ink-muted">Aksi</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {visible.length === 0 ? (
+            {paginatedUsers.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7}className="py-10 text-center text-sm text-ink-muted">
+                <TableCell colSpan={7} className="py-12 text-center text-sm text-ink-muted">
                   {EMPTY_RESULT}
                 </TableCell>
               </TableRow>
             ) : (
-              visible.map((u, index) => (
-                <TableRow key={u.id}>
-                  <TableCell className="text-xs tabular-nums text-ink-muted">{index + 1}</TableCell>
-                  <TableCell className="min-w-40 text-sm whitespace-normal">
-                    <UserName user={u} isSelf={u.id === currentUserId} />
+              paginatedUsers.map((u, index) => (
+                <TableRow key={u.id} className="border-line hover:bg-surface/60">
+                  <TableCell className="text-center text-xs font-medium text-ink-muted tabular-nums">
+                    {(safePage - 1) * PAGE_SIZE + index + 1}
                   </TableCell>
-                  <TableCell className={cn("min-w-28 text-xs whitespace-normal", u.profile.perwakilan_daerah ? "text-ink" : "text-ink-muted")}>
+                  <TableCell className="min-w-52 text-sm whitespace-normal">
+                    <UserName user={u} isSelf={u.id === currentUserId} showEmail />
+                  </TableCell>
+                  <TableCell
+                    className={cn(
+                      "min-w-28 text-xs font-medium whitespace-normal",
+                      u.profile.perwakilan_daerah ? "text-ink" : "text-ink-muted"
+                    )}
+                  >
                     {u.profile.perwakilan_daerah ?? "—"}
                   </TableCell>
                   <TableCell>
@@ -599,7 +858,24 @@ export function UserManagement({
                     <ProfileStatusBadge profile={u.profile} />
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center justify-end">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={downloadingQrId === u.id}
+                        onClick={() => void downloadSingleQr(u)}
+                        title={`Unduh QR Absensi ${u.profile.nama ?? u.email}`}
+                        aria-label={`Unduh QR Absensi ${u.profile.nama ?? u.email}`}
+                        className="h-8 shrink-0 gap-1.5 rounded-lg border-brand-green/30 bg-green-100/40 px-2.5 text-xs font-semibold text-primary hover:bg-green-100"
+                      >
+                        {downloadingQrId === u.id ? (
+                          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Download className="size-3.5 text-brand-green-text" aria-hidden="true" />
+                        )}
+                        <span>QR Absensi</span>
+                      </Button>
                       <UserActionsMenu user={u} {...rowActions(u)} />
                     </div>
                   </TableCell>
@@ -608,32 +884,188 @@ export function UserManagement({
             )}
           </TableBody>
         </Table>
+
+        <div className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-ink-muted">
+          <span className="tabular-nums">
+            Menampilkan {startRow}–{endRow} dari {visible.length} pengguna
+          </span>
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                aria-label="Halaman sebelumnya"
+                className="size-8 rounded-lg border-line bg-white"
+              >
+                <ChevronLeft className="size-4" aria-hidden="true" />
+              </Button>
+              <span className="px-2 font-semibold text-primary tabular-nums">
+                {safePage} / {totalPages}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                aria-label="Halaman berikutnya"
+                className="size-8 rounded-lg border-line bg-white"
+              >
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
 
-      <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line lg:hidden" aria-label="Daftar pengguna">
-        {visible.length === 0 ? (
-          <li className="px-4 py-10 text-center text-sm text-ink-muted">{EMPTY_RESULT}</li>
-        ) : (
-          visible.map((u) => (
-            <li key={u.id} className="flex items-start gap-2 py-3 pr-1 pl-3">
-              <div className="min-w-0 flex-1 space-y-2 pt-1.5">
-                <div className="text-sm">
-                  <UserName user={u} isSelf={u.id === currentUserId} />
-                </div>
-                <p className={cn("pl-[2.625rem] text-xs", u.profile.perwakilan_daerah ? "text-ink" : "text-ink-muted")}>
-                  {u.profile.perwakilan_daerah ?? "Daerah belum diisi"}
-                </p>
-                <div className="flex flex-wrap items-center gap-1.5 pl-[2.625rem]">
-                  <KehadiranBadge profile={u.profile} hideEmpty />
-                  <KamarBadge kamar={u.kamar} hideEmpty />
-                  <ProfileStatusBadge profile={u.profile} />
-                </div>
-              </div>
-              <UserActionsMenu user={u} {...rowActions(u)} />
+      {/* Mobile: Search & Filter + Kartu Pengguna Terpisah */}
+      <div className="space-y-3 lg:hidden">
+        <div className="relative">
+          <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+          <Input
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Cari nama, daerah, kamar…"
+            aria-label="Cari pengguna"
+            className="h-11 rounded-xl border-line bg-white pl-10 text-base focus-visible:ring-ring"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <FilterSelect
+            label="Filter peran dan status"
+            value={filter}
+            onChange={(v) => {
+              setFilter(v);
+              setPage(1);
+            }}
+            options={filters.map((f) => ({ ...f, count: counts[f.value] }))}
+          />
+          <FilterSelect
+            label="Filter keterangan kehadiran"
+            value={kehadiran}
+            onChange={(v) => {
+              setKehadiran(v);
+              setPage(1);
+            }}
+            options={kehadiranFilters.map((f) => ({ ...f, count: kehadiranCounts[f.value] }))}
+          />
+          <div className="col-span-2">
+            <FilterSelect
+              label="Filter kamar"
+              value={kamar}
+              onChange={(v) => {
+                setKamar(v);
+                setPage(1);
+              }}
+              options={kamarFilters.map((f) => ({ ...f, count: kamarCounts[f.value] }))}
+            />
+          </div>
+          {isAllScope && tenants.length > 0 && (
+            <div className="col-span-2">
+              <FilterSelect
+                label="Filter wilayah"
+                value={tenantFilter}
+                onChange={(v) => {
+                  setTenantFilter(v);
+                  setPage(1);
+                }}
+                options={tenantFilterOptions}
+              />
+            </div>
+          )}
+        </div>
+
+        <ul className="space-y-2.5" aria-label="Daftar pengguna">
+          {paginatedUsers.length === 0 ? (
+            <li className="rounded-2xl border border-line bg-white px-4 py-10 text-center text-sm text-ink-muted shadow-2xs">
+              {EMPTY_RESULT}
             </li>
-          ))
+          ) : (
+            paginatedUsers.map((u) => (
+              <li
+                key={u.id}
+                className="flex items-start gap-2 rounded-2xl border border-line bg-white p-3.5 shadow-2xs"
+              >
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="text-sm">
+                    <UserName user={u} isSelf={u.id === currentUserId} />
+                  </div>
+                  <p className={cn("pl-[2.75rem] text-xs", u.profile.perwakilan_daerah ? "text-ink-muted" : "text-ink-muted/70")}>
+                    {u.profile.perwakilan_daerah ?? "Daerah belum diisi"}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5 pl-[2.75rem]">
+                    <KehadiranBadge profile={u.profile} hideEmpty />
+                    <KamarBadge kamar={u.kamar} hideEmpty />
+                    <ProfileStatusBadge profile={u.profile} />
+                  </div>
+                  <div className="pl-[2.75rem] pt-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={downloadingQrId === u.id}
+                      onClick={() => void downloadSingleQr(u)}
+                      title={`Unduh QR Absensi ${u.profile.nama ?? u.email}`}
+                      aria-label={`Unduh QR Absensi ${u.profile.nama ?? u.email}`}
+                      className="h-8 gap-1.5 rounded-lg border-brand-green/30 bg-green-100/40 px-3 text-xs font-semibold text-primary hover:bg-green-100"
+                    >
+                      {downloadingQrId === u.id ? (
+                        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Download className="size-3.5 text-brand-green-text" aria-hidden="true" />
+                      )}
+                      <span>QR Absensi</span>
+                    </Button>
+                  </div>
+                </div>
+                <UserActionsMenu user={u} {...rowActions(u)} />
+              </li>
+            ))
+          )}
+        </ul>
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between rounded-2xl border border-line bg-white px-4 py-2.5 text-xs text-ink-muted shadow-2xs">
+            <span className="tabular-nums">
+              {startRow}–{endRow} dari {visible.length}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                aria-label="Halaman sebelumnya"
+                className="size-8 rounded-lg border-line"
+              >
+                <ChevronLeft className="size-4" aria-hidden="true" />
+              </Button>
+              <span className="px-1.5 font-semibold text-primary tabular-nums">
+                {safePage}/{totalPages}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                aria-label="Halaman berikutnya"
+                className="size-8 rounded-lg border-line"
+              >
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
         )}
-      </ul>
+      </div>
 
       <CreateUserDialog
         open={creating}

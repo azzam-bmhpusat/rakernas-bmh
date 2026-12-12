@@ -1,6 +1,6 @@
 import { readAdminRows } from "@/lib/content/server";
 import { ContentManager, type ContentRowData } from "@/components/admin/content-manager";
-import { KontenHeader, requireAdminPage } from "../shared";
+import { requireAdminPage } from "../shared";
 
 export const instant = false;
 
@@ -12,20 +12,23 @@ export default async function KelolaNotulaRapatPage() {
     readAdminRows<ContentRowData>("meeting_highlights", activeTenant.id),
   ]);
   return (
-    <>
-      <KontenHeader
-        title="Notula Rapat"
-        description="Notula, sesi & narasumber, dan poin Keputusan Kunci."
-        publicHref="/publikasi/notula-rapat"
-        tenantName={activeTenant.nama}
-      />
+    <div className="space-y-6">
       <ContentManager
         kind="notula"
         rows={rows}
         createHref="/kelola-konten/notula-rapat/baru"
         editHrefTemplate="/kelola-konten/notula-rapat/[id]/edit"
+        pageTitle="Notula Rapat"
+        pageDescription="Catatan jalannya sidang, sesi & narasumber, serta poin Keputusan Kunci Rakernas."
+        publicHref="/publikasi/notula-rapat"
+        tenantName={activeTenant.nama}
       />
-      <ContentManager kind="highlight" rows={highlights} />
-    </>
+      <ContentManager
+        kind="highlight"
+        rows={highlights}
+        secondaryHeader
+        sectionSubtitle="Poin angka strategis yang ditampilkan pada ringkasan halaman publik Notula Rapat."
+      />
+    </div>
   );
 }

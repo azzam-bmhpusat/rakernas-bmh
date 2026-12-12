@@ -76,14 +76,15 @@ export interface ParticipantItem {
 }
 
 const KEHADIRAN_BADGE: Record<string, { label: string; className: string }> = {
-  offline: { label: "Offline", className: "bg-green-100 text-green-800 border-green-300 hover:bg-green-100" },
-  online: { label: "Online", className: "bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-100" },
+  offline: { label: "Offline", className: "bg-green-100 text-brand-green-deep border-brand-green/30 hover:bg-green-100" },
+  online: { label: "Online", className: "bg-gold-100 text-brand-gold-text border-brand-gold/40 hover:bg-gold-100" },
 };
 
 interface AttendanceRekapTableProps {
   attendances: AttendanceItem[];
   sessions: SessionInfo[];
   participants?: ParticipantItem[];
+  tenantName?: string;
 }
 
 type RekapView = "hadir" | "belum";
@@ -118,6 +119,7 @@ export function AttendanceRekapTable({
   attendances,
   sessions,
   participants = [],
+  tenantName = "BMH Pusat",
 }: AttendanceRekapTableProps) {
   const router = useRouter();
   const [selectedDay, setSelectedDay] = useState<string>("all");
@@ -296,404 +298,495 @@ export function AttendanceRekapTable({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Kartu Ringkasan Metrik */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="p-4 rounded-2xl bg-white border border-line shadow-2xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center text-primary">
-            <CheckCircle className="w-5 h-5 text-brand-green-text" />
+    <div className="space-y-5">
+      {/* Page Header + Menubar Ekspor & Hapus */}
+      <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="space-y-1">
+          <p className="text-[11px] font-bold tracking-wider text-brand-green-text uppercase">
+            Absensi &bull; {tenantName}
+          </p>
+          <h1 className="font-heading text-2xl font-bold text-primary sm:text-[28px]">
+            Rekap Kehadiran
+          </h1>
+          <p className="hidden text-sm text-ink-muted sm:block">
+            Pantau presensi peserta per sesi, peringkat kehadiran, dan ekspor laporan Excel.
+          </p>
+        </div>
+
+        <RekapMenubar
+          sessions={sessions}
+          filter={{ day: selectedDay, sessionId: selectedSessionId, daerah: selectedDaerah, search }}
+          filteredCount={filteredAttendances.length}
+        />
+      </div>
+
+      {/* Strip 4 KPI Cards (2x2 di Mobile, 4 Kolom di Desktop) */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+          <div className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-green-100 text-primary sm:flex">
+            <CheckCircle className="size-5 text-brand-green-text" aria-hidden="true" />
           </div>
           <div>
-            <div className="text-2xl font-bold font-heading text-primary">
+            <div className="font-heading text-2xl font-bold text-primary tabular-nums">
               {metrics.total}
             </div>
             <div className="text-xs text-ink-muted">Total Kehadiran</div>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-line shadow-2xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center text-primary">
-            <UserCheck className="w-5 h-5 text-brand-green-deep" />
+        <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+          <div className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-green-100/60 text-brand-green-text sm:flex">
+            <UserCheck className="size-5" aria-hidden="true" />
           </div>
           <div>
-            <div className="text-2xl font-bold font-heading text-primary">
+            <div className="font-heading text-2xl font-bold text-brand-green-text tabular-nums">
               {metrics.registered}
             </div>
             <div className="text-xs text-ink-muted">Tamu Terdaftar</div>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-line shadow-2xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gold-50 flex items-center justify-center text-brand-gold-text">
-            <UserPlus className="w-5 h-5 text-brand-gold-text" />
+        <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+          <div className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-gold-50 text-brand-gold-text sm:flex">
+            <UserPlus className="size-5" aria-hidden="true" />
           </div>
           <div>
-            <div className="text-2xl font-bold font-heading text-brand-gold-text">
+            <div className="font-heading text-2xl font-bold text-brand-gold-text tabular-nums">
               {metrics.walkIn}
             </div>
-            <div className="text-xs text-ink-muted">Tamu Baru (Walk-in)</div>
+            <div className="text-xs text-ink-muted">
+              <span className="sm:hidden">Tamu Baru</span>
+              <span className="hidden sm:inline">Tamu Baru (Walk-in)</span>
+            </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-line shadow-2xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center">
-            <UserX className="w-5 h-5 text-rose-700" />
+        <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+          <div className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-danger sm:flex">
+            <UserX className="size-5" aria-hidden="true" />
           </div>
           <div>
-            <div className="text-2xl font-bold font-heading text-rose-700">
+            <div className="font-heading text-2xl font-bold text-danger tabular-nums">
               {metrics.absent}
             </div>
-            <div className="text-xs text-ink-muted">Peserta Belum Hadir</div>
+            <div className="text-xs text-ink-muted">Belum Hadir</div>
           </div>
         </div>
       </div>
 
-      {/* Menubar Ekspor Excel & Hapus Data */}
-      <RekapMenubar
-        sessions={sessions}
-        filter={{ day: selectedDay, sessionId: selectedSessionId, daerah: selectedDaerah, search }}
-        filteredCount={filteredAttendances.length}
-      />
+      {/* Unified Card: Tabs + Filter + Tabel Desktop */}
+      <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-2xs">
+        <div role="group" aria-label="Filter rekap kehadiran" className="space-y-3.5 p-4 lg:border-b lg:border-line">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div role="group" aria-label="Tampilan rekap" className="grid grid-cols-2 rounded-xl border border-line bg-surface p-1 sm:inline-flex">
+              {([
+                { value: "hadir", label: "Sudah Hadir", count: filteredAttendances.length },
+                { value: "belum", label: "Peserta Belum Hadir", shortLabel: "Belum Hadir", count: absentParticipants.length },
+              ] as const).map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  aria-pressed={view === tab.value}
+                  onClick={() => setView(tab.value)}
+                  className={cn(
+                    "min-h-9 cursor-pointer rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm",
+                    view === tab.value ? "bg-primary text-white" : "text-ink-muted hover:bg-secondary hover:text-primary"
+                  )}
+                >
+                  {"shortLabel" in tab ? (
+                    <>
+                      <span className="sm:hidden">{tab.shortLabel}</span>
+                      <span className="hidden sm:inline">{tab.label}</span>
+                    </>
+                  ) : (
+                    tab.label
+                  )}{" "}
+                  <span className="tabular-nums opacity-85">({tab.count})</span>
+                </button>
+              ))}
+            </div>
 
-      {/* Kontrol Filter */}
-      <div role="group" aria-label="Filter rekap kehadiran" className="space-y-4 bg-white p-4 rounded-2xl border border-line shadow-2xs">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)]">
-          {/* Filter Hari */}
-          <div className="min-w-0 space-y-2">
-            <Label htmlFor="rekap-filter-hari" className="text-sm text-ink">Hari</Label>
-            <Select
-              items={dayFilterItems}
-              value={selectedDay}
-              onValueChange={(val) => {
-                setSelectedDay(val ?? "all");
-                setSelectedSessionId("all");
-              }}
-            >
-              <SelectTrigger id="rekap-filter-hari" title={selectedDayLabel} className={filterTriggerClassName}>
-                <Calendar className="size-4 text-brand-green-text" aria-hidden="true" />
-                <SelectValue className="truncate" placeholder="Semua Hari" />
-              </SelectTrigger>
-              <SelectContent {...filterContentProps} className={`${filterContentClassName} max-h-[min(18rem,var(--available-height))]`}>
-                <SelectGroup className={filterGroupClassName}>
-                  {dayFilterItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value} className={filterItemClassName}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Filter Sesi */}
-          <div className="min-w-0 space-y-2">
-            <Label htmlFor="rekap-filter-sesi" className="text-sm text-ink">Sesi</Label>
-            <Select
-              items={sessionFilterItems}
-              value={selectedSessionId}
-              onValueChange={(val) => setSelectedSessionId(val ?? "all")}
-            >
-              <SelectTrigger id="rekap-filter-sesi" title={selectedSessionLabel} className={filterTriggerClassName}>
-                <Clock className="size-4 text-brand-gold-text" aria-hidden="true" />
-                <SelectValue className="truncate" placeholder="Semua Sesi" />
-              </SelectTrigger>
-              <SelectContent {...filterContentProps} className={`${filterContentClassName} max-h-[min(22rem,var(--available-height))]`}>
-                <SelectGroup className={filterGroupClassName}>
-                  <SelectItem value="all" className={filterItemClassName}>
-                    {selectedDay === "all" ? `Semua Sesi (${sessions.length} Sesi)` : allSessionsLabel}
-                  </SelectItem>
-                </SelectGroup>
-                {(selectedDay === "all" ? dayNumbers : [Number(selectedDay)]).map((dayNum) => {
-                  const daySessions = sessions.filter(
-                    (s) => (s.hari ?? (s.id <= 3 ? 1 : s.id <= 6 ? 2 : 3)) === dayNum
-                  );
-                  if (daySessions.length === 0) return null;
-                  const dayTitle = getDayLabel(dayNum);
-
-                  return (
-                    <SelectGroup key={`group-day-${dayNum}`} className={filterGroupClassName}>
-                      <SelectSeparator className={filterSeparatorClassName} />
-                      <SelectLabel className={filterLabelClassName}>{dayTitle}</SelectLabel>
-                      {daySessions.map((s) => {
-                        const label = `Sesi ${sessionOrderInDay.get(s.id) ?? s.id}: ${s.nama}`;
-                        return (
-                          <SelectItem key={s.id} value={String(s.id)} title={label} className={filterNestedItemClassName}>
-                            {label}
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectGroup>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Filter Daerah */}
-          <div className="min-w-0 space-y-2">
-            <Label htmlFor="rekap-filter-daerah" className="text-sm text-ink">Daerah</Label>
-            <Select
-              items={daerahFilterItems}
-              value={selectedDaerah}
-              onValueChange={(val) => setSelectedDaerah(val ?? "all")}
-            >
-              <SelectTrigger id="rekap-filter-daerah" title={selectedDaerahLabel} className={filterTriggerClassName}>
-                <MapPin className="size-4 text-brand-gold-text" aria-hidden="true" />
-                <SelectValue className="truncate" placeholder="Semua Daerah" />
-              </SelectTrigger>
-              <SelectContent {...filterContentProps} className={`${filterContentClassName} max-h-[min(20rem,var(--available-height))]`}>
-                <SelectGroup className={filterGroupClassName}>
-                  <SelectItem value="all" className={filterItemClassName}>
-                    Semua Daerah ({uniqueDaerahList.length})
-                  </SelectItem>
-                </SelectGroup>
-                {uniqueDaerahList.length > 0 && (
-                  <SelectGroup className={filterGroupClassName}>
-                    <SelectSeparator className={filterSeparatorClassName} />
-                    {uniqueDaerahList.map((daerah) => (
-                      <SelectItem key={daerah} value={daerah} title={daerah} className={filterItemClassName}>
-                        {daerah}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                )}
-              </SelectContent>
-            </Select>
-          </div>
-
-        </div>
-
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
-          <div className="min-w-0 flex-1 space-y-2">
-            <Label htmlFor="rekap-filter-search" className="text-sm text-ink">Pencarian</Label>
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-ink-muted" aria-hidden="true" />
+            <div className="relative min-w-0 sm:w-72">
+              <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
               <Input
                 id="rekap-filter-search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari nama, daerah, atau jabatan..."
-                className="h-11 pl-10 rounded-xl border-line text-base lg:text-sm focus-visible:ring-ring"
+                className="h-10 rounded-xl border-line bg-surface pl-9 text-sm focus-visible:ring-ring"
               />
             </div>
           </div>
+
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)]">
+            {/* Filter Hari */}
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor="rekap-filter-hari" className="text-xs font-semibold text-ink-muted">Hari</Label>
+              <Select
+                items={dayFilterItems}
+                value={selectedDay}
+                onValueChange={(val) => {
+                  setSelectedDay(val ?? "all");
+                  setSelectedSessionId("all");
+                }}
+              >
+                <SelectTrigger id="rekap-filter-hari" title={selectedDayLabel} className={filterTriggerClassName}>
+                  <Calendar className="size-4 text-brand-green-text" aria-hidden="true" />
+                  <SelectValue className="truncate" placeholder="Semua Hari" />
+                </SelectTrigger>
+                <SelectContent {...filterContentProps} className={`${filterContentClassName} max-h-[min(18rem,var(--available-height))]`}>
+                  <SelectGroup className={filterGroupClassName}>
+                    {dayFilterItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value} className={filterItemClassName}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Filter Sesi */}
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor="rekap-filter-sesi" className="text-xs font-semibold text-ink-muted">Sesi</Label>
+              <Select
+                items={sessionFilterItems}
+                value={selectedSessionId}
+                onValueChange={(val) => setSelectedSessionId(val ?? "all")}
+              >
+                <SelectTrigger id="rekap-filter-sesi" title={selectedSessionLabel} className={filterTriggerClassName}>
+                  <Clock className="size-4 text-brand-gold-text" aria-hidden="true" />
+                  <SelectValue className="truncate" placeholder="Semua Sesi" />
+                </SelectTrigger>
+                <SelectContent {...filterContentProps} className={`${filterContentClassName} max-h-[min(22rem,var(--available-height))]`}>
+                  <SelectGroup className={filterGroupClassName}>
+                    <SelectItem value="all" className={filterItemClassName}>
+                      {selectedDay === "all" ? `Semua Sesi (${sessions.length} Sesi)` : allSessionsLabel}
+                    </SelectItem>
+                  </SelectGroup>
+                  {(selectedDay === "all" ? dayNumbers : [Number(selectedDay)]).map((dayNum) => {
+                    const daySessions = sessions.filter(
+                      (s) => (s.hari ?? (s.id <= 3 ? 1 : s.id <= 6 ? 2 : 3)) === dayNum
+                    );
+                    if (daySessions.length === 0) return null;
+                    const dayTitle = getDayLabel(dayNum);
+
+                    return (
+                      <SelectGroup key={`group-day-${dayNum}`} className={filterGroupClassName}>
+                        <SelectSeparator className={filterSeparatorClassName} />
+                        <SelectLabel className={filterLabelClassName}>{dayTitle}</SelectLabel>
+                        {daySessions.map((s) => {
+                          const label = `Sesi ${sessionOrderInDay.get(s.id) ?? s.id}: ${s.nama}`;
+                          return (
+                            <SelectItem key={s.id} value={String(s.id)} title={label} className={filterNestedItemClassName}>
+                              {label}
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectGroup>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Filter Daerah */}
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor="rekap-filter-daerah" className="text-xs font-semibold text-ink-muted">Daerah</Label>
+              <Select
+                items={daerahFilterItems}
+                value={selectedDaerah}
+                onValueChange={(val) => setSelectedDaerah(val ?? "all")}
+              >
+                <SelectTrigger id="rekap-filter-daerah" title={selectedDaerahLabel} className={filterTriggerClassName}>
+                  <MapPin className="size-4 text-brand-gold-text" aria-hidden="true" />
+                  <SelectValue className="truncate" placeholder="Semua Daerah" />
+                </SelectTrigger>
+                <SelectContent {...filterContentProps} className={`${filterContentClassName} max-h-[min(20rem,var(--available-height))]`}>
+                  <SelectGroup className={filterGroupClassName}>
+                    <SelectItem value="all" className={filterItemClassName}>
+                      Semua Daerah ({uniqueDaerahList.length})
+                    </SelectItem>
+                  </SelectGroup>
+                  {uniqueDaerahList.length > 0 && (
+                    <SelectGroup className={filterGroupClassName}>
+                      <SelectSeparator className={filterSeparatorClassName} />
+                      {uniqueDaerahList.map((daerah) => (
+                        <SelectItem key={daerah} value={daerah} title={daerah} className={filterItemClassName}>
+                          {daerah}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </div>
-      </div>
 
-      {/* Pilihan tampilan: sudah hadir / peserta belum hadir */}
-      <div role="group" aria-label="Tampilan rekap" className="inline-flex rounded-xl border border-line bg-white p-1 shadow-2xs">
-        {([
-          { value: "hadir", label: "Sudah Hadir", count: filteredAttendances.length },
-          { value: "belum", label: "Peserta Belum Hadir", count: absentParticipants.length },
-        ] as const).map((tab) => (
-          <button
-            key={tab.value}
-            type="button"
-            aria-pressed={view === tab.value}
-            onClick={() => setView(tab.value)}
-            className={cn(
-              "min-h-10 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-              view === tab.value ? "bg-primary text-white" : "text-ink-muted hover:bg-secondary hover:text-primary"
-            )}
-          >
-            {tab.label} <span className="tabular-nums opacity-80">({tab.count})</span>
-          </button>
-        ))}
-      </div>
-
-      {view === "belum" ? (
-        <div className="border border-line rounded-2xl overflow-hidden bg-white shadow-2xs">
-          <Table>
-            <TableHeader className="bg-muted">
-              <TableRow className="border-line hover:bg-muted">
-                <TableHead className="w-12 text-center text-xs font-bold text-primary">No</TableHead>
-                <TableHead className="text-xs font-bold text-primary">Nama Peserta</TableHead>
-                <TableHead className="text-xs font-bold text-primary">Perwakilan / Asal</TableHead>
-                <TableHead className="text-xs font-bold text-primary">Jabatan</TableHead>
-                <TableHead className="w-36 text-center text-xs font-bold text-primary">Keterangan Kehadiran</TableHead>
-                <TableHead className="w-28 text-center text-xs font-bold text-primary">Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {absentParticipants.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="h-36 text-center text-xs text-ink-muted py-8">
-                    <UserCheck className="w-8 h-8 text-ink-muted/40 mx-auto mb-2" />
-                    {participants.length === 0
-                      ? "Belum ada akun peserta terdaftar."
-                      : "Semua peserta sudah hadir untuk kriteria filter ini."}
-                  </TableCell>
+        {/* Desktop Table */}
+        <div className="hidden lg:block">
+          {view === "belum" ? (
+            <Table>
+              <TableHeader className="bg-surface">
+                <TableRow className="border-line hover:bg-surface">
+                  <TableHead className="w-12 text-center text-xs font-bold text-ink-muted">No</TableHead>
+                  <TableHead className="text-xs font-bold text-ink-muted">Nama Peserta</TableHead>
+                  <TableHead className="text-xs font-bold text-ink-muted">Perwakilan / Asal</TableHead>
+                  <TableHead className="text-xs font-bold text-ink-muted">Jabatan</TableHead>
+                  <TableHead className="w-36 text-center text-xs font-bold text-ink-muted">Keterangan Kehadiran</TableHead>
+                  <TableHead className="w-28 text-center text-xs font-bold text-ink-muted">Status</TableHead>
                 </TableRow>
-              ) : (
-                absentParticipants.map((p, idx) => (
-                  <TableRow key={p.id} className="border-line hover:bg-surface/60 transition-colors">
-                    <TableCell className="text-center text-xs text-ink-muted font-medium">{idx + 1}</TableCell>
-                    <TableCell className="text-xs font-semibold text-primary">{p.nama}</TableCell>
-                    <TableCell className="text-xs text-ink-muted">{p.perwakilan_daerah}</TableCell>
-                    <TableCell className="text-xs text-ink-muted">
-                      {p.jabatan ? p.jabatan : <span className="text-[10px] text-ink-muted/60">-</span>}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      {p.keterangan_kehadiran && KEHADIRAN_BADGE[p.keterangan_kehadiran] ? (
-                        <Badge className={cn("text-[10px] font-semibold", KEHADIRAN_BADGE[p.keterangan_kehadiran].className)}>
-                          {KEHADIRAN_BADGE[p.keterangan_kehadiran].label}
-                        </Badge>
-                      ) : (
-                        <span className="text-[10px] text-ink-muted/60">-</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge className="bg-rose-100 text-rose-800 border-rose-300 text-[10px] font-semibold hover:bg-rose-100">
-                        Belum Hadir
-                      </Badge>
+              </TableHeader>
+              <TableBody>
+                {absentParticipants.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-36 py-8 text-center text-xs text-ink-muted">
+                      <UserCheck className="mx-auto mb-2 size-8 text-ink-muted/40" />
+                      {participants.length === 0
+                        ? "Belum ada akun peserta terdaftar."
+                        : "Semua peserta sudah hadir untuk kriteria filter ini."}
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      ) : (
-      /* Tabel Data Rekap Kehadiran */
-      <div className="border border-line rounded-2xl overflow-hidden bg-white shadow-2xs">
-        <Table>
-          <TableHeader className="bg-muted">
-            <TableRow className="border-line hover:bg-muted">
-              <TableHead className="w-12 text-center text-xs font-bold text-primary">
-                No
-              </TableHead>
-              <TableHead className="w-40 text-xs font-bold text-primary">
-                Waktu Presensi (WIB)
-              </TableHead>
-              <TableHead className="w-20 text-center text-xs font-bold text-primary">
-                Hari
-              </TableHead>
-              <TableHead className="w-36 text-xs font-bold text-primary">
-                Sesi Acara
-              </TableHead>
-              <TableHead className="text-xs font-bold text-primary">
-                Nama Tamu
-              </TableHead>
-              <TableHead className="text-xs font-bold text-primary">
-                Perwakilan / Asal
-              </TableHead>
-              <TableHead className="text-xs font-bold text-primary">
-                Jabatan
-              </TableHead>
-              <TableHead className="w-28 text-center text-xs font-bold text-primary">
-                Status
-              </TableHead>
-              <TableHead className="w-28 text-center text-xs font-bold text-primary">
-                Peringkat
-              </TableHead>
-              <TableHead className="w-14 text-center text-xs font-bold text-primary">
-                Aksi
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredAttendances.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={10}
-                  className="h-36 text-center text-xs text-ink-muted py-8"
-                >
-                  <Clock className="w-8 h-8 text-ink-muted/40 mx-auto mb-2" />
-                  Belum ada catatan presensi yang cocok dengan kriteria filter.
-                </TableCell>
-              </TableRow>
-            ) : (
-              filteredAttendances.map((item, idx) => {
-                const sessionInfo = sessionInfoMap.get(item.session_id);
-                const sessionName =
-                  sessionInfo?.nama || `Sesi ${item.session_id}`;
-                const sessionDay =
-                  sessionInfo?.hari ?? (item.session_id <= 3 ? 1 : item.session_id <= 6 ? 2 : 3);
-                const wibTime = formatToWibDateTime(item.checked_in_at);
-                const rank = rankByAttendanceId.get(item.id);
+                ) : (
+                  absentParticipants.map((p, idx) => (
+                    <TableRow key={p.id} className="border-line transition-colors hover:bg-surface/60">
+                      <TableCell className="text-center text-xs font-medium text-ink-muted tabular-nums">{idx + 1}</TableCell>
+                      <TableCell className="text-sm font-semibold text-primary">{p.nama}</TableCell>
+                      <TableCell className="text-xs text-ink-muted">{p.perwakilan_daerah}</TableCell>
+                      <TableCell className="text-xs text-ink-muted">
+                        {p.jabatan ? p.jabatan : <span className="text-[10px] text-ink-muted/60">-</span>}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {p.keterangan_kehadiran && KEHADIRAN_BADGE[p.keterangan_kehadiran] ? (
+                          <Badge className={cn("text-[10px] font-semibold", KEHADIRAN_BADGE[p.keterangan_kehadiran].className)}>
+                            {KEHADIRAN_BADGE[p.keterangan_kehadiran].label}
+                          </Badge>
+                        ) : (
+                          <span className="text-[10px] text-ink-muted/60">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge className="border-red-200 bg-red-50 text-[10px] font-semibold text-danger hover:bg-red-50">
+                          Belum Hadir
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          ) : (
+            <Table>
+              <TableHeader className="bg-surface">
+                <TableRow className="border-line hover:bg-surface">
+                  <TableHead className="w-12 text-center text-xs font-bold text-ink-muted">No</TableHead>
+                  <TableHead className="w-36 text-xs font-bold text-ink-muted">Waktu (WIB)</TableHead>
+                  <TableHead className="w-52 text-xs font-bold text-ink-muted">Hari &amp; Sesi</TableHead>
+                  <TableHead className="text-xs font-bold text-ink-muted">Nama &amp; Jabatan</TableHead>
+                  <TableHead className="text-xs font-bold text-ink-muted">Perwakilan / Asal</TableHead>
+                  <TableHead className="w-28 text-center text-xs font-bold text-ink-muted">Status</TableHead>
+                  <TableHead className="w-28 text-center text-xs font-bold text-ink-muted">Peringkat</TableHead>
+                  <TableHead className="w-14 text-right text-xs font-bold text-ink-muted">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredAttendances.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="h-36 py-8 text-center text-xs text-ink-muted">
+                      <Clock className="mx-auto mb-2 size-8 text-ink-muted/40" />
+                      Belum ada catatan presensi yang cocok dengan kriteria filter.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredAttendances.map((item, idx) => {
+                    const sessionInfo = sessionInfoMap.get(item.session_id);
+                    const sessionName = sessionInfo?.nama || `Sesi ${item.session_id}`;
+                    const sessionDay = sessionInfo?.hari ?? (item.session_id <= 3 ? 1 : item.session_id <= 6 ? 2 : 3);
+                    const wibTime = formatToWibDateTime(item.checked_in_at);
+                    const rank = rankByAttendanceId.get(item.id);
 
-                return (
-                  <TableRow
-                    key={item.id}
-                    className="border-line hover:bg-surface/60 transition-colors"
-                  >
-                    <TableCell className="text-center text-xs text-ink-muted font-medium">
-                      {idx + 1}
-                    </TableCell>
-                    <TableCell className="text-xs text-ink-muted font-mono whitespace-nowrap">
-                      {wibTime}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] font-semibold border-line bg-muted/60"
-                      >
-                        Hari {sessionDay}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-xs font-medium text-primary">
-                      {sessionName}
-                    </TableCell>
-                    <TableCell className="text-xs font-semibold text-primary">
-                      {item.nama}
-                    </TableCell>
-                    <TableCell className="text-xs text-ink-muted">
-                      {item.perwakilan_daerah}
-                    </TableCell>
-                    <TableCell className="text-xs text-ink-muted">
-                      {item.jabatan ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-secondary text-brand-green-text border border-brand-green/30">
-                          {item.jabatan}
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-ink-muted/60">-</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      {item.is_walk_in ? (
-                        <Badge className="bg-gold-100 text-brand-gold-text border-gold-300 text-[10px] font-semibold hover:bg-gold-100">
-                          Tamu Baru
-                        </Badge>
-                      ) : (
-                        <Badge className="bg-green-100 text-brand-green-deep border-brand-green/30 text-[10px] font-semibold hover:bg-green-100">
-                          Terdaftar
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      {rank === "first" ? (
-                        <Badge className="bg-gold-100 text-brand-gold-text border-brand-gold/40 text-[10px] font-bold hover:bg-gold-100 inline-flex items-center gap-1">
-                          <Award className="w-3 h-3 text-brand-gold-text" />
-                          3 Pertama
-                        </Badge>
-                      ) : rank === "last" ? (
-                        <Badge className="bg-rose-100 text-rose-800 border-rose-300 text-[10px] font-bold hover:bg-rose-100 inline-flex items-center gap-1">
-                          <AlertCircle className="w-3 h-3 text-rose-600" />
-                          5 Terakhir
-                        </Badge>
-                      ) : (
-                        <span className="text-[11px] text-ink-muted/50">-</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setSelectedDelete(item)}
-                        className="w-8 h-8 text-ink-muted hover:text-danger hover:bg-red-50 rounded-lg transition-colors"
-                        title="Hapus entri absensi ini"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
+                    return (
+                      <TableRow key={item.id} className="border-line transition-colors hover:bg-surface/60">
+                        <TableCell className="text-center text-xs font-medium text-ink-muted tabular-nums">
+                          {idx + 1}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs whitespace-nowrap text-ink tabular-nums">
+                          {wibTime}
+                        </TableCell>
+                        <TableCell className="whitespace-normal">
+                          <div className="space-y-1">
+                            <span className="inline-block rounded-md border border-line bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted">
+                              Hari {sessionDay}
+                            </span>
+                            <p className="text-xs font-semibold text-primary">{sessionName}</p>
+                          </div>
+                        </TableCell>
+                        <TableCell className="whitespace-normal">
+                          <div className="space-y-1">
+                            <p className="text-sm font-bold text-primary">{item.nama}</p>
+                            {item.jabatan && (
+                              <span className="inline-flex rounded-full border border-brand-green/25 bg-green-100/50 px-2 py-0.5 text-[10px] font-semibold text-brand-green-deep">
+                                {item.jabatan}
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs font-medium text-ink-muted">
+                          {item.perwakilan_daerah}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {item.is_walk_in ? (
+                            <Badge className="border-gold-300 bg-gold-100 text-[10px] font-semibold text-brand-gold-text hover:bg-gold-100">
+                              Tamu Baru
+                            </Badge>
+                          ) : (
+                            <Badge className="border-brand-green/30 bg-green-100 text-[10px] font-semibold text-brand-green-deep hover:bg-green-100">
+                              Terdaftar
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {rank === "first" ? (
+                            <Badge className="inline-flex items-center gap-1 border-brand-gold/40 bg-gold-100 text-[10px] font-bold text-brand-gold-text hover:bg-gold-100">
+                              <Award className="size-3 text-brand-gold-text" />
+                              3 Pertama
+                            </Badge>
+                          ) : rank === "last" ? (
+                            <Badge className="inline-flex items-center gap-1 border-red-200 bg-red-50 text-[10px] font-bold text-danger hover:bg-red-50">
+                              <AlertCircle className="size-3 text-danger" />
+                              5 Terakhir
+                            </Badge>
+                          ) : (
+                            <span className="text-[11px] text-ink-muted/50">-</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setSelectedDelete(item)}
+                            className="size-8 rounded-lg bg-red-50/70 text-danger transition-colors hover:bg-red-100 hover:text-danger"
+                            title="Hapus entri absensi ini"
+                            aria-label={`Hapus presensi ${item.nama}`}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          )}
+        </div>
       </div>
-      )}
+
+      {/* Mobile Cards (< lg) */}
+      <div className="space-y-2.5 lg:hidden">
+        {view === "belum" ? (
+          absentParticipants.length === 0 ? (
+            <div className="rounded-2xl border border-line bg-white px-4 py-10 text-center text-xs text-ink-muted shadow-2xs">
+              <UserCheck className="mx-auto mb-2 size-7 text-ink-muted/40" />
+              {participants.length === 0
+                ? "Belum ada akun peserta terdaftar."
+                : "Semua peserta sudah hadir untuk kriteria filter ini."}
+            </div>
+          ) : (
+            absentParticipants.map((p) => (
+              <div key={p.id} className="space-y-2 rounded-2xl border border-line bg-white p-3.5 shadow-2xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-heading text-sm font-bold text-primary">{p.nama}</p>
+                    <p className="truncate text-xs text-ink-muted">
+                      {p.perwakilan_daerah}
+                      {p.jabatan ? ` • ${p.jabatan}` : ""}
+                    </p>
+                  </div>
+                  <Badge className="shrink-0 border-red-200 bg-red-50 text-[10px] font-semibold text-danger">
+                    Belum Hadir
+                  </Badge>
+                </div>
+                {p.keterangan_kehadiran && KEHADIRAN_BADGE[p.keterangan_kehadiran] && (
+                  <div>
+                    <Badge className={cn("text-[10px] font-semibold", KEHADIRAN_BADGE[p.keterangan_kehadiran].className)}>
+                      {KEHADIRAN_BADGE[p.keterangan_kehadiran].label}
+                    </Badge>
+                  </div>
+                )}
+              </div>
+            ))
+          )
+        ) : filteredAttendances.length === 0 ? (
+          <div className="rounded-2xl border border-line bg-white px-4 py-10 text-center text-xs text-ink-muted shadow-2xs">
+            <Clock className="mx-auto mb-2 size-7 text-ink-muted/40" />
+            Belum ada catatan presensi yang cocok dengan kriteria filter.
+          </div>
+        ) : (
+          filteredAttendances.map((item) => {
+            const sessionInfo = sessionInfoMap.get(item.session_id);
+            const sessionName = sessionInfo?.nama || `Sesi ${item.session_id}`;
+            const sessionDay = sessionInfo?.hari ?? (item.session_id <= 3 ? 1 : item.session_id <= 6 ? 2 : 3);
+            const wibTime = formatToWibDateTime(item.checked_in_at);
+            const rank = rankByAttendanceId.get(item.id);
+
+            return (
+              <div key={item.id} className="space-y-2 rounded-2xl border border-line bg-white p-3.5 shadow-2xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] font-medium text-ink-muted tabular-nums">
+                    {wibTime}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setSelectedDelete(item)}
+                    className="size-7 rounded-lg text-danger hover:bg-red-50"
+                    aria-label={`Hapus presensi ${item.nama}`}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </div>
+
+                <div>
+                  <p className="font-heading text-sm font-bold text-primary">{item.nama}</p>
+                  <p className="truncate text-xs text-ink-muted">
+                    {item.perwakilan_daerah}
+                    {item.jabatan ? ` • ${item.jabatan}` : ""}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                  <span className="text-[11px] font-semibold text-brand-green-text">
+                    Hari {sessionDay} &bull; {sessionName}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {item.is_walk_in ? (
+                      <Badge className="border-gold-300 bg-gold-100 text-[10px] font-semibold text-brand-gold-text">
+                        Tamu Baru
+                      </Badge>
+                    ) : (
+                      <Badge className="border-brand-green/30 bg-green-100 text-[10px] font-semibold text-brand-green-deep">
+                        Terdaftar
+                      </Badge>
+                    )}
+                    {rank === "first" && (
+                      <Badge className="border-brand-gold/40 bg-gold-100 text-[10px] font-bold text-brand-gold-text">
+                        3 Pertama
+                      </Badge>
+                    )}
+                    {rank === "last" && (
+                      <Badge className="border-red-200 bg-red-50 text-[10px] font-bold text-danger">
+                        5 Terakhir
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
 
       {/* Dialog Konfirmasi Hapus Kehadiran (FR-18) */}
       <Dialog

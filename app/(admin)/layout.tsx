@@ -52,7 +52,10 @@ export default async function AdminLayout({
   ).length;
 
   return (
-    <SidebarProvider style={{ "--sidebar-width": "18rem" } as React.CSSProperties}>
+    <SidebarProvider
+      style={{ "--sidebar-width": "17.25rem" } as React.CSSProperties}
+      className="bg-surface"
+    >
       <AppSidebar
         attendancesCount={attendancesCount}
         activeSessionsCount={activeSessionsCount}
@@ -65,7 +68,7 @@ export default async function AdminLayout({
         activeTenantName={ctx.activeTenant?.nama ?? null}
         isAllScope={ctx.isAllScope}
       />
-      <SidebarInset className="page-bg min-w-0">
+      <SidebarInset className="min-w-0 bg-surface">
         <AdminHeader
           isSuperAdmin={ctx.isSuperAdmin}
           ownTenant={ctx.ownTenant}
@@ -73,8 +76,8 @@ export default async function AdminLayout({
           isAllScope={ctx.isAllScope}
           tenants={ctx.allTenants}
         />
-        <div className="min-w-0 w-full flex-1 px-4 py-4 sm:py-6 lg:py-8">
-          <div className="min-w-0 w-full space-y-6">{children}</div>
+        <div className="min-w-0 w-full flex-1 px-3 pt-5 pb-6 md:px-4 md:pt-6 md:pb-8">
+          <div className="min-w-0 w-full space-y-5 md:space-y-6">{children}</div>
         </div>
       </SidebarInset>
     </SidebarProvider>

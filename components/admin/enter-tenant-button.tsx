@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowRightLeft, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { switchAdminTenantAction } from "@/app/(admin)/kelola-daerah/actions";
 
@@ -11,7 +11,7 @@ export function EnterTenantButton({
   slug,
   nama,
   href = "/dashboard",
-  label = "Buka Daerah",
+  label = "Masuk",
 }: {
   slug: string;
   nama: string;
@@ -38,10 +38,14 @@ export function EnterTenantButton({
           router.refresh();
         });
       }}
-      className="h-8 gap-1.5 rounded-lg text-xs"
+      className="h-8 gap-1.5 rounded-xl border-brand-green/30 bg-green-100/50 px-3 text-xs font-semibold text-primary hover:bg-green-100"
     >
-      {isPending ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowRightLeft className="size-3.5" />}
-      {label}
+      <span>{label}</span>
+      {isPending ? (
+        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+      ) : (
+        <ArrowRight className="size-3.5" aria-hidden="true" />
+      )}
     </Button>
   );
 }

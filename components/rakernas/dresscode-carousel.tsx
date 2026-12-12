@@ -1,9 +1,17 @@
 import Image from "next/image";
-import { DRESSCODE_DATA } from "@/content/rakernas";
+import { DRESSCODE_DATA, type DresscodeItem } from "@/content/rakernas";
 import { RevealItem, RevealStagger } from "@/components/motion/reveal";
 
 /** Dress code per hari: kartu foto berjajar (desktop) / bertumpuk (HP). */
-export function DresscodeSection() {
+export function DresscodeSection({
+  items = DRESSCODE_DATA,
+  note = "Songkok Nasional di setiap sesi",
+}: {
+  items?: DresscodeItem[];
+  note?: string | null;
+} = {}) {
+  if (items.length === 0) return null;
+
   return (
     <div className="site-container flex flex-col gap-7 lg:gap-10">
       <div className="flex flex-col items-start gap-2 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
@@ -13,15 +21,17 @@ export function DresscodeSection() {
           </p>
           <h2 className="font-heading text-[30px] font-bold text-primary lg:text-[40px]">Dress Code</h2>
         </div>
-        <p className="flex items-center gap-2 rounded-full bg-[#FFF7E8] px-3.5 py-2 text-xs font-semibold text-[#9A6A12] lg:px-4 lg:py-2.5 lg:text-[13px]">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-[#9A6A12]" />
-          Songkok Nasional di setiap sesi
-        </p>
+        {note?.trim() && (
+          <p className="flex items-center gap-2 rounded-full bg-[#FFF7E8] px-3.5 py-2 text-xs font-semibold text-[#9A6A12] lg:px-4 lg:py-2.5 lg:text-[13px]">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-[#9A6A12]" />
+            {note}
+          </p>
+        )}
       </div>
 
       <RevealStagger className="grid gap-[22px] md:grid-cols-3 md:gap-6" stagger={0.1}>
-        {DRESSCODE_DATA.map((item, index) => (
-          <RevealItem key={item.src} y={16}>
+        {items.map((item, index) => (
+          <RevealItem key={`${item.src}-${index}`} y={16}>
             <article className="group flex flex-col gap-3.5 lg:gap-4">
               <div className="relative h-[360px] overflow-hidden rounded-[20px] bg-muted/30 md:h-[380px] lg:h-[460px] lg:rounded-3xl">
                 <Image

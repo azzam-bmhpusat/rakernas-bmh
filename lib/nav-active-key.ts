@@ -14,7 +14,7 @@ export const TOP_THRESHOLD_PX = 48;
 /** Href menu ("/", "#rundown", "/publikasi/...") atau hash URL ("#top") → kunci menu. */
 export function keyForHref(href: string): NavKey | null {
   if (href === "/" || href === "#top") return "beranda";
-  if (href === "#rundown") return "rundown";
+  if (href === "#rundown" || href === "/#rundown") return "rundown";
   if (href === "#dresscode") return "dresscode";
   if (href.startsWith("/informasi-kamar-hotel")) return "kamar-hotel";
   if (href.startsWith("/peraturan-acara")) return "peraturan-acara";

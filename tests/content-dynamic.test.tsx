@@ -4,8 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CardLinkButton } from "@/components/rakernas/card-link-button";
 import {
-  albumSchema, albumToView, contactSchema, contentImageUrl, formatTanggal, notulaSchema,
-  roomSchema, roomToKamar, type AlbumRow, type RoomRow,
+  albumSchema, albumToView, contactSchema, contentImageUrl,
+  dresscodeSchema, dresscodeToView, exploreSchema, exploreSettingsSchema, exploreToView,
+  facilitySchema, facilitySettingsSchema, facilityToView,
+  formatTanggal, notulaSchema, roomSchema, roomToKamar,
+  type AlbumRow, type RoomRow,
 } from "@/lib/content/schema";
 import { CONTENT_KINDS, rowToFormValues, toSnake } from "@/lib/content/admin-config";
 
@@ -36,9 +39,12 @@ describe("konten dinamis: format & mapper", () => {
     });
   });
 
-  it("cover lokal dipakai apa adanya, objek storage jadi URL publik bucket konten", () => {
+  it("cover lokal dipakai apa adanya, objek storage jadi URL publik bucket konten atau konten-media", () => {
     expect(contentImageUrl("/galeri-fasilitas-hotel/gedung.jpg", "https://x.supabase.co")).toBe("/galeri-fasilitas-hotel/gedung.jpg");
     expect(contentImageUrl("galeri/a.jpg", "https://x.supabase.co/")).toBe("https://x.supabase.co/storage/v1/object/public/konten/galeri/a.jpg");
+    expect(contentImageUrl("konten-media/surabaya/fasilitas/a.webp", "https://x.supabase.co/")).toBe(
+      "https://x.supabase.co/storage/v1/object/public/konten-media/surabaya/fasilitas/a.webp",
+    );
     const album: AlbumRow = {
       id: 1, judul: "A", tanggal: "2027-02-16", lokasi: "L", jumlah_foto: 3, cover_path: "/x.jpg",
       deskripsi: "d", drive_url: "https://drive.google.com/", urutan: 0,
@@ -97,7 +103,62 @@ describe("konten dinamis: validasi input admin", () => {
     expect(toSnake("jumlahPeserta")).toBe("jumlah_peserta");
     expect(rowToFormValues({ drive_url: "u", baris: ["a", "b"] })).toEqual({ driveUrl: "u", baris: "a\nb" });
     expect(rowToFormValues({ sesi: [{ tema: "T", pengisi: "P", isi: "" }] })).toEqual({ sesi: '[{"tema":"T","pengisi":"P","isi":""}]' });
-    expect(Object.keys(CONTENT_KINDS)).toEqual(["room", "info", "album", "materi", "notula", "highlight"]);
+    expect(Object.keys(CONTENT_KINDS)).toEqual([
+      "room", "info", "album", "materi", "notula", "highlight", "dresscode", "facility", "explore",
+    ]);
+  });
+
+  it("dress code, fasilitas, dan jelajah sekitar: validasi & mapper", () => {
+    expect(dresscodeSchema.safeParse({ dayLabel: "Hari 1", description: "Batik + Songkok", urutan: "1" }).success).toBe(true);
+    expect(dresscodeSchema.safeParse({ dayLabel: "", description: "X" }).success).toBe(false);
+    expect(
+      dresscodeToView({ id: 1, day_label: "Hari 1", description: "Batik", image_path: "/dresscode/1.png", urutan: 1 }),
+    ).toEqual({
+      src: "/dresscode/1.png",
+      alt: "Dress code Hari 1: Batik",
+      day: "Hari 1",
+      desc: "Batik",
+    });
+
+    expect(facilitySchema.safeParse({ caption: "Gedung Utama", description: "", credit: "", urutan: "1" }).success).toBe(true);
+    expect(facilitySettingsSchema.safeParse({ facilityTitle: "Fasilitas Villa" }).success).toBe(true);
+    expect(facilitySettingsSchema.safeParse({ facilityTitle: "   " }).success).toBe(false);
+    expect(
+      facilityToView({ id: 1, caption: "Aula", description: "Luas", image_path: "fasilitas/a.jpg", credit: "", urutan: 1 }),
+    ).toMatchObject({ caption: "Aula", description: "Luas" });
+
+    const exp = exploreSchema.parse({
+      caption: "M Bloc Space",
+      description: "Ruang kreatif",
+      mapsQuery: "M Bloc Jakarta",
+      highlights: "  Kafe \n\n Galeri seni \r\n Panggung musik ",
+      credit: "",
+      urutan: "1",
+    });
+    expect(exp.highlights).toEqual(["Kafe", "Galeri seni", "Panggung musik"]);
+    expect(exploreSettingsSchema.parse({ exploreTitle: "Sekitar Venue", exploreSubtitle: "Surabaya", showJamRamai: false })).toEqual({
+      exploreTitle: "Sekitar Venue",
+      exploreSubtitle: "Surabaya",
+      showJamRamai: false,
+    });
+    expect(
+      exploreToView({
+        id: 2,
+        caption: "Taman Kota",
+        description: "",
+        image_path: "/explore/taman.jpg",
+        maps_query: "Taman Kota",
+        highlights: ["Gratis"],
+        credit: "Panitia",
+        urutan: 2,
+      }),
+    ).toEqual({
+      src: "/explore/taman.jpg",
+      caption: "Taman Kota",
+      mapsQuery: "Taman Kota",
+      highlights: ["Gratis"],
+      credit: "Panitia",
+    });
   });
 });
 
@@ -109,17 +170,18 @@ describe("konten dinamis: wiring", () => {
     expect(fs.existsSync(path.join(__dirname, "..", "lib", "hotel-dummy.ts"))).toBe(false);
   });
 
-  it("sidebar punya grup Kelola Konten dengan 4 halaman", () => {
+  it("sidebar punya grup Kelola Konten dan Kelola Publikasi dengan seluruh halaman", () => {
     const sidebar = read("components", "admin", "app-sidebar.tsx");
     expect(sidebar).toContain('label: "Kelola Konten"');
-    for (const href of ["kamar-hotel", "foto-galeri", "materi-presentasi", "notula-rapat"]) {
+    expect(sidebar).toContain('label: "Kelola Publikasi"');
+    for (const href of ["rundown", "dress-code", "fasilitas", "kamar-hotel", "foto-galeri", "materi-presentasi", "notula-rapat"]) {
       expect(sidebar).toContain(`href: "/kelola-konten/${href}"`);
     }
   });
 
   it("server action konten mensyaratkan admin dan membersihkan cache", () => {
     const actions = read("app", "(admin)", "kelola-konten", "actions.ts");
-    expect(actions.match(/const ctx = await getAdminContext\(\);\s*\n\s*if \(!ctx\) return DENIED;/g)?.length).toBe(4);
+    expect(actions.match(/const ctx = await getAdminContext\(\);\s*\n\s*if \(!ctx\) return DENIED;/g)?.length).toBe(5);
     expect(actions).toContain("updateTag(contentTag(");
     expect(actions).toContain('.neq("role", "user")');
   });

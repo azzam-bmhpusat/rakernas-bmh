@@ -8,14 +8,28 @@ import {
   type AttendanceItem,
   type ParticipantItem,
 } from "@/components/admin/attendance-rekap-table";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function RekapSkeleton() {
   return (
-    <div className="space-y-4">
-      <Skeleton className="h-10 w-full rounded-2xl" />
-      <Skeleton className="h-96 w-full rounded-3xl" />
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-2">
+          <Skeleton className="h-3.5 w-32 rounded-md" />
+          <Skeleton className="h-8 w-52 rounded-lg" />
+          <Skeleton className="h-4 w-72 rounded-md" />
+        </div>
+        <div className="flex gap-2">
+          <Skeleton className="h-10 w-32 rounded-xl" />
+          <Skeleton className="h-10 w-36 rounded-xl" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        {[1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-24 rounded-2xl" />
+        ))}
+      </div>
+      <Skeleton className="h-96 w-full rounded-2xl" />
     </div>
   );
 }
@@ -86,12 +100,17 @@ async function RekapContent() {
     keterangan_kehadiran: p.keterangan_kehadiran ?? null,
   }));
 
+  const tenantLabel = ctx.isAllScope
+    ? "Semua Daerah"
+    : ctx.activeTenant?.nama ?? ctx.ownTenant.nama;
+
   return (
-    <Card className="rounded-3xl border-line bg-white/95 shadow-sm">
-      <CardContent className="p-5 sm:p-6">
-        <AttendanceRekapTable attendances={attendances} sessions={sessions} participants={participants} />
-      </CardContent>
-    </Card>
+    <AttendanceRekapTable
+      attendances={attendances}
+      sessions={sessions}
+      participants={participants}
+      tenantName={tenantLabel}
+    />
   );
 }
 

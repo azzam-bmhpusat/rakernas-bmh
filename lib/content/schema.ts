@@ -10,6 +10,8 @@ export const CONTENT_TAGS = {
   notula: "content-notula",
   kontribusi: "content-kontribusi",
   rundown: "content-rundown",
+  dresscode: "content-dresscode",
+  fasilitas: "content-fasilitas",
 } as const;
 
 export function contentTag(key: keyof typeof CONTENT_TAGS, tenantId: string): string {
@@ -20,7 +22,9 @@ export function contentTag(key: keyof typeof CONTENT_TAGS, tenantId: string): st
 export const KONTRIBUSI_PREFIX = "kontribusi";
 
 export const CONTENT_BUCKET = "konten";
+export const CONTENT_MEDIA_BUCKET = "konten-media";
 export const CONTENT_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+export const CONTENT_MEDIA_MAX_BYTES = 1 * 1024 * 1024;
 export const CONTENT_IMAGE_MIME = ["image/jpeg", "image/png", "image/webp"] as const;
 
 // ---- Tipe tampilan (dipakai komponen halaman publik) ----
@@ -65,6 +69,27 @@ export type RundownDayView = {
   urutan: number;
   items: RundownItemView[];
 };
+export type SiteContentSettings = {
+  dresscodeNote: string;
+  facilityTitle: string;
+  exploreTitle: string;
+  exploreSubtitle: string;
+  showJamRamai: boolean;
+};
+export type DresscodeItemView = {
+  src: string;
+  alt: string;
+  day: string;
+  desc: string;
+};
+export type VenueGalleryItemView = {
+  src: string;
+  caption: string;
+  credit?: string;
+  description?: string;
+  mapsQuery?: string;
+  highlights?: string[];
+};
 
 // ---- Baris DB ----
 export type RoomRow = {
@@ -88,6 +113,39 @@ export type NotulaRow = {
   id: number; judul: string; tanggal: string; waktu: string; tempat: string; notulis: string;
   jumlah_peserta: number; sesi: NotulaSesi[]; status: "Final" | "Draf"; drive_url: string | null; urutan: number;
 };
+export type SiteContentSettingsRow = {
+  tenant_id: string;
+  dresscode_note: string;
+  facility_title: string;
+  explore_title: string;
+  explore_subtitle: string;
+  show_jam_ramai: boolean;
+};
+export type DresscodeRow = {
+  id: number;
+  day_label: string;
+  description: string;
+  image_path: string;
+  urutan: number;
+};
+export type FacilityRow = {
+  id: number;
+  caption: string;
+  description: string;
+  image_path: string;
+  credit: string;
+  urutan: number;
+};
+export type ExploreRow = {
+  id: number;
+  caption: string;
+  description: string;
+  image_path: string;
+  maps_query: string;
+  highlights: string[];
+  credit: string;
+  urutan: number;
+};
 
 /** '2027-02-15' -> 'Senin, 15 Februari 2027' (sama dengan teks dummy sebelumnya). */
 export function formatTanggal(iso: string): string {
@@ -98,16 +156,23 @@ export function formatTanggal(iso: string): string {
   }).format(d);
 }
 
-/** cover_path: path lokal '/…' dipakai apa adanya, selain itu objek di bucket 'konten'. */
+/** image_path: path lokal '/…' atau URL penuh dipakai apa adanya; objek storage mengarah ke bucket 'konten-media' atau 'konten'. */
 export function contentImageUrl(path: string, base = process.env.NEXT_PUBLIC_SUPABASE_URL): string {
   if (path.startsWith("/") || /^https?:\/\//i.test(path) || !base) return path;
-  return `${base.replace(/\/+$/, "")}/storage/v1/object/public/${CONTENT_BUCKET}/${path}`;
+  const cleanBase = base.replace(/\/+$/, "");
+  if (path.startsWith(`${CONTENT_MEDIA_BUCKET}/`)) {
+    return `${cleanBase}/storage/v1/object/public/${path}`;
+  }
+  return `${cleanBase}/storage/v1/object/public/${CONTENT_BUCKET}/${path}`;
 }
 
-export function contentImageError(file: unknown): string | null {
+export function contentImageError(file: unknown, maxBytes = CONTENT_IMAGE_MAX_BYTES): string | null {
   if (!(file instanceof File) || file.size === 0) return "Pilih gambar terlebih dahulu.";
   if (!(CONTENT_IMAGE_MIME as readonly string[]).includes(file.type)) return "Format gambar harus JPG, PNG, atau WebP.";
-  if (file.size > CONTENT_IMAGE_MAX_BYTES) return "Ukuran gambar maksimal 2 MB.";
+  if (file.size > maxBytes) {
+    const maxMb = maxBytes <= 1024 * 1024 ? "1 MB" : "2 MB";
+    return `Ukuran gambar maksimal ${maxMb}.`;
+  }
   return null;
 }
 
@@ -138,6 +203,26 @@ export const notulaToView = (r: NotulaRow): NotulaRapat => ({
   judul: r.judul, tanggal: formatTanggal(r.tanggal), tanggalIso: r.tanggal, waktu: r.waktu, tempat: r.tempat,
   notulis: r.notulis, jumlahPeserta: r.jumlah_peserta, sesi: r.sesi ?? [], status: r.status, driveUrl: r.drive_url,
 });
+export const dresscodeToView = (r: DresscodeRow): DresscodeItemView => ({
+  src: contentImageUrl(r.image_path),
+  alt: `Dress code ${r.day_label}: ${r.description}`,
+  day: r.day_label,
+  desc: r.description,
+});
+export const facilityToView = (r: FacilityRow): VenueGalleryItemView => ({
+  src: contentImageUrl(r.image_path),
+  caption: r.caption,
+  ...(r.description ? { description: r.description } : {}),
+  ...(r.credit ? { credit: r.credit } : {}),
+});
+export const exploreToView = (r: ExploreRow): VenueGalleryItemView => ({
+  src: contentImageUrl(r.image_path),
+  caption: r.caption,
+  ...(r.credit ? { credit: r.credit } : {}),
+  ...(r.description ? { description: r.description } : {}),
+  ...(r.maps_query ? { mapsQuery: r.maps_query } : {}),
+  ...(Array.isArray(r.highlights) && r.highlights.length > 0 ? { highlights: r.highlights } : {}),
+});
 
 // ---- Skema input admin ----
 const text = (label: string, max = 200) =>
@@ -153,6 +238,16 @@ const httpsUrl = z.string().trim().max(2048).refine((v) => {
 /** Link tombol card: kosong -> null (tombol nonaktif), selain itu wajib HTTPS. */
 const optionalLink = z.string().trim().transform((v) => v || null).pipe(httpsUrl.nullable());
 const urutan = int("Urutan", 0, 100000).default(0);
+const linesArray = z
+  .string()
+  .default("")
+  .transform((v) =>
+    v
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0),
+  )
+  .pipe(z.array(z.string().max(120, "Setiap poin maksimal 120 karakter.")).max(20, "Maksimal 20 poin."));
 
 export const idSchema = z.coerce.number().int().positive();
 
@@ -198,6 +293,42 @@ export const notulaSchema = z.object({
 });
 
 export const highlightSchema = z.object({ nilai: text("Nilai", 20), label: text("Keterangan"), urutan });
+
+export const dresscodeSchema = z.object({
+  dayLabel: text("Label hari / judul", 80),
+  description: text("Deskripsi busana", 1000),
+  urutan,
+});
+
+export const facilitySchema = z.object({
+  caption: text("Nama fasilitas", 120),
+  description: optText(1000),
+  credit: optText(200),
+  urutan,
+});
+
+export const exploreSchema = z.object({
+  caption: text("Nama tempat", 160),
+  description: optText(2000),
+  mapsQuery: optText(300),
+  highlights: linesArray,
+  credit: optText(200),
+  urutan,
+});
+
+export const dresscodeNoteSettingsSchema = z.object({
+  dresscodeNote: optText(200),
+});
+
+export const facilitySettingsSchema = z.object({
+  facilityTitle: text("Judul bagian fasilitas", 120),
+});
+
+export const exploreSettingsSchema = z.object({
+  exploreTitle: text("Judul bagian jelajah", 120),
+  exploreSubtitle: optText(200),
+  showJamRamai: z.boolean(),
+});
 
 export const rundownDaySchema = z.object({
   id: idSchema.optional().nullable(),
