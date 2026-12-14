@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { pickPanitiaUrl, type PanitiaUrlMap } from "@/lib/panitia-url";
 import { WhatsAppIcon } from "@/components/icons/whatsapp-icon";
 import { cn } from "cn";
 
@@ -47,7 +49,8 @@ export function withWhatsAppTemplate(href: string, text = WHATSAPP_TEMPLATE): st
  * Kedua lapisan selalu dirender (gambar ikut ter-preload); pergantian hanya lewat opacity/scale CSS,
  * dan `motion-reduce` menghilangkan efek skala.
  */
-export function WhatsAppFloat({ href }: { href: string }) {
+export function WhatsAppFloat({ hrefs }: { hrefs: PanitiaUrlMap }) {
+  const href = pickPanitiaUrl(hrefs, usePathname());
   const [showImage, setShowImage] = useState(false);
 
   useEffect(() => {

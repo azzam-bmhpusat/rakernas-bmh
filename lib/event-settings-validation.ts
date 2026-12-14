@@ -9,6 +9,11 @@ const httpsUrl = z.string().trim().max(2048, "URL maksimal 2048 karakter.").refi
   } catch { return false; }
 }, "Gunakan URL HTTPS yang valid.");
 
+const WHATSAPP_HOSTS = new Set(["wa.me", "api.whatsapp.com", "wa.link", "chat.whatsapp.com"]);
+const whatsappUrl = httpsUrl.refine((value) => {
+  try { return WHATSAPP_HOSTS.has(new URL(value).hostname.toLowerCase()); } catch { return false; }
+}, "Gunakan tautan WhatsApp (mis. https://wa.me/6281234567890).");
+
 const coordinate = (min: number, max: number, label: string) => z.string().trim()
   .min(1, `${label} wajib diisi.`)
   .transform(Number)
@@ -23,7 +28,7 @@ export const eventSettingsFormSchema = z.object({
   longitude: coordinate(-180, 180, "Bujur"),
   startsAtLocal: z.string().refine((value) => fromWibDateTime(value) !== null, "Tanggal dan jam mulai tidak valid."),
   endTime: z.string().refine((value) => value === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "Jam selesai tidak valid."),
-  footerUrl: httpsUrl,
+  footerUrl: whatsappUrl,
 }).transform(({ startsAtLocal, endTime, ...fields }): EventSettings => ({
   ...fields,
   startsAt: fromWibDateTime(startsAtLocal)!,

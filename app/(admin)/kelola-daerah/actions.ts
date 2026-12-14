@@ -1,5 +1,6 @@
 "use server";
 
+import { DEFAULT_EVENT_SETTINGS } from "@/lib/event-settings";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -92,6 +93,12 @@ export async function createTenantAction(input: CreateTenantInput): Promise<Tena
     return { success: false, error: "Gagal menambah daerah. Coba lagi." };
   }
 
+  // WhatsApp panitia awal diambil dari pengaturan BMH Pusat; admin daerah menggantinya di Pengaturan Website.
+  const pusatTenant = ctx.allTenants.find((t) => t.isPusat);
+  const { data: pusatSettings } = pusatTenant
+    ? await db.from("event_settings").select("footer_url").eq("tenant_id", pusatTenant.id).maybeSingle()
+    : { data: null };
+
   // Buat pengaturan acara default untuk daerah baru agar halaman publik & pengaturan siap dipakai.
   const { error: settingsError } = await db.from("event_settings").insert({
     tenant_id: created.id,
@@ -103,7 +110,7 @@ export async function createTenantAction(input: CreateTenantInput): Promise<Tena
     longitude: 106.8456,
     starts_at: "2027-02-01T08:00:00+07:00",
     ends_at: null,
-    footer_url: "https://bmh.or.id",
+    footer_url: pusatSettings?.footer_url ?? DEFAULT_EVENT_SETTINGS.footerUrl,
   });
 
   if (settingsError) {

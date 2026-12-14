@@ -22,7 +22,6 @@ const FIELDS = [
   "ukuran_baju",
   "no_whatsapp",
   "rencana_kedatangan",
-  "keterangan_kehadiran",
 ] as const;
 
 /** Menyimpan data profil milik akun yang sedang login (tanpa email). */

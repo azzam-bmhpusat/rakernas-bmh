@@ -9,14 +9,6 @@ import { loginUser, type LoginResult } from "@/app/(site)/login/actions";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { GoogleLoginButton } from "@/components/auth/google-login-button";
-
-const GOOGLE_ERRORS = {
-  failed: "Login dengan Google gagal atau dibatalkan. Silakan coba lagi.",
-  disabled: "Login dengan Google belum diaktifkan. Silakan masuk dengan email dan kata sandi.",
-  domain: "Login dengan Google hanya untuk akun @bmh.or.id. Silakan gunakan akun BMH Anda.",
-  daerah: "Akun daerah silakan masuk menggunakan Email dan Kata Sandi.",
-} as const;
 
 const PREFILL_KEY = "login-prefill-password";
 
@@ -33,28 +25,22 @@ export function BmhAccountNote() {
     <p className="flex items-start gap-2.5 rounded-xl border border-line bg-secondary p-3.5 text-xs leading-relaxed text-ink">
       <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
       <span>
-        Login dengan akun <span className="font-semibold text-primary">@bmh.or.id</span> untuk mendapatkan semua akses
-        Informasi penting
+        Masuk dengan email <span className="font-semibold text-primary">@bmh.or.id</span> untuk mendapatkan semua akses
+        informasi penting
       </span>
     </p>
   );
 }
 
-export type GoogleLoginError = keyof typeof GOOGLE_ERRORS;
-
 export function LoginForm({
   next,
   defaultEmail,
-  googleError,
 }: {
   next?: string;
   defaultEmail?: string;
-  /** Dari ?error=google (gagal/dibatalkan) atau ?error=google_disabled (provider belum aktif). */
-  googleError?: GoogleLoginError;
 }) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState<LoginResult | null, FormData>(loginUser, null);
-  // Error login email/kata sandi menggantikan pesan error Google.
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(PREFILL_KEY);
@@ -65,7 +51,7 @@ export function LoginForm({
       }
     } catch {}
   }, []);
-  const error = state?.error ?? (googleError ? GOOGLE_ERRORS[googleError] : undefined);
+  const error = state?.error;
 
   useEffect(() => {
     if (state?.success) {
@@ -87,14 +73,6 @@ export function LoginForm({
           <span>{error}</span>
         </div>
       )}
-
-      <GoogleLoginButton next={next} />
-
-      <div className="flex items-center gap-3 text-xs text-ink-muted" aria-hidden="true">
-        <span className="h-px flex-1 bg-line" />
-        atau dengan email
-        <span className="h-px flex-1 bg-line" />
-      </div>
 
       <form action={formAction} className="space-y-4">
         {next ? <input type="hidden" name="next" value={next} /> : null}

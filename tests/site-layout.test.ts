@@ -19,8 +19,8 @@ describe("Shared layout situs publik: app/(site)", () => {
     const slot = read("components", "rakernas", "whatsapp-float-slot.tsx");
     const float = read("components", "rakernas", "whatsapp-float.tsx");
     expect(layout).toContain("<WhatsAppFloatSlot");
-    expect(slot).toContain("getEventSettings");
-    expect(slot).toContain("href={footerUrl}");
+    expect(slot).toContain("getPanitiaUrlMap");
+    expect(slot).toContain("hrefs={");
     expect(float).toContain("const LOGO_MS = 2000");
     expect(float).toContain("const IMAGE_MS = 1000");
     expect(float).toContain("/whatsapp-popup.jpeg");

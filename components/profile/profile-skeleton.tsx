@@ -1,7 +1,7 @@
-import { Briefcase, CalendarClock, Camera, LockKeyhole, Mail, MapPin, MapPinned, Phone, Save, Shirt, User, Video, type LucideIcon } from "lucide-react";
+import { Briefcase, CalendarClock, Camera, LockKeyhole, Mail, MapPinned, Phone, Save, Shirt, User, type LucideIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProfileBody, ProfileHero, ProfileParticipantLayout, ProfileSection, ProfileSummaryCard } from "@/components/profile/profile-layout";
-import { MODE_KEHADIRAN_LABEL, UKURAN_BAJU } from "@/lib/participant-options";
+import { UKURAN_BAJU } from "@/lib/participant-options";
 
 function FieldSkeleton({ label, icon: Icon, locked = false, hint }: {
   label: string;
@@ -64,7 +64,6 @@ export function ProfileSkeleton() {
           summary={
             <ProfileSummaryCard>
               {[
-                { icon: MapPin, label: "Keterangan kehadiran", width: "w-32" },
                 { icon: CalendarClock, label: "Rencana kedatangan", width: "w-40" },
                 { icon: Shirt, label: "Ukuran baju", width: "w-8" },
                 { icon: Phone, label: "No WhatsApp", width: "w-28" },
@@ -108,26 +107,6 @@ export function ProfileSkeleton() {
                 <div className="grid gap-4 md:grid-cols-2">
                   <FieldSkeleton label="No WhatsApp" icon={Phone} />
                   <FieldSkeleton label="Rencana Kedatangan (WIB)" icon={CalendarClock} />
-                </div>
-                <div className="mt-5">
-                  <p className="mb-2 text-[13px] font-semibold text-ink">Keterangan Kehadiran</p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {([
-                      { mode: "offline", icon: MapPin, hint: "Hadir di lokasi acara" },
-                      { mode: "online", icon: Video, hint: "Mengikuti dari jarak jauh" },
-                    ] as const).map(({ mode, icon: Icon, hint }) => (
-                      <div key={mode} className="flex min-h-16 items-center gap-3 rounded-xl border border-line bg-white px-4 py-3">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
-                          <Icon className="size-5" aria-hidden="true" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-ink">{MODE_KEHADIRAN_LABEL[mode]}</span>
-                          <span className="block text-xs text-ink-muted">{hint}</span>
-                        </span>
-                        <Skeleton aria-hidden="true" className="size-5 shrink-0 rounded-full bg-line/60 motion-reduce:animate-none" />
-                      </div>
-                    ))}
-                  </div>
                 </div>
               </ProfileSection>
               <div className="rounded-b-3xl border-t border-line bg-surface px-5 py-4 sm:px-7">

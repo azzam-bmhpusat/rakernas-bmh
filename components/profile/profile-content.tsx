@@ -1,13 +1,12 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { BadgeCheck, CalendarClock, ChevronRight, QrCode, CircleAlert, MapPin, Phone, Lock, Shirt, Video, type LucideIcon } from "lucide-react";
+import { BadgeCheck, CalendarClock, ChevronRight, QrCode, CircleAlert, Phone, Lock, Shirt, type LucideIcon } from "lucide-react";
 import { cn } from "cn";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { ProfileBody, ProfileHero, ProfileLodgingCard, ProfileParticipantLayout, ProfileSummaryCard } from "@/components/profile/profile-layout";
 import { formatArrival, isoToWibLocal, isProfileComplete, profileStatus } from "@/lib/profile-contact";
-import { MODE_KEHADIRAN_LABEL } from "@/lib/participant-options";
 import { AvatarUpload } from "@/components/profile/avatar-upload";
 import { QrAbsenDialog } from "@/components/profile/qr-absen-dialog";
 import { createUserQrToken } from "@/lib/absen-token";
@@ -46,7 +45,7 @@ export async function ProfileContent() {
   const admin = createAdminClient();
   const { data: profile } = await admin
     .from("profiles")
-    .select("role, nama, nama_google, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan, keterangan_kehadiran, avatar_url")
+    .select("role, nama, nama_google, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan, avatar_url")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -60,7 +59,6 @@ export async function ProfileContent() {
   const googleName = profile?.nama_google?.trim() || "";
   const displayName = profile?.nama?.trim() || googleName || "Peserta Rakernas";
   const subtitle = [profile?.jabatan?.trim(), profile?.perwakilan_daerah?.trim()].filter(Boolean).join(" · ");
-  const mode = profile?.keterangan_kehadiran as keyof typeof MODE_KEHADIRAN_LABEL | null | undefined;
 
   return (
     <>
@@ -137,11 +135,6 @@ export async function ProfileContent() {
             summary={
               <>
                 <ProfileSummaryCard>
-                  <SummaryRow
-                    icon={mode === "online" ? Video : MapPin}
-                    label="Keterangan kehadiran"
-                    value={mode ? MODE_KEHADIRAN_LABEL[mode] ?? null : null}
-                  />
                   <SummaryRow icon={CalendarClock} label="Rencana kedatangan" value={formatArrival(profile?.rencana_kedatangan)} />
                   <SummaryRow icon={Shirt} label="Ukuran baju" value={profile?.ukuran_baju ?? null} />
                   <SummaryRow icon={Phone} label="No WhatsApp" value={profile?.no_whatsapp ?? null} />
@@ -160,7 +153,6 @@ export async function ProfileContent() {
                   ukuranBaju: profile?.ukuran_baju ?? "",
                   noWhatsapp: profile?.no_whatsapp ?? "",
                   rencanaKedatangan: isoToWibLocal(profile?.rencana_kedatangan),
-                  keteranganKehadiran: profile?.keterangan_kehadiran ?? "",
                 }}
               />
             }

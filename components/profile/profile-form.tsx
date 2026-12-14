@@ -7,21 +7,18 @@ import {
   AlertCircle,
   Briefcase,
   CalendarClock,
-  CheckCircle2,
   LockKeyhole,
   Mail,
-  MapPin,
   MapPinned,
   Phone,
   Save,
   User,
-  Video,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "cn";
 import { updateProfile, type ProfileActionResult } from "@/app/(site)/profile/actions";
 import { formatArrival, wibLocalToIso } from "@/lib/profile-contact";
-import { MODE_KEHADIRAN, MODE_KEHADIRAN_LABEL, UKURAN_BAJU } from "@/lib/participant-options";
+import { UKURAN_BAJU } from "@/lib/participant-options";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -36,14 +33,7 @@ export interface ProfileInitial {
   noWhatsapp: string;
   /** nilai datetime-local (WIB) */
   rencanaKedatangan: string;
-  keteranganKehadiran: string;
 }
-
-const MODE_ICON: Record<(typeof MODE_KEHADIRAN)[number], LucideIcon> = { offline: MapPin, online: Video };
-const MODE_HINT: Record<(typeof MODE_KEHADIRAN)[number], string> = {
-  offline: "Hadir di lokasi acara",
-  online: "Mengikuti dari jarak jauh",
-};
 
 const groupClass =
   "h-12 rounded-xl border-line bg-white has-[input:focus-visible]:border-primary has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-primary/15";
@@ -204,9 +194,8 @@ export function ProfileFields({
   const off = isPending;
   const [arrival, setArrival] = useState(initial.rencanaKedatangan);
   const preview = formatArrival(wibLocalToIso(arrival));
-  // Rencana kedatangan & ukuran baju hanya untuk peserta yang hadir offline (baju dibagikan di lokasi acara).
-  const [mode, setMode] = useState(initial.keteranganKehadiran);
-  const arrivalField = mode === "offline" && (
+  // Semua peserta hadir langsung (offline): rencana kedatangan & ukuran baju (dibagikan di lokasi acara) wajib.
+  const arrivalField = (
     <div className="mt-5 space-y-1.5">
       <IconField id="rencana_kedatangan" missing={missing.has("rencana_kedatangan")} label="Rencana Kedatangan (WIB)" icon={CalendarClock}>
         <InputGroupInput
@@ -228,7 +217,7 @@ export function ProfileFields({
       )}
     </div>
   );
-  const shirtSize = mode === "offline" && (
+  const shirtSize = (
     <fieldset className="mt-5 space-y-2" disabled={off}>
       <legend className={cn(labelClass, "mb-2")}>
         Ukuran Baju
@@ -329,43 +318,6 @@ export function ProfileFields({
             disabled={off}
           />
         </IconField>
-
-        <fieldset className="mt-5" disabled={off}>
-          <legend className={cn(labelClass, "mb-2")}>
-            Keterangan Kehadiran
-            {missing.has("keterangan_kehadiran") && <RequiredMark />}
-          </legend>
-          {missing.has("keterangan_kehadiran") && <RequiredHint id="keterangan_kehadiran" />}
-          <div className="grid gap-3 sm:grid-cols-2">
-            {MODE_KEHADIRAN.map((mode) => {
-              const Icon = MODE_ICON[mode];
-              return (
-                <label key={mode} className={cn(optionCard, "group/mode min-h-16 gap-3 px-4 py-3")}>
-                  <input
-                    type="radio"
-                    name="keterangan_kehadiran"
-                    value={mode}
-                    required
-                    defaultChecked={initial.keteranganKehadiran === mode}
-                    onChange={(e) => setMode(e.target.value)}
-                    className="sr-only"
-                  />
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary transition-colors group-has-[:checked]/mode:bg-primary group-has-[:checked]/mode:text-primary-foreground">
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-ink">{MODE_KEHADIRAN_LABEL[mode]}</span>
-                    <span className="block text-xs text-ink-muted">{MODE_HINT[mode]}</span>
-                  </span>
-                  <CheckCircle2
-                    aria-hidden="true"
-                    className="size-5 shrink-0 text-primary opacity-0 transition-opacity group-has-[:checked]/mode:opacity-100"
-                  />
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
 
         {arrivalField}
         {shirtSize}

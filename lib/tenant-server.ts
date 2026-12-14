@@ -10,9 +10,10 @@ interface TenantDbRow {
   kota: string | null;
   is_pusat: boolean;
   is_active: boolean;
+  created_at?: string | null;
 }
 
-const TENANT_COLUMNS = "id, slug, nama, kota, is_pusat, is_active";
+const TENANT_COLUMNS = "id, slug, nama, kota, is_pusat, is_active, created_at";
 
 export function toTenantInfo(row: TenantDbRow): TenantInfo {
   return {
@@ -22,6 +23,7 @@ export function toTenantInfo(row: TenantDbRow): TenantInfo {
     kota: row.kota,
     isPusat: row.is_pusat,
     isActive: row.is_active,
+    ...(row.created_at ? { createdAt: row.created_at } : {}),
   };
 }
 
@@ -30,6 +32,7 @@ export async function listTenants(options?: { includeInactive?: boolean }): Prom
     .from("tenants")
     .select(TENANT_COLUMNS)
     .order("is_pusat", { ascending: false })
+    .order("created_at", { ascending: true })
     .order("nama", { ascending: true });
   if (!options?.includeInactive) {
     query = query.eq("is_active", true);

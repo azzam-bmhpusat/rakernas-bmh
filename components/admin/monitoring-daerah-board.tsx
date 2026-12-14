@@ -66,11 +66,23 @@ import type {
 type MonitoringTab = "ringkasan" | "galeri" | "materi" | "notula";
 type CompletenessFilter = "all" | "complete" | "partial" | "empty";
 type SortOption =
+  | "input_asc"
   | "nama"
   | "kehadiran_desc"
   | "kehadiran_asc"
   | "kelengkapan_desc"
   | "aktivitas_desc";
+
+/** Pusat dulu, lalu daerah yang pertama diinput (created_at terlama) di atas. */
+function compareByInputOrder(a: RegionMonitoringRow, b: RegionMonitoringRow): number {
+  const ta = a.createdAt ? Date.parse(a.createdAt) : Number.POSITIVE_INFINITY;
+  const tb = b.createdAt ? Date.parse(b.createdAt) : Number.POSITIVE_INFINITY;
+  return (
+    Number(b.isPusat) - Number(a.isPusat) ||
+    (ta === tb ? 0 : ta < tb ? -1 : 1) ||
+    a.nama.localeCompare(b.nama, "id")
+  );
+}
 
 function formatShortWib(iso: string | null): string {
   if (!iso) return "Belum ada";
@@ -135,7 +147,7 @@ export function MonitoringDaerahBoard({
   // Filter tab Ringkasan
   const [query, setQuery] = useState("");
   const [completenessFilter, setCompletenessFilter] = useState<CompletenessFilter>("all");
-  const [sortBy, setSortBy] = useState<SortOption>("nama");
+  const [sortBy, setSortBy] = useState<SortOption>("input_asc");
 
   // Filter tab Galeri
   const [galeriTenant, setGaleriTenant] = useState<string>("all");
@@ -171,9 +183,7 @@ export function MonitoringDaerahBoard({
 
   const tenantFilterOptions = useMemo(
     () =>
-      [...scopedRegions].sort(
-        (a, b) => Number(b.isPusat) - Number(a.isPusat) || a.nama.localeCompare(b.nama, "id")
-      ),
+      [...scopedRegions].sort(compareByInputOrder),
     [scopedRegions]
   );
 
@@ -264,8 +274,10 @@ export function MonitoringDaerahBoard({
           return tb - ta || a.nama.localeCompare(b.nama, "id");
         }
         case "nama":
-        default:
           return Number(b.isPusat) - Number(a.isPusat) || a.nama.localeCompare(b.nama, "id");
+        case "input_asc":
+        default:
+          return compareByInputOrder(a, b);
       }
     });
   }, [scopedRegions, query, completenessFilter, sortBy]);
@@ -611,12 +623,13 @@ export function MonitoringDaerahBoard({
 
               <Select
                 value={sortBy}
-                onValueChange={(v) => setSortBy((v as SortOption) || "nama")}
+                onValueChange={(v) => setSortBy((v as SortOption) || "input_asc")}
               >
                 <SelectTrigger className="h-10 min-w-[180px] rounded-xl border-line bg-white text-xs font-medium">
                   <SelectValue placeholder="Urutkan" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="input_asc">Urut: Input Pertama</SelectItem>
                   <SelectItem value="nama">Urut: Nama Daerah (A–Z)</SelectItem>
                   <SelectItem value="kehadiran_desc">Urut: Kehadiran Tertinggi</SelectItem>
                   <SelectItem value="kehadiran_asc">Urut: Kehadiran Terendah</SelectItem>

@@ -22,7 +22,6 @@ const FIELDS = [
   "ukuran_baju",
   "no_whatsapp",
   "rencana_kedatangan",
-  "keterangan_kehadiran",
 ] as const;
 
 const idSchema = z.uuid();
@@ -77,7 +76,6 @@ export async function loadParticipant(id: string, role: FormRole): Promise<LoadP
       ukuranBaju: data.ukuran_baju ?? "",
       noWhatsapp: data.no_whatsapp ?? "",
       rencanaKedatangan: isoToWibLocal(data.rencana_kedatangan),
-      keteranganKehadiran: data.keterangan_kehadiran ?? "",
     },
   };
 }

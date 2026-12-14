@@ -54,6 +54,8 @@ export interface TenantInfo {
   kota: string | null;
   isPusat: boolean;
   isActive: boolean;
+  /** Waktu daerah pertama kali diinput (ISO); dipakai untuk urutan tampil. */
+  createdAt?: string;
 }
 
 export function isReservedTenantSlug(slug: string): boolean {

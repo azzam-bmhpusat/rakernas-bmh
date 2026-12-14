@@ -30,7 +30,7 @@ describe("event settings integration", () => {
     ...DEFAULT_EVENT_SETTINGS, venueName: "Gedung Pertemuan Baru", venueAddress: "Jalan Contoh Nomor 10",
     mapsUrl: "https://maps.google.com/?q=-7,110", latitude: -7, longitude: 110,
     startsAt: "2026-12-31T23:30:00+07:00", endsAt: "2027-01-02T15:00:00+07:00",
-    footerUrl: "https://example.com/panitia-baru",
+    footerUrl: "https://wa.me/6281234567899",
   };
   beforeEach(() => {
     vi.clearAllMocks();

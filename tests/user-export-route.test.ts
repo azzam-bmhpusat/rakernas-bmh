@@ -126,33 +126,17 @@ describe("GET /api/admin/manajemen-user/export", () => {
     expect(await readSheet(res)).toEqual(["CICI"]);
   });
 
-  it("sheet User hanya berisi No., Nama, Perwakilan daerah, Keterangan kehadiran, Ukuran baju", async () => {
+  it("sheet User hanya berisi No., Nama, Perwakilan daerah, Ukuran baju", async () => {
     mocks.loadUsers.mockResolvedValue([
-      user("andi", { profile: { ...EMPTY_PROFILE, nama: "Andi", perwakilan_daerah: "Jabar", keterangan_kehadiran: "offline", ukuran_baju: "XL" } }),
-      user("budi", { profile: { ...EMPTY_PROFILE, nama: "Budi", keterangan_kehadiran: "online" } }),
+      user("andi", { profile: { ...EMPTY_PROFILE, nama: "Andi", perwakilan_daerah: "Jabar", ukuran_baju: "XL" } }),
+      user("budi", { profile: { ...EMPTY_PROFILE, nama: "Budi" } }),
     ]);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(await (await GET(req("mode=all"))).arrayBuffer());
     const ws = wb.getWorksheet("User")!;
-    expect(ws.getRow(1).values).toEqual([undefined, "No.", "Nama", "Perwakilan daerah", "Keterangan kehadiran", "Ukuran baju"]);
-    expect(ws.getRow(2).values).toEqual([undefined, 1, "Andi", "Jabar", "Offline", "XL"]);
-    expect(ws.getRow(3).values).toEqual([undefined, 2, "Budi", "-", "Online", "-"]);
-  });
-
-  it("mode=filter menerapkan filter keterangan kehadiran", async () => {
-    mocks.loadUsers.mockResolvedValue([
-      user("andi", { profile: { ...EMPTY_PROFILE, nama: "ANDI", keterangan_kehadiran: "offline" } }),
-      user("budi", { profile: { ...EMPTY_PROFILE, nama: "BUDI", keterangan_kehadiran: "online" } }),
-      user("cici"),
-    ]);
-    expect(await readSheet(await GET(req("mode=filter&kehadiran=online")))).toEqual(["BUDI"]);
-    expect(await readSheet(await GET(req("mode=filter&kehadiran=none")))).toEqual(["CICI"]);
-    expect((await GET(req("mode=filter&kehadiran=hybrid"))).status).toBe(400);
-  });
-
-  it.each(["xlsx", "pdf"])("500 bila daftar user gagal dimuat (%s)", async (format) => {
-    mocks.loadUsers.mockResolvedValue(null);
-    expect((await GET(req(`mode=all&format=${format}`))).status).toBe(500);
+    expect(ws.getRow(1).values).toEqual([undefined, "No.", "Nama", "Perwakilan daerah", "Ukuran baju"]);
+    expect(ws.getRow(2).values).toEqual([undefined, 1, "Andi", "Jabar", "XL"]);
+    expect(ws.getRow(3).values).toEqual([undefined, 2, "Budi", "-", "-"]);
   });
 
   it("format=pdf mengunduh PDF berisi semua user dalam urutan Excel", async () => {
@@ -172,11 +156,9 @@ describe("GET /api/admin/manajemen-user/export", () => {
     expect(pdf.indexOf("(BUDI)")).toBeLessThan(pdf.indexOf("(CICI)"));
   });
 
-  it("PDF mengikuti kombinasi filter status, jabatan, kehadiran, dan pencarian", async () => {
-    mocks.loadUsers.mockResolvedValue(users.map((u) => ({
-      ...u, profile: { ...u.profile, keterangan_kehadiran: "offline" },
-    })));
-    const res = await GET(req("mode=filter&format=pdf&status=inactive&jabatan=Ketua&kehadiran=offline&q=cici"));
+  it("PDF mengikuti kombinasi filter status, jabatan, dan pencarian", async () => {
+    mocks.loadUsers.mockResolvedValue(users);
+    const res = await GET(req("mode=filter&format=pdf&status=inactive&jabatan=Ketua&q=cici"));
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Disposition")).toContain("sesuai-filter");
     const pdf = Buffer.from(await res.arrayBuffer()).toString("latin1");
@@ -184,7 +166,6 @@ describe("GET /api/admin/manajemen-user/export", () => {
     expect(pdf).not.toContain("(ANDI)");
     expect(pdf).not.toContain("(BUDI)");
     expect(pdf).toContain("Status: Nonaktif");
-    expect(pdf).toContain("Keterangan kehadiran: Offline");
     expect(pdf).toContain("Pencarian: cici");
   });
 

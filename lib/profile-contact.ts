@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { normalizeString } from "./normalize";
-import { MODE_KEHADIRAN, UKURAN_BAJU } from "./participant-options";
+import { UKURAN_BAJU } from "./participant-options";
 import { emailSchema } from "./user-schema";
 
 /** Zona waktu acara: WIB (UTC+7). */
@@ -139,25 +139,20 @@ const profileFields = profileContactSchema.extend({
   no_whatsapp: profileContactSchema.shape.no_whatsapp.pipe(
     z.string({ error: "No WhatsApp wajib diisi" })
   ),
-  /** Wajib hanya untuk peserta offline (lihat withOfflineRules). */
   rencana_kedatangan: profileContactSchema.shape.rencana_kedatangan,
-  keterangan_kehadiran: z.enum(MODE_KEHADIRAN, { error: "Keterangan kehadiran wajib dipilih" }),
 });
 
-/** Ukuran baju & rencana kedatangan hanya untuk peserta offline (wajib); peserta online disimpan null. */
-function withOfflineRules<
-  T extends z.ZodType<{ ukuran_baju: string | null; rencana_kedatangan: string | null; keterangan_kehadiran: string }>,
->(schema: T) {
+/** Semua peserta hadir langsung (offline): rencana kedatangan & ukuran baju wajib diisi. */
+function withOfflineRules<T extends z.ZodType<{ ukuran_baju: string | null; rencana_kedatangan: string | null }>>(schema: T) {
   return schema
-    .refine((d) => d.keterangan_kehadiran !== "offline" || d.rencana_kedatangan !== null, {
+    .refine((d) => d.rencana_kedatangan !== null, {
       message: "Rencana kedatangan wajib diisi",
       path: ["rencana_kedatangan"],
     })
-    .refine((d) => d.keterangan_kehadiran !== "offline" || d.ukuran_baju !== null, {
+    .refine((d) => d.ukuran_baju !== null, {
       message: "Ukuran baju wajib dipilih",
       path: ["ukuran_baju"],
-    })
-    .transform((d) => (d.keterangan_kehadiran === "offline" ? d : { ...d, ukuran_baju: null, rencana_kedatangan: null }));
+    });
 }
 
 /** Seluruh data profil yang bisa diedit user (email, data peserta, kontak, rencana kedatangan). */
@@ -207,7 +202,6 @@ export const adminProfileSchema = z.object({
   ukuran_baju: optionalEnum(UKURAN_BAJU, "Ukuran baju tidak valid"),
   no_whatsapp: profileContactSchema.shape.no_whatsapp,
   rencana_kedatangan: profileContactSchema.shape.rencana_kedatangan,
-  keterangan_kehadiran: optionalEnum(MODE_KEHADIRAN, "Keterangan kehadiran tidak valid"),
 });
 
 export const ADMIN_PROFILE_FIELDS = Object.keys(adminProfileSchema.shape) as (keyof typeof adminProfileSchema.shape)[];
@@ -225,7 +219,7 @@ export type ProfileInput = z.input<typeof profileFields>;
 
 /** Kolom profiles yang diperiksa isProfileComplete (untuk .select). */
 export const PROFILE_COMPLETE_COLUMNS =
-  "nama, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan, keterangan_kehadiran";
+  "nama, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan";
 
 /** Field peserta yang harus terisi agar profil dianggap lengkap (ukuran baju hanya untuk peserta offline). */
 export const PROFILE_COMPLETE_FIELDS = [
@@ -235,7 +229,6 @@ export const PROFILE_COMPLETE_FIELDS = [
   "ukuran_baju",
   "no_whatsapp",
   "rencana_kedatangan",
-  "keterangan_kehadiran",
 ] as const;
 
 type CompletenessInput = Partial<Record<(typeof PROFILE_COMPLETE_FIELDS)[number], string | null>> | null | undefined;
@@ -250,9 +243,7 @@ export const PROFILE_STATUS_LABEL: Record<ProfileStatus, string> = {
 
 /** Kelengkapan profil: jumlah field terisi dan statusnya (kosong / sebagian / lengkap). */
 export function profileStatus(p: CompletenessInput): { status: ProfileStatus; filled: number; total: number } {
-  // Ukuran baju & rencana kedatangan hanya untuk peserta offline.
-  const online = p?.keterangan_kehadiran === "online";
-  const fields = PROFILE_COMPLETE_FIELDS.filter((k) => !online || (k !== "ukuran_baju" && k !== "rencana_kedatangan"));
+  const fields = PROFILE_COMPLETE_FIELDS;
   const total = fields.length;
   const filled = p
     ? fields.filter((k) => {

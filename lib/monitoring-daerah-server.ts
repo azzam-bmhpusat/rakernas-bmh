@@ -77,7 +77,7 @@ export async function getNationalMonitoringData(
     fetchAllPages<RawParticipantRow>(
       db,
       "profiles",
-      "id, tenant_id, nama, nama_google, email, perwakilan_daerah, jabatan, keterangan_kehadiran",
+      "id, tenant_id, nama, nama_google, email, perwakilan_daerah, jabatan",
       {
         onlyPeserta: true,
         orderBy: [{ column: "id", ascending: true }],
@@ -196,7 +196,7 @@ export async function getRegionMonitoringDetailData(
     fetchAllPages<RawParticipantRow>(
       db,
       "profiles",
-      "id, tenant_id, nama, nama_google, email, perwakilan_daerah, jabatan, keterangan_kehadiran",
+      "id, tenant_id, nama, nama_google, email, perwakilan_daerah, jabatan",
       {
         tenantId: tid,
         onlyPeserta: true,

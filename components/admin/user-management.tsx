@@ -29,7 +29,6 @@ import {
   Shuffle,
   Trash2,
   Upload,
-  UserCheck,
   UserRound,
   Users,
 } from "lucide-react";
@@ -77,7 +76,6 @@ import {
   filterUsers,
   formatUserDate,
   type KamarFilter,
-  type KehadiranFilter,
   type UserFilter,
   type UserProfile,
   type UserRow,
@@ -97,7 +95,7 @@ import {
   wibLocalToIso,
   type AdminProfileInput,
 } from "@/lib/profile-contact";
-import { MODE_KEHADIRAN, MODE_KEHADIRAN_LABEL, UKURAN_BAJU } from "@/lib/participant-options";
+import { UKURAN_BAJU } from "@/lib/participant-options";
 import { allowedRolesForTenant, DEFAULT_ROLE, generatePassword, ROLE_LABEL, USER_ROLES, type UserRole } from "@/lib/user-schema";
 import type { TenantInfo } from "@/lib/tenant";
 
@@ -112,7 +110,6 @@ function buildUserExportUrl(mode: "all" | "filter", filter: UserFilter, format: 
   if (mode === "filter") {
     params.set("status", filter.status);
     params.set("jabatan", filter.jabatan);
-    params.set("kehadiran", filter.kehadiran ?? "all");
     params.set("kamar", filter.kamar ?? "all");
     if (filter.q.trim()) params.set("q", filter.q.trim());
   }
@@ -124,7 +121,6 @@ function buildUserQrBulkUrl(mode: "all" | "filter", filter: UserFilter, format: 
   if (mode === "filter") {
     params.set("status", filter.status);
     params.set("jabatan", filter.jabatan);
-    params.set("kehadiran", filter.kehadiran ?? "all");
     params.set("kamar", filter.kamar ?? "all");
     if (filter.tenant && filter.tenant !== "all") params.set("tenant", filter.tenant);
     if (filter.q.trim()) params.set("q", filter.q.trim());
@@ -134,12 +130,6 @@ function buildUserQrBulkUrl(mode: "all" | "filter", filter: UserFilter, format: 
 
 const menuItemClassName =
   "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium text-ink focus:bg-secondary focus:text-primary";
-
-/** Badge keterangan kehadiran sesuai palet BMH: offline hijau lembut, online emas lembut. */
-const MODE_BADGE: Record<(typeof MODE_KEHADIRAN)[number], { label: string; className: string }> = {
-  offline: { label: "Offline", className: "border-brand-green/30 bg-green-100/70 text-brand-green-deep" },
-  online: { label: "Online", className: "border-brand-gold/40 bg-gold-100 text-brand-gold-text" },
-};
 
 const ROLE_BADGE_STYLE: Record<UserRole, string> = {
   admin: "border-primary/25 bg-primary text-white",
@@ -190,16 +180,6 @@ function UserName({ user, isSelf, showEmail = false }: { user: UserRow; isSelf: 
           </span>
         )}
       </span>
-    </span>
-  );
-}
-
-function KehadiranBadge({ profile, hideEmpty }: { profile: UserProfile; hideEmpty?: boolean }) {
-  const mode = profile.keterangan_kehadiran;
-  if (mode !== "offline" && mode !== "online") return hideEmpty ? null : <span className="text-xs text-ink-muted">—</span>;
-  return (
-    <span className={cn("inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold", MODE_BADGE[mode].className)}>
-      {MODE_BADGE[mode].label}
     </span>
   );
 }
@@ -343,7 +323,6 @@ export function UserManagement({
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [kehadiran, setKehadiran] = useState<KehadiranFilter>("all");
   const [kamar, setKamar] = useState<KamarFilter>("all");
   const [tenantFilter, setTenantFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
@@ -370,11 +349,10 @@ export function UserManagement({
         status: filter,
         jabatan: ALL_JABATAN,
         q: search,
-        kehadiran,
         kamar,
         tenant: isAllScope ? tenantFilter : "all",
       }),
-    [users, filter, search, kehadiran, kamar, isAllScope, tenantFilter]
+    [users, filter, search, kamar, isAllScope, tenantFilter]
   );
 
   const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
@@ -407,15 +385,6 @@ export function UserManagement({
     return { all: users.length, ada, belum: users.length - ada } satisfies Record<KamarFilter, number>;
   }, [users]);
 
-  const kehadiranCounts = useMemo(() => {
-    const c: Record<KehadiranFilter, number> = { all: users.length, offline: 0, online: 0, none: 0 };
-    for (const u of users) {
-      const m = u.profile.keterangan_kehadiran;
-      c[m === "offline" || m === "online" ? m : "none"]++;
-    }
-    return c;
-  }, [users]);
-
   const [exporting, setExporting] = useState<UserExportFormat | null>(null);
   const [exportingQr, setExportingQr] = useState<UserQrBulkFormat | null>(null);
   const [downloadingQrId, setDownloadingQrId] = useState<string | null>(null);
@@ -426,7 +395,7 @@ export function UserManagement({
     const label = format === "pdf" ? "PDF" : "Excel";
     try {
       await downloadFromEndpoint(
-        buildUserExportUrl(mode, { status: filter, jabatan: ALL_JABATAN, q: search, kehadiran, kamar }, format),
+        buildUserExportUrl(mode, { status: filter, jabatan: ALL_JABATAN, q: search, kamar }, format),
         `manajemen-user-bmh.${format}`
       );
       toast.success(`${label} ${mode === "all" ? "semua user" : "sesuai filter"} berhasil diunduh.`);
@@ -445,7 +414,7 @@ export function UserManagement({
       await downloadFromEndpoint(
         buildUserQrBulkUrl(
           mode,
-          { status: filter, jabatan: ALL_JABATAN, q: search, kehadiran, kamar, tenant: isAllScope ? tenantFilter : "all" },
+          { status: filter, jabatan: ALL_JABATAN, q: search, kamar, tenant: isAllScope ? tenantFilter : "all" },
           format,
         ),
         `qr-user-bmh.${format}`
@@ -519,13 +488,6 @@ export function UserManagement({
     { value: "inactive", label: "Nonaktif" },
   ];
 
-  const kehadiranFilters: { value: KehadiranFilter; label: string }[] = [
-    { value: "all", label: "Semua kehadiran" },
-    { value: "offline", label: "Offline" },
-    { value: "online", label: "Online" },
-    { value: "none", label: "Belum diisi" },
-  ];
-
   const kamarFilters: { value: KamarFilter; label: string }[] = [
     { value: "all", label: "Semua kamar" },
     { value: "ada", label: "Sudah ada kamar" },
@@ -534,7 +496,6 @@ export function UserManagement({
 
   const scopeLabel = isAllScope ? "Semua Daerah" : activeTenant?.nama ?? "BMH Pusat";
   const activeCount = users.length - counts.inactive;
-  const offlinePct = users.length > 0 ? ((kehadiranCounts.offline / users.length) * 100).toFixed(1).replace(".", ",") : "0";
   const completePct = users.length > 0 ? Math.round((completeProfileCount / users.length) * 100) : 0;
 
   return (
@@ -710,21 +671,6 @@ export function UserManagement({
 
         <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-ink-muted">Kehadiran Offline</span>
-            <span className="hidden size-8 shrink-0 items-center justify-center rounded-[10px] bg-green-100/60 text-brand-green-text sm:flex">
-              <UserCheck className="size-4" aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-2 font-heading text-2xl font-bold text-primary tabular-nums sm:text-[28px]">
-            {kehadiranCounts.offline}
-          </p>
-          <span className="mt-2.5 inline-flex w-fit items-center rounded-full bg-green-100/60 px-2.5 py-0.5 text-[11px] font-semibold text-brand-green-text">
-            {offlinePct}% hadir fisik
-          </span>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
-          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-ink-muted">Sudah Ada Kamar</span>
             <span className="hidden size-8 shrink-0 items-center justify-center rounded-[10px] bg-surface text-primary sm:flex">
               <BedDouble className="size-4" aria-hidden="true" />
@@ -782,15 +728,6 @@ export function UserManagement({
               options={filters.map((f) => ({ ...f, count: counts[f.value] }))}
             />
             <FilterSelect
-              label="Filter keterangan kehadiran"
-              value={kehadiran}
-              onChange={(v) => {
-                setKehadiran(v);
-                setPage(1);
-              }}
-              options={kehadiranFilters.map((f) => ({ ...f, count: kehadiranCounts[f.value] }))}
-            />
-            <FilterSelect
               label="Filter kamar"
               value={kamar}
               onChange={(v) => {
@@ -819,7 +756,6 @@ export function UserManagement({
               <TableHead className="w-12 text-center text-xs font-bold text-ink-muted">No.</TableHead>
               <TableHead className="text-xs font-bold text-ink-muted">Nama</TableHead>
               <TableHead className="text-xs font-bold text-ink-muted">Perwakilan Daerah</TableHead>
-              <TableHead className="text-xs font-bold text-ink-muted">Kehadiran</TableHead>
               <TableHead className="text-xs font-bold text-ink-muted">Kamar</TableHead>
               <TableHead className="text-xs font-bold text-ink-muted">Peran</TableHead>
               <TableHead className="text-right text-xs font-bold text-ink-muted">Aksi</TableHead>
@@ -848,9 +784,6 @@ export function UserManagement({
                     )}
                   >
                     {u.profile.perwakilan_daerah ?? "—"}
-                  </TableCell>
-                  <TableCell>
-                    <KehadiranBadge profile={u.profile} />
                   </TableCell>
                   <TableCell>
                     <KamarBadge kamar={u.kamar} />
@@ -948,15 +881,6 @@ export function UserManagement({
             }}
             options={filters.map((f) => ({ ...f, count: counts[f.value] }))}
           />
-          <FilterSelect
-            label="Filter keterangan kehadiran"
-            value={kehadiran}
-            onChange={(v) => {
-              setKehadiran(v);
-              setPage(1);
-            }}
-            options={kehadiranFilters.map((f) => ({ ...f, count: kehadiranCounts[f.value] }))}
-          />
           <div className="col-span-2">
             <FilterSelect
               label="Filter kamar"
@@ -1002,7 +926,6 @@ export function UserManagement({
                     {u.profile.perwakilan_daerah ?? "Daerah belum diisi"}
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5 pl-[2.75rem]">
-                    <KehadiranBadge profile={u.profile} hideEmpty />
                     <KamarBadge kamar={u.kamar} hideEmpty />
                     <RoleBadge role={u.role} />
                   </div>
@@ -1322,27 +1245,6 @@ function ProfileFields({
           {arrival && <p className="text-[11px] text-ink-muted">{arrival}</p>}
         </div>
       </div>
-      <fieldset className="space-y-1.5" disabled={disabled}>
-        <legend className="text-xs font-semibold text-primary">Keterangan Kehadiran</legend>
-        <div className="grid gap-2 sm:grid-cols-3">
-          {(["", ...MODE_KEHADIRAN] as const).map((mode) => (
-            <label
-              key={mode || "none"}
-              className="flex h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-line px-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5"
-            >
-              <input
-                type="radio"
-                name={`${idPrefix}-keterangan_kehadiran`}
-                value={mode}
-                checked={value.keterangan_kehadiran === mode}
-                onChange={() => set("keterangan_kehadiran")(mode)}
-                className="accent-primary"
-              />
-              {mode ? MODE_KEHADIRAN_LABEL[mode] : "Belum diisi"}
-            </label>
-          ))}
-        </div>
-      </fieldset>
     </div>
   );
 }
@@ -1596,8 +1498,6 @@ function ProfileDetailDialog({
   const show = (v: string | null | undefined) => (v ? v : EMPTY_VALUE);
   const wa = whatsappLink(p?.no_whatsapp);
   const complete = isProfileComplete(p);
-  const modeLabel = (v: string | null | undefined) =>
-    v ? (MODE_KEHADIRAN_LABEL[v as (typeof MODE_KEHADIRAN)[number]] ?? v) : EMPTY_VALUE;
 
   return (
     <Dialog open={Boolean(user)} onOpenChange={(o) => !o && onClose()}>
@@ -1647,7 +1547,6 @@ function ProfileDetailDialog({
                   )}
                 </DetailItem>
                 <DetailItem label="Rencana Kedatangan">{formatArrival(p.rencana_kedatangan) ?? EMPTY_VALUE}</DetailItem>
-                <DetailItem label="Keterangan Kehadiran">{modeLabel(p.keterangan_kehadiran)}</DetailItem>
               </dl>
             </section>
             <section className="space-y-3">

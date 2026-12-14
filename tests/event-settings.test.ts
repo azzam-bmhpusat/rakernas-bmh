@@ -18,7 +18,7 @@ describe("Event settings validation and WIB calendar", () => {
     ["latitude", ""], ["latitude", "91"], ["latitude", "NaN"], ["latitude", "Infinity"],
     ["longitude", "-181"], ["longitude", "abc"], ["venueName", "   "], ["venueAddress", ""],
     ["mapsUrl", "http://maps.google.com"], ["mapsUrl", "javascript:alert(1)"],
-    ["footerUrl", "https://user:password@example.com"], ["footerUrl", "//example.com"],
+    ["footerUrl", "https://user:password@example.com"], ["footerUrl", "//example.com"], ["footerUrl", "https://example.com/panitia"],
     ["startsAtLocal", "2027-02-29T10:00"], ["startsAtLocal", "2026-12-01T24:00"],
     ["startsAtLocal", "2026-12-01"], ["endTime", "24:00"], ["endTime", "12:60"],
     ["startsAtLocal", "0000-01-01T10:00"], ["startsAtLocal", "9999-12-31T10:00"],
@@ -27,8 +27,8 @@ describe("Event settings validation and WIB calendar", () => {
   });
 
   it("accepts coordinate boundaries and trims copy/HTTPS URLs", () => {
-    const result = eventSettingsFormSchema.parse({ ...values, latitude: "-90", longitude: "180", venueName: "  Aula Baru  ", footerUrl: " https://example.com/panitia " });
-    expect(result).toMatchObject({ latitude: -90, longitude: 180, venueName: "Aula Baru", footerUrl: "https://example.com/panitia" });
+    const result = eventSettingsFormSchema.parse({ ...values, latitude: "-90", longitude: "180", venueName: "  Aula Baru  ", footerUrl: " https://wa.me/6281234567890 " });
+    expect(result).toMatchObject({ latitude: -90, longitude: 180, venueName: "Aula Baru", footerUrl: "https://wa.me/6281234567890" });
   });
 
   it("sets the optional finish on the third WIB calendar day across the year boundary", () => {

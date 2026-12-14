@@ -489,19 +489,6 @@ export function MonitoringDaerahDetail({
                         <TableCell>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-semibold text-primary">{p.nama}</span>
-                            {p.keteranganKehadiran && (
-                              <Badge
-                                variant="outline"
-                                className={cn(
-                                  "text-[10px] font-semibold capitalize",
-                                  p.keteranganKehadiran === "online"
-                                    ? "border-brand-gold/40 bg-gold-50 text-brand-gold-text"
-                                    : "border-brand-green/30 bg-green-100/60 text-brand-green-deep"
-                                )}
-                              >
-                                {p.keteranganKehadiran}
-                              </Badge>
-                            )}
                           </div>
                           <p className="text-[11px] text-ink-muted sm:hidden">
                             {p.jabatan || p.perwakilanDaerah}

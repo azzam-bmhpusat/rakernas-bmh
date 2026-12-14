@@ -57,7 +57,6 @@ describe("tabel guests sudah dihapus: semua kode memakai profiles", () => {
       // Multi-tenant system checks & admin stats: bukan daftar peserta publik.
       "app/(admin)/kelola-daerah/actions.ts",
       "app/(admin)/kelola-daerah/page.tsx",
-      "app/auth/callback/route.ts",
       "components/profile/attendance-history.tsx",
       "lib/auth/admin-context.ts",
     ]);

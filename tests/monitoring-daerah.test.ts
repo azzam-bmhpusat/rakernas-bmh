@@ -48,7 +48,6 @@ describe("buildNationalMonitoringOverview", () => {
           nama: "Ahmad Fauzi",
           perwakilan_daerah: "Surabaya",
           jabatan: "Kepala Perwakilan",
-          keterangan_kehadiran: "offline",
         },
         {
           id: "p-2",
@@ -56,7 +55,6 @@ describe("buildNationalMonitoringOverview", () => {
           nama: "Budi Santoso",
           perwakilan_daerah: "Malang",
           jabatan: "Kabid Program",
-          keterangan_kehadiran: "offline",
         },
         {
           id: "p-3",
@@ -64,7 +62,6 @@ describe("buildNationalMonitoringOverview", () => {
           nama: "Citra Lestari",
           perwakilan_daerah: "Kediri",
           jabatan: null,
-          keterangan_kehadiran: "online",
         },
       ],
       sessions: [

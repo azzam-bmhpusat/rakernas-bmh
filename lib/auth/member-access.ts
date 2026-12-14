@@ -19,7 +19,6 @@ export type MemberProfile = {
   ukuran_baju: string | null;
   no_whatsapp: string | null;
   rencana_kedatangan: string | null;
-  keterangan_kehadiran: string | null;
 };
 
 export type MemberAccess = {
@@ -56,7 +55,7 @@ export async function checkMemberAccess(): Promise<MemberAccess> {
   const { data } = await createAdminClient()
     .from("profiles")
     .select(
-      "role, tenant_id, nama, nama_google, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan, keterangan_kehadiran, tenants(id, slug, nama, kota, is_pusat, is_active)"
+      "role, tenant_id, nama, nama_google, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan, tenants(id, slug, nama, kota, is_pusat, is_active)"
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -83,7 +82,6 @@ export async function checkMemberAccess(): Promise<MemberAccess> {
         ukuran_baju: raw.ukuran_baju,
         no_whatsapp: raw.no_whatsapp,
         rencana_kedatangan: raw.rencana_kedatangan,
-        keterangan_kehadiran: raw.keterangan_kehadiran,
       }
     : null;
 

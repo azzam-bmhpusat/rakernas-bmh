@@ -40,7 +40,6 @@ function validForm() {
   data.set("ukuran_baju", "L");
   data.set("no_whatsapp", "081234567890");
   data.set("rencana_kedatangan", "2026-12-07T10:00");
-  data.set("keterangan_kehadiran", "offline");
   return data;
 }
 
@@ -84,7 +83,6 @@ describe("profil peserta yang sudah lengkap tetap bisa diedit (kecuali email)", 
       ukuran_baju: "L",
       no_whatsapp: "081234567890",
       rencana_kedatangan: "2026-12-07T03:00:00.000Z",
-      keterangan_kehadiran: "offline",
     };
   });
 
@@ -99,26 +97,16 @@ describe("profil peserta yang sudah lengkap tetap bisa diedit (kecuali email)", 
       perwakilan_daerah: "Jawa Timur",
       jabatan: "Kepala Cabang",
       ukuran_baju: "L",
-      keterangan_kehadiran: "offline",
       rencana_kedatangan: "2026-12-07T03:00:00.000Z",
     });
     expect(saved).not.toHaveProperty("email");
   });
 
-  it("peserta online dengan profil lengkap tetap bisa menyimpan", async () => {
-    mocks.row = { ...mocks.row, keterangan_kehadiran: "online", ukuran_baju: "", rencana_kedatangan: "" };
-    const data = validForm();
-    data.set("keterangan_kehadiran", "online");
-    const res = await updateProfile(null, data);
-    expect(res).toMatchObject({ success: true });
-    expect(mocks.update).toHaveBeenCalledOnce();
-  });
-
-  it("field rencana kedatangan hanya dirender saat Offline dipilih", () => {
+  it("field rencana kedatangan selalu dirender (semua peserta offline)", () => {
     const form = read("components/profile/profile-form.tsx");
-    expect(form).toMatch(/const arrivalField = mode === "offline" && \([\s\S]*?id="rencana_kedatangan"/);
+    expect(form).toMatch(/const arrivalField = \([\s\S]*?id="rencana_kedatangan"/);
     expect(form).toContain("{arrivalField}");
-    expect(form.match(/id="rencana_kedatangan"/g)).toHaveLength(2); // IconField + input, hanya di blok offline
+    expect(form.match(/id="rencana_kedatangan"/g)).toHaveLength(2); // IconField + input
   });
 
   it("form profil tidak punya mode terkunci; jabatan dapat diedit di /profile", () => {

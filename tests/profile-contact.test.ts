@@ -61,7 +61,6 @@ describe("profile-contact", () => {
     ukuran_baju: "XL",
     no_whatsapp: "081234567890",
     rencana_kedatangan: "2026-11-20T14:00",
-    keterangan_kehadiran: "offline",
   });
 
   it("memvalidasi seluruh profil (semua field wajib)", () => {
@@ -73,8 +72,7 @@ describe("profile-contact", () => {
       ukuran_baju: "XL",
       no_whatsapp: "0812 3456 7890",
       rencana_kedatangan: "2026-11-20T14:00",
-      keterangan_kehadiran: "offline",
-    };
+      };
     const ok = profileSchema.safeParse(base);
     expect(ok.success && ok.data).toMatchObject({
       email: "user@bmh.or.id",
@@ -83,36 +81,21 @@ describe("profile-contact", () => {
       ukuran_baju: "XL",
       no_whatsapp: "081234567890",
     });
-    for (const key of ["jabatan", "ukuran_baju", "no_whatsapp", "rencana_kedatangan", "keterangan_kehadiran"] as const) {
+    for (const key of ["jabatan", "ukuran_baju", "no_whatsapp", "rencana_kedatangan"] as const) {
       expect(profileSchema.safeParse({ ...base, [key]: "" }).success).toBe(false);
     }
     expect(profileSchema.safeParse({ ...base, nama: " " }).success).toBe(false);
     expect(profileSchema.safeParse({ ...base, ukuran_baju: "XXXL" }).success).toBe(false);
     expect(profileSchema.safeParse({ ...base, email: "bukan-email" }).success).toBe(false);
-    expect(profileSchema.safeParse({ ...base, keterangan_kehadiran: "hybrid" }).success).toBe(false);
   });
 
-  it("ukuran baju hanya untuk peserta offline", () => {
-    const online = profileSchema.safeParse({ ...base(), keterangan_kehadiran: "online", ukuran_baju: "" });
-    expect(online.success && online.data.ukuran_baju).toBeNull();
-    const dropped = profileSchema.safeParse({ ...base(), keterangan_kehadiran: "online" });
-    expect(dropped.success && dropped.data.ukuran_baju).toBeNull();
-    expect(isProfileComplete({ ...base(), keterangan_kehadiran: "online", ukuran_baju: null })).toBe(true);
+  it("ukuran baju dan rencana kedatangan wajib untuk semua peserta (semua offline)", () => {
+    const noShirt = profileSchema.safeParse({ ...base(), ukuran_baju: "" });
+    expect(noShirt.success).toBe(false);
     expect(isProfileComplete({ ...base(), ukuran_baju: null })).toBe(false);
-  });
-
-  it("rencana kedatangan hanya untuk peserta offline", () => {
-    const online = profileSchema.safeParse({ ...base(), keterangan_kehadiran: "online", ukuran_baju: "", rencana_kedatangan: "" });
-    expect(online.success && online.data.rencana_kedatangan).toBeNull();
-    // Nilai lama dari browser tetap dikosongkan untuk peserta online.
-    const dropped = profileSchema.safeParse({ ...base(), keterangan_kehadiran: "online" });
-    expect(dropped.success && dropped.data.rencana_kedatangan).toBeNull();
-    const offline = profileSchema.safeParse({ ...base(), rencana_kedatangan: "" });
-    expect(offline.success).toBe(false);
-    expect(!offline.success && offline.error.issues[0]?.message).toBe("Rencana kedatangan wajib diisi");
-    expect(
-      isProfileComplete({ ...base(), keterangan_kehadiran: "online", ukuran_baju: null, rencana_kedatangan: null })
-    ).toBe(true);
+    const noArrival = profileSchema.safeParse({ ...base(), rencana_kedatangan: "" });
+    expect(noArrival.success).toBe(false);
+    expect(!noArrival.success && noArrival.error.issues[0]?.message).toBe("Rencana kedatangan wajib diisi");
     expect(isProfileComplete({ ...base(), rencana_kedatangan: null })).toBe(false);
   });
 
@@ -125,8 +108,7 @@ describe("profile-contact", () => {
       ukuran_baju: "XL",
       no_whatsapp: "0812 3456 7890",
       rencana_kedatangan: "2026-11-20T14:00",
-      keterangan_kehadiran: "offline",
-    };
+      };
     const parsed = selfProfileSchema.safeParse(sent);
     expect(parsed.success).toBe(true);
     if (!parsed.success) return;
@@ -151,8 +133,7 @@ describe("profile-contact", () => {
       ukuran_baju: "XL",
       no_whatsapp: "0812",
       rencana_kedatangan: "2026-11-20T07:00:00.000Z",
-      keterangan_kehadiran: "offline",
-    };
+      };
     expect(isProfileComplete(full)).toBe(true);
     expect(isProfileComplete(null)).toBe(false);
     for (const key of Object.keys(full) as (keyof typeof full)[]) {

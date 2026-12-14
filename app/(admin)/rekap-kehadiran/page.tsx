@@ -55,7 +55,7 @@ async function RekapContent() {
     .order("checked_in_at", { ascending: false });
   let partQuery = db
     .from("profiles")
-    .select("id, nama, nama_google, email, perwakilan_daerah, jabatan, keterangan_kehadiran")
+    .select("id, nama, nama_google, email, perwakilan_daerah, jabatan")
     .eq("role", "peserta")
     .not("nama", "is", null);
 
@@ -97,7 +97,6 @@ async function RekapContent() {
     nama: p.nama?.trim() || p.nama_google?.trim() || p.email || "Tanpa nama",
     perwakilan_daerah: p.perwakilan_daerah?.trim() || "-",
     jabatan: p.jabatan,
-    keterangan_kehadiran: p.keterangan_kehadiran ?? null,
   }));
 
   const tenantLabel = ctx.isAllScope

@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { saveEventSettings } from "@/app/(admin)/pengaturan/actions";
 import { addCalendarDays, type EventSettings } from "@/lib/event-settings";
 import { eventSettingsFormSchema, toEventSettingsForm, type EventSettingsFieldErrors, type EventSettingsFormValues } from "@/lib/event-settings-validation";
-import { FOOTER_DATA } from "@/content/rakernas";
 import { LocationMap } from "@/components/rakernas/location-map";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -152,8 +151,8 @@ export function EventSettingsForm({
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Link2 className="size-5 text-primary" />Tautan footer</CardTitle><CardDescription>Tautan pada teks penyelenggara “{FOOTER_DATA.committee.label}”.</CardDescription></CardHeader>
-          <CardContent className="space-y-2"><Label htmlFor="footerUrl">URL penyelenggara</Label><Input {...fieldProps("footerUrl")} type="url" placeholder="https://…" />{fieldError("footerUrl")}</CardContent>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Link2 className="size-5 text-primary" />WhatsApp Panitia</CardTitle><CardDescription>Dipakai tombol “Hubungi Panitia” di footer, navbar, dan popup WhatsApp untuk daerah ini.</CardDescription></CardHeader>
+          <CardContent className="space-y-2"><Label htmlFor="footerUrl">Tautan WhatsApp panitia</Label><Input {...fieldProps("footerUrl")} type="url" placeholder="https://wa.me/6281234567890" />{fieldError("footerUrl")}</CardContent>
         </Card>
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><CalendarClock className="size-5 text-primary" />Jadwal acara</CardTitle><CardDescription>Semua tanggal dan jam menggunakan WIB (UTC+7). Acara berlangsung selama tiga hari.</CardDescription></CardHeader>

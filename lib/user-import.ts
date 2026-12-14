@@ -1,7 +1,7 @@
 import "server-only";
 import ExcelJS from "exceljs";
 import { addTableSheet } from "./attendance-xlsx";
-import { MODE_KEHADIRAN, UKURAN_BAJU } from "./participant-options";
+import { UKURAN_BAJU } from "./participant-options";
 import type { AdminProfileInput } from "./profile-contact";
 import { allowedRolesForTenant, DEFAULT_ROLE, type CreateUserInput } from "./user-schema";
 
@@ -23,7 +23,6 @@ const COLUMNS: { header: string; key: ImportKey; width: number }[] = [
   { header: "Ukuran Baju", key: "ukuran_baju", width: 12 },
   { header: "No. WhatsApp", key: "no_whatsapp", width: 18 },
   { header: "Rencana Kedatangan", key: "rencana_kedatangan", width: 22 },
-  { header: "Keterangan Kehadiran", key: "keterangan_kehadiran", width: 22 },
 ];
 
 const PROFILE_KEYS = COLUMNS.map((c) => c.key).filter(
@@ -55,7 +54,6 @@ export async function buildUserImportTemplate(isPusat = true): Promise<Buffer> {
       ukuran_baju: "L",
       no_whatsapp: "081234567890",
       rencana_kedatangan: "2026-11-20 14:00",
-      keterangan_kehadiran: "offline",
     },
   ]);
 
@@ -65,7 +63,6 @@ export async function buildUserImportTemplate(isPusat = true): Promise<Buffer> {
   const lists: [ImportKey, readonly string[]][] = [
     ["role", roles],
     ["ukuran_baju", UKURAN_BAJU],
-    ["keterangan_kehadiran", MODE_KEHADIRAN],
   ];
   for (const [key, values] of lists) {
     for (let r = 2; r <= IMPORT_MAX_ROWS + 1; r++) {
@@ -93,7 +90,6 @@ export async function buildUserImportTemplate(isPusat = true): Promise<Buffer> {
       { k: "Ukuran Baju", v: `Opsional: ${UKURAN_BAJU.join(" / ")}.` },
       { k: "No. WhatsApp", v: "Opsional, 8–15 digit (contoh 081234567890)." },
       { k: "Rencana Kedatangan", v: "Opsional, format YYYY-MM-DD HH:mm (WIB), contoh 2026-11-20 14:00." },
-      { k: "Keterangan Kehadiran", v: `Opsional: ${MODE_KEHADIRAN.join(" / ")}.` },
       { k: "Catatan", v: `Hapus baris contoh sebelum impor. Maksimal ${IMPORT_MAX_ROWS} baris per file.` },
     ]
   );
@@ -156,7 +152,6 @@ export async function parseUserImportWorkbook(buffer: ArrayBuffer): Promise<Pars
       let v = get(key);
       if (key === "rencana_kedatangan") v = v.replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})$/, "$1T$2");
       if (key === "ukuran_baju") v = v.toUpperCase();
-      if (key === "keterangan_kehadiran") v = v.toLowerCase();
       profile[key] = v;
     }
     rows.push({

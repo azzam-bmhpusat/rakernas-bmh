@@ -49,7 +49,6 @@ const VALID = {
   ukuran_baju: "L",
   no_whatsapp: "0812-3456-7890",
   rencana_kedatangan: "2026-11-27T14:00",
-  keterangan_kehadiran: "offline",
 };
 
 function form(values: Record<string, string>) {
@@ -76,7 +75,7 @@ beforeEach(() => {
 
 describe("submitParticipantForm", () => {
   it("ditolak bila ada field wajib kosong (termasuk jabatan)", async () => {
-      for (const field of ["jabatan", "no_whatsapp", "rencana_kedatangan", "ukuran_baju", "keterangan_kehadiran"]) {
+      for (const field of ["jabatan", "no_whatsapp", "rencana_kedatangan", "ukuran_baju"]) {
       const res = await submitParticipantForm(null, form({ ...VALID, [field]: "" }));
       expect(res.success, field).toBe(false);
     }
@@ -106,8 +105,7 @@ describe("submitParticipantForm", () => {
       ukuran_baju: "L",
       no_whatsapp: "081234567890",
       rencana_kedatangan: "2026-12-08T03:00:00.000Z",
-      keterangan_kehadiran: "offline",
-    };
+        };
     expect((await submitParticipantForm(null, form(VALID))).error).toMatch(/sudah diisi lengkap/);
     expect((await loadParticipant(ID, "peserta")).success).toBe(false);
     expect(mocks.update).not.toHaveBeenCalled();

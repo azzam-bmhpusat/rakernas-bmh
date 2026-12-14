@@ -59,6 +59,7 @@ import {
   type NavItem,
   type NavMenuGroup,
 } from "@/content/rakernas";
+import { pickPanitiaUrl, type PanitiaUrlMap } from "@/lib/panitia-url";
 import { scrollToElementWhenReady } from "@/lib/scroll-to-element";
 import { QrAbsenDialog } from "@/components/profile/qr-absen-dialog";
 import {
@@ -112,7 +113,7 @@ export function SiteHeader({
   account?: React.ReactNode;
   sheetFooter?: React.ReactNode;
   /** footer_url event settings (WhatsApp panitia), dimuat di server tanpa menahan navbar. */
-  panitiaUrl?: Promise<string>;
+  panitiaUrl?: Promise<PanitiaUrlMap>;
   /** Token QR absensi akun yang login (null bila belum login), dimuat di server. */
   qrToken?: Promise<string | null>;
 }) {
@@ -525,7 +526,7 @@ function MobileTabBar({
   moreOpen: boolean;
   onMoreOpenChange: (open: boolean) => void;
   sheetFooter?: React.ReactNode;
-  panitiaUrl?: Promise<string>;
+  panitiaUrl?: Promise<PanitiaUrlMap>;
   qrToken?: Promise<string | null>;
 }) {
   const reduceMotion = useReducedMotion() ?? false;
@@ -793,10 +794,11 @@ function QrRow({ token, reduceMotion }: { token: Promise<string | null>; reduceM
 }
 
 /** Layanan panitia via WhatsApp: tautan footer_url dari event settings (dimuat di server). */
-function PanitiaRow({ url }: { url: Promise<string> }) {
+function PanitiaRow({ url }: { url: Promise<PanitiaUrlMap> }) {
+  const pathname = usePathname();
   return (
     <SheetRow
-      href={use(url)}
+      href={pickPanitiaUrl(use(url), pathname)}
       label="Layanan Panitia (WhatsApp)"
       icon={MessageCircle}
       external

@@ -12,7 +12,6 @@ export const USER_PROFILE_COLUMNS = [
   "ukuran_baju",
   "no_whatsapp",
   "rencana_kedatangan",
-  "keterangan_kehadiran",
   "legacy_guest_id",
   "avatar_url",
   "updated_at",
@@ -69,10 +68,6 @@ export type UserStatusFilter = "all" | UserRole | "inactive";
 export const ALL_JABATAN = "all";
 export const NO_JABATAN = "__none__";
 
-/** Filter keterangan kehadiran: semua, offline, online, atau belum diisi. */
-export const KEHADIRAN_FILTERS = ["all", "offline", "online", "none"] as const;
-export type KehadiranFilter = (typeof KEHADIRAN_FILTERS)[number];
-
 /** Filter kamar hotel: semua, sudah ada kamar, atau belum ada kamar. */
 export const KAMAR_FILTERS = ["all", "ada", "belum"] as const;
 export type KamarFilter = (typeof KAMAR_FILTERS)[number];
@@ -81,8 +76,6 @@ export interface UserFilter {
   status: UserStatusFilter;
   jabatan: string;
   q: string;
-  /** Default "all". */
-  kehadiran?: KehadiranFilter;
   /** Default "all". */
   kamar?: KamarFilter;
   /** Filter tenantId (dipakai mode Semua Daerah). Default "all". */
@@ -98,7 +91,6 @@ const SEARCH_FIELDS = [
   "kategori",
   "ukuran_baju",
   "no_whatsapp",
-  "keterangan_kehadiran",
 ] as const satisfies readonly (keyof UserProfile)[];
 
 type SearchableUser = Pick<UserRow, "email" | "role" | "banned" | "profile" | "kamar" | "tenantId" | "tenantNama">;
@@ -125,14 +117,13 @@ function matchesSearch(u: SearchableUser, needle: string): boolean {
 /** Filter yang sama dipakai tabel (client) dan ekspor Excel/PDF (server). */
 export function filterUsers<T extends SearchableUser>(
   users: T[],
-  { status, jabatan, q, kehadiran = "all", kamar = "all", tenant = "all" }: UserFilter
+  { status, jabatan, q, kamar = "all", tenant = "all" }: UserFilter
 ): T[] {
   const needle = q.trim().toLowerCase();
   return users.filter((u) => {
     if (tenant !== "all" && u.tenantId !== tenant) return false;
     if (status === "inactive" ? !u.banned : status !== "all" && u.role !== status) return false;
     if (jabatan === NO_JABATAN ? u.profile.jabatan : jabatan !== ALL_JABATAN && u.profile.jabatan !== jabatan) return false;
-    if (kehadiran !== "all" && (u.profile.keterangan_kehadiran ?? "none") !== kehadiran) return false;
     if (kamar !== "all" && (u.kamar !== null) !== (kamar === "ada")) return false;
     return !needle || matchesSearch(u, needle);
   });

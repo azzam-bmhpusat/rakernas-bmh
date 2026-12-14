@@ -16,7 +16,6 @@ export interface RawParticipantRow {
   email?: string | null;
   perwakilan_daerah: string | null;
   jabatan?: string | null;
-  keterangan_kehadiran?: string | null;
 }
 
 export interface RawSessionRow {
@@ -116,6 +115,7 @@ export interface RegionMonitoringRow {
   kota: string | null;
   isPusat: boolean;
   isActive: boolean;
+  createdAt: string | null;
   eventName: string | null;
   pesertaTotal: number;
   pesertaHadirUnik: number;
@@ -228,7 +228,6 @@ export interface RegionParticipantStatus {
   nama: string;
   perwakilanDaerah: string;
   jabatan: string | null;
-  keteranganKehadiran: string | null;
   hadir: boolean;
   attendedSessionIds: number[];
   lastCheckedInAt: string | null;
@@ -490,6 +489,7 @@ export function buildNationalMonitoringOverview(
       kota: tenant.kota,
       isPusat: tenant.isPusat,
       isActive: tenant.isActive,
+      createdAt: tenant.createdAt ?? null,
       eventName: tEvent?.event_name?.trim() || null,
       pesertaTotal,
       pesertaHadirUnik,
@@ -661,7 +661,6 @@ export function buildRegionMonitoringDetail(
         nama: displayName,
         perwakilanDaerah: daerah,
         jabatan: p.jabatan?.trim() || null,
-        keteranganKehadiran: p.keterangan_kehadiran ?? null,
         hadir: attendedSessionIds.length > 0,
         attendedSessionIds,
         lastCheckedInAt,

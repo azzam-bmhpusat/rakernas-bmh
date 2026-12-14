@@ -1,8 +1,7 @@
-import { getEventSettings } from "@/lib/event-settings-server";
+import { getPanitiaUrlMap } from "@/lib/event-settings-server";
 import { WhatsAppFloat } from "@/components/rakernas/whatsapp-float";
 
-/** Server component: mengambil footer_url dari event settings lalu meneruskannya ke popup. */
+/** Server component: mengambil WhatsApp panitia (footer_url) tiap daerah; popup memilih sesuai halaman. */
 export async function WhatsAppFloatSlot() {
-  const { footerUrl } = await getEventSettings();
-  return <WhatsAppFloat href={footerUrl} />;
+  return <WhatsAppFloat hrefs={await getPanitiaUrlMap()} />;
 }

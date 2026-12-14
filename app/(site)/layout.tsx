@@ -5,7 +5,7 @@ import { WhatsAppFloatSlot } from "@/components/rakernas/whatsapp-float-slot";
 import { ScrollToTop } from "@/components/rakernas/scroll-to-top";
 import { AccountMenu, LoginLink } from "@/components/auth/account-menu";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
-import { getEventSettings } from "@/lib/event-settings-server";
+import { getPanitiaUrlMap } from "@/lib/event-settings-server";
 import { getMyQrToken } from "@/lib/my-qr-token";
 
 /**
@@ -26,7 +26,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
               </Suspense>
             }
             qrToken={getMyQrToken()}
-            panitiaUrl={getEventSettings().then((settings) => settings.footerUrl)}
+            panitiaUrl={getPanitiaUrlMap()}
             sheetFooter={
               <Suspense fallback={null}>
                 <DrawerEventCard />
