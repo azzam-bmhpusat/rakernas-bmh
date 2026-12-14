@@ -317,9 +317,6 @@ export function FacilityExploreManager({
                     <span className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-b from-transparent to-[#04362F]/80" />
                     <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
                       <h2 className="font-heading text-sm font-bold text-white">{row.caption}</h2>
-                      <span className="shrink-0 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                        #{row.urutan}
-                      </span>
                     </div>
                   </div>
                   <div className="flex flex-1 flex-col justify-between gap-3 p-3.5">
@@ -473,9 +470,6 @@ export function FacilityExploreManager({
                     <span className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-b from-transparent to-[#04362F]/80" />
                     <div className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-2">
                       <h2 className="font-heading text-base font-bold text-white">{row.caption}</h2>
-                      <span className="shrink-0 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                        #{row.urutan}
-                      </span>
                     </div>
                   </div>
 

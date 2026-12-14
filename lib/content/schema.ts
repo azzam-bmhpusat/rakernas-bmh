@@ -237,7 +237,6 @@ const httpsUrl = z.string().trim().max(2048).refine((v) => {
 }, "Gunakan URL HTTPS yang valid.");
 /** Link tombol card: kosong -> null (tombol nonaktif), selain itu wajib HTTPS. */
 const optionalLink = z.string().trim().transform((v) => v || null).pipe(httpsUrl.nullable());
-const urutan = int("Urutan", 0, 100000).default(0);
 const linesArray = z
   .string()
   .default("")
@@ -255,13 +254,12 @@ export const roomSchema = z.object({
   nomor: text("Nomor kamar", 20),
   lantai: int("Lantai", 0, 200),
   kapasitas: int("Kapasitas", 1, 6),
-  urutan,
 });
 export const occupantsSchema = z.object({
   roomId: idSchema,
   profileIds: z.array(z.uuid()).max(6),
 });
-export const infoSchema = z.object({ judul: text("Judul"), isi: text("Isi", 2000), urutan });
+export const infoSchema = z.object({ judul: text("Judul"), isi: text("Isi", 2000) });
 export const contactSchema = z.object({
   nama: text("Nama kontak", 100),
   whatsapp: z.string().trim().transform((v) => v.replace(/\D/g, "").replace(/^0/, "62"))
@@ -269,12 +267,12 @@ export const contactSchema = z.object({
 });
 export const albumSchema = z.object({
   judul: text("Judul"), tanggal: isoDate, lokasi: text("Lokasi"), jumlahFoto: int("Jumlah foto", 0, 100000),
-  deskripsi: optText(2000), driveUrl: optionalLink, urutan,
+  deskripsi: optText(2000), driveUrl: optionalLink,
 });
 export const materiSchema = z.object({
   judul: text("Judul"), pemateri: text("Pemateri"), jabatan: optText(200), sesi: text("Sesi", 100), tanggal: isoDate, waktu: optText(20),
   format: z.enum(["PDF", "PPTX"], { error: "Pilih format." }), ukuran: optText(20), deskripsi: optText(2000),
-  driveUrl: optionalLink, urutan,
+  driveUrl: optionalLink,
 });
 export const notulaSchema = z.object({
   judul: text("Judul"), tanggal: isoDate, waktu: text("Waktu", 50), tempat: text("Tempat"),
@@ -289,22 +287,20 @@ export const notulaSchema = z.object({
     pengisi: text("Narasumber"),
     isi: optText(5000),
   }), { error: "Data sesi tidak valid." }).max(50, "Maksimal 50 sesi.")),
-  status: z.enum(["Final", "Draf"], { error: "Pilih status." }), driveUrl: optionalLink, urutan,
+  status: z.enum(["Final", "Draf"], { error: "Pilih status." }), driveUrl: optionalLink,
 });
 
-export const highlightSchema = z.object({ nilai: text("Nilai", 20), label: text("Keterangan"), urutan });
+export const highlightSchema = z.object({ nilai: text("Nilai", 20), label: text("Keterangan") });
 
 export const dresscodeSchema = z.object({
   dayLabel: text("Label hari / judul", 80),
   description: text("Deskripsi busana", 1000),
-  urutan,
 });
 
 export const facilitySchema = z.object({
   caption: text("Nama fasilitas", 120),
   description: optText(1000),
   credit: optText(200),
-  urutan,
 });
 
 export const exploreSchema = z.object({
@@ -313,7 +309,6 @@ export const exploreSchema = z.object({
   mapsQuery: optText(300),
   highlights: linesArray,
   credit: optText(200),
-  urutan,
 });
 
 export const dresscodeNoteSettingsSchema = z.object({
@@ -341,7 +336,6 @@ export const rundownDaySchema = z.object({
     .nullable()
     .transform((v) => (v && v.length > 0 ? v : null))
     .pipe(isoDate.nullable()),
-  urutan,
 });
 
 export const rundownPicItemSchema = z.object({
@@ -359,7 +353,6 @@ export const rundownItemSchema = z.object({
   details: z.array(text("Detail agenda", 300)).max(30, "Maksimal 30 sub-poin.").default([]),
   pic: z.array(rundownPicItemSchema).max(20, "Maksimal 20 penanggung jawab.").default([]),
   isCore: z.boolean().default(false),
-  urutan,
 });
 
 export type FieldErrors = Record<string, string>;

@@ -6,6 +6,7 @@ import type { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminContext } from "@/lib/auth/admin-context";
 import { tenantHomePath } from "@/lib/tenant";
+import { nextUrutan } from "@/lib/content/next-urutan";
 import { toSnake, type ContentKind } from "@/lib/content/admin-config";
 import {
   CONTENT_BUCKET,
@@ -178,7 +179,9 @@ export async function saveContent(kind: ContentKind, formData: FormData): Promis
 
   const { error } = id
     ? await db.from(cfg.table).update(values).eq("id", id.data).eq("tenant_id", activeTenant.id)
-    : await db.from(cfg.table).insert({ ...values, tenant_id: activeTenant.id });
+    : await db
+        .from(cfg.table)
+        .insert({ ...values, tenant_id: activeTenant.id, urutan: await nextUrutan(db, cfg.table, activeTenant.id) });
   if (error) {
     await removeStorageImage(db, uploadedStoredPath);
     return { success: false, error: dbError(error) };

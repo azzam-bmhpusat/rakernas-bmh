@@ -3,6 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminContext } from "@/lib/auth/admin-context";
+import { nextUrutan } from "@/lib/content/next-urutan";
 import { tenantHomePath } from "@/lib/tenant";
 import {
   CONTENT_TAGS,
@@ -40,13 +41,12 @@ export async function saveRundownDayAction(input: unknown): Promise<ContentResul
     };
   }
 
-  const { id, dayNumber, label, tanggal, urutan } = parsed.data;
+  const { id, dayNumber, label, tanggal } = parsed.data;
   const db = createAdminClient();
   const payload = {
     day_number: dayNumber,
     label,
     tanggal,
-    urutan,
   };
 
   const { error } = id
@@ -57,7 +57,11 @@ export async function saveRundownDayAction(input: unknown): Promise<ContentResul
         .eq("tenant_id", activeTenant.id)
     : await db
         .from("rundown_days")
-        .insert({ ...payload, tenant_id: activeTenant.id });
+        .insert({
+          ...payload,
+          tenant_id: activeTenant.id,
+          urutan: await nextUrutan(db, "rundown_days", activeTenant.id),
+        });
 
   if (error) {
     if (error.code === "23505") {
@@ -116,7 +120,7 @@ export async function saveRundownItemAction(input: unknown): Promise<ContentResu
     };
   }
 
-  const { id, dayId, waktu, judul, section, note, details, pic, isCore, urutan } = parsed.data;
+  const { id, dayId, waktu, judul, section, note, details, pic, isCore } = parsed.data;
   const db = createAdminClient();
 
   const { data: dayRow } = await db
@@ -138,7 +142,6 @@ export async function saveRundownItemAction(input: unknown): Promise<ContentResu
     details,
     pic,
     is_core: isCore,
-    urutan,
   };
 
   const { error } = id
@@ -149,7 +152,11 @@ export async function saveRundownItemAction(input: unknown): Promise<ContentResu
         .eq("tenant_id", activeTenant.id)
     : await db
         .from("rundown_items")
-        .insert({ ...payload, tenant_id: activeTenant.id });
+        .insert({
+          ...payload,
+          tenant_id: activeTenant.id,
+          urutan: await nextUrutan(db, "rundown_items", activeTenant.id, { day_id: dayId }),
+        });
 
   if (error) {
     console.error("saveRundownItemAction gagal:", error.code, error.message);

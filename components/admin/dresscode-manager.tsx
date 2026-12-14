@@ -214,9 +214,6 @@ export function DresscodeManager({
                     </span>
                     <h2 className="font-heading text-base font-bold text-white">{row.day_label}</h2>
                   </div>
-                  <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-primary">
-                    Urutan {row.urutan}
-                  </span>
                 </div>
               </div>
 

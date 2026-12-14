@@ -123,8 +123,9 @@ export function ContentManager({
 
   const albumStats = useMemo(() => {
     if (kind !== "album") return null;
-    const totalPhotos = rows.reduce((sum, r) => sum + (Number(r.jumlahFoto) || 0), 0);
-    const linked = rows.filter((r) => Boolean(String(r.driveUrl ?? "").trim())).length;
+    const values = rows.map(rowToFormValues);
+    const totalPhotos = values.reduce((sum, v) => sum + (Number(v.jumlahFoto) || 0), 0);
+    const linked = values.filter((v) => Boolean(v.driveUrl?.trim())).length;
     return { totalPhotos, linked, missing: rows.length - linked };
   }, [kind, rows]);
 
@@ -132,7 +133,7 @@ export function ContentManager({
     if (kind !== "materi") return null;
     const pdf = rows.filter((r) => String(r.format ?? "").toUpperCase() === "PDF").length;
     const pptx = rows.filter((r) => String(r.format ?? "").toUpperCase() === "PPTX").length;
-    const linked = rows.filter((r) => Boolean(String(r.driveUrl ?? "").trim())).length;
+    const linked = rows.filter((r) => Boolean(rowToFormValues(r).driveUrl?.trim())).length;
     return { pdf, pptx, linked };
   }, [kind, rows]);
 
@@ -1163,14 +1164,14 @@ export function ContentFormDialog({
             <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-12">
               {cfg.fields.map((f) => (
                 <div key={f.name} className={f.colSpan ? FIELD_COL_SPAN[f.colSpan] : "md:col-span-12"}>
-                  <Field field={f} defaultValue={initial[f.name] ?? (f.name === "urutan" ? "0" : "")} error={errors[f.name]} isEdit={Boolean(row)} />
+                  <Field field={f} defaultValue={initial[f.name] ?? ""} error={errors[f.name]} isEdit={Boolean(row)} />
                 </div>
               ))}
             </div>
           ) : (
             <div className="space-y-4">
               {cfg.fields.map((f) => (
-                <Field key={f.name} field={f} defaultValue={initial[f.name] ?? (f.name === "urutan" ? "0" : "")} error={errors[f.name]} isEdit={Boolean(row)} />
+                <Field key={f.name} field={f} defaultValue={initial[f.name] ?? ""} error={errors[f.name]} isEdit={Boolean(row)} />
               ))}
             </div>
           )}
