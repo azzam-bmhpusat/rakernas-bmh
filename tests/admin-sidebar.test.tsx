@@ -52,9 +52,13 @@ describe("Sidebar administrasi", () => {
       "/kelola-konten/fasilitas",
       "/surabaya/display",
       "/admin/verifikasi-qr",
+      "/manajemen-user",
     ]) {
       expect(html).toContain(`href="${visible}"`);
     }
+    expect(html).not.toContain(">Administrasi<");
+    const panels = [...html.matchAll(/data-slot="collapsible-panel"[\s\S]*?<\/div>/g)];
+    expect(panels.some((m) => m[0].includes('href="/manajemen-user"'))).toBe(false);
     for (const hidden of ["/monitoring-daerah", "/kelola-daerah", "/admin/qr", "/admin/qr/live", "/display-absen", "/surabaya/display-absen", "/absen"]) {
       expect(html).not.toContain(`href="${hidden}"`);
     }
@@ -98,6 +102,14 @@ describe("Sidebar administrasi", () => {
     expect(html).toContain(">0 Aktif</span>");
     expect(html).toContain('aria-label="Daftar sesi Videotron Aula"');
     expect(html).toContain('aria-expanded="false"');
+  });
+
+  it("urutan grup: Absensi, Kelola Publikasi, Kelola Konten, Videotron", () => {
+    navigation.pathname = "/dashboard";
+    const html = renderSidebar({ isSuperAdmin: true });
+    const pos = ["Absensi", "Kelola Publikasi", "Kelola Konten", "Videotron"].map((l) => html.indexOf(`>${l}<`));
+    expect(pos.every((i) => i > -1)).toBe(true);
+    expect([...pos].sort((x, y) => x - y)).toEqual(pos);
   });
 
   it("merender 5 tema menu sebagai tombol dropdown dengan grup aktif terbuka", () => {

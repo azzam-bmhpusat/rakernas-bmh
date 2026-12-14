@@ -7,7 +7,7 @@ import { useState, useTransition } from "react";
 import { logoutAdmin } from "@/app/admin/actions";
 import {
   ArrowUpRight, BookOpen, ChevronDown, ChevronRight, FilePen, LayoutDashboard,
-  LogOut, Monitor, QrCode, ScanLine, Settings, ShieldCheck, X, type LucideIcon,
+  LogOut, Monitor, QrCode, ScanLine, Settings, ShieldCheck, Users, X, type LucideIcon,
 } from "lucide-react";
 import { tenantDisplayPath } from "@/lib/tenant";
 import { cn } from "cn";
@@ -79,22 +79,23 @@ export function AppSidebar({
   const displayHref = tenantDisplayPath(activeTenantSlug, "display");
   const displayAbsenHref = tenantDisplayPath(activeTenantSlug, "display-absen");
 
-  const adminItems: NavigationItem[] = [
-    ...(isSuperAdmin
-      ? [
-          { label: "Monitoring Daerah", href: "/monitoring-daerah" },
-          { label: "Kelola Daerah", href: "/kelola-daerah" },
-        ]
-      : []),
-    { label: "Manajemen User", href: "/manajemen-user" },
-  ];
+  // Admin daerah hanya punya Manajemen User -> menu mandiri; dropdown Administrasi khusus Super Admin.
+  const adminGroup: { label: string; icon: LucideIcon; items: NavigationItem[] }[] = isSuperAdmin
+    ? [
+        {
+          label: "Administrasi",
+          icon: ShieldCheck,
+          items: [
+            { label: "Monitoring Daerah", href: "/monitoring-daerah" },
+            { label: "Kelola Daerah", href: "/kelola-daerah" },
+            { label: "Manajemen User", href: "/manajemen-user" },
+          ],
+        },
+      ]
+    : [];
 
   const groups: { label: string; icon: LucideIcon; items: NavigationItem[] }[] = [
-    {
-      label: "Administrasi",
-      icon: ShieldCheck,
-      items: adminItems,
-    },
+    ...adminGroup,
     {
       label: "Absensi",
       icon: ScanLine,
@@ -119,6 +120,15 @@ export function AppSidebar({
       ],
     },
     {
+      label: "Kelola Publikasi",
+      icon: BookOpen,
+      items: [
+        { label: "Galeri Kegiatan", href: "/kelola-konten/foto-galeri" },
+        { label: "Materi", href: "/kelola-konten/materi-presentasi" },
+        { label: "Notula Rapat", href: "/kelola-konten/notula-rapat" },
+      ],
+    },
+    {
       label: "Kelola Konten",
       icon: FilePen,
       items: [
@@ -126,15 +136,6 @@ export function AppSidebar({
         { label: "Dress Code", href: "/kelola-konten/dress-code" },
         { label: "Fasilitas & Jelajah", href: "/kelola-konten/fasilitas" },
         { label: "Informasi Kamar Hotel", href: "/kelola-konten/kamar-hotel" },
-      ],
-    },
-    {
-      label: "Kelola Publikasi",
-      icon: BookOpen,
-      items: [
-        { label: "Galeri Kegiatan", href: "/kelola-konten/foto-galeri" },
-        { label: "Materi", href: "/kelola-konten/materi-presentasi" },
-        { label: "Notula Rapat", href: "/kelola-konten/notula-rapat" },
       ],
     },
     {
@@ -226,6 +227,7 @@ export function AppSidebar({
           <SidebarGroup className="p-0">
             <SidebarMenu className="gap-1">
               {renderStandalone("Dashboard", "/dashboard", LayoutDashboard)}
+              {!isSuperAdmin && renderStandalone("Manajemen User", "/manajemen-user", Users)}
               {groups.map((group) => {
                 const hasActive = group.items.some(isItemActive);
                 const isOpen = openOverrides[group.label] ?? hasActive;
