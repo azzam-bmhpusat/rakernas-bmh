@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPage } from "@/components/motion/admin-motion";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -144,12 +145,12 @@ export function RoomManager({
   };
 
   return (
-    <section className="space-y-5">
+    <AdminPage as="section" className="space-y-5">
       {/* Header Halaman Terintegrasi */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-green-text">
-            Kelola Konten{tenantName ? ` • ${tenantName}` : ""}
+            Hotel{tenantName ? ` • ${tenantName}` : ""}
           </p>
           <h1 className="font-heading text-2xl font-bold tracking-tight text-primary sm:text-[26px]">
             Informasi Kamar Hotel
@@ -248,7 +249,9 @@ export function RoomManager({
             {floorOptions.length > 0 && (
               <Select value={floorFilter} onValueChange={(v) => setFloorFilter(v ?? "all")}>
                 <SelectTrigger className="h-10 w-full rounded-xl border-line bg-white text-sm sm:w-44">
-                  <SelectValue placeholder="Semua Lantai" />
+                  <SelectValue placeholder="Semua Lantai">
+                    {(v: string | null) => (v && v !== "all" ? `Lantai ${v}` : "Semua Lantai")}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
                   <SelectItem value="all">Semua Lantai</SelectItem>
@@ -580,7 +583,7 @@ export function RoomManager({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </AdminPage>
   );
 }
 

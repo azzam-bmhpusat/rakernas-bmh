@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AdminPage } from "@/components/motion/admin-motion";
 import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
@@ -170,7 +171,7 @@ async function DashboardContent() {
     });
 
     return (
-      <div className="space-y-5">
+      <AdminPage className="space-y-5">
         <div className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/40 bg-gold-50 px-3 py-1 text-[11px] font-semibold text-brand-gold-text">
@@ -270,7 +271,7 @@ async function DashboardContent() {
             </CardContent>
           </Card>
         </div>
-      </div>
+      </AdminPage>
     );
   }
 
@@ -378,10 +379,10 @@ async function DashboardContent() {
   const currentDay = activeSession?.hari ?? sessions[0]?.hari ?? 1;
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <AdminPage className="space-y-4 sm:space-y-5">
       {/* Page Header Responsif */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <p className="text-[11px] font-bold tracking-wider text-brand-green-text uppercase">
             {activeTenant.nama} &bull; Hari ke-{currentDay}
           </p>
@@ -396,7 +397,7 @@ async function DashboardContent() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 lg:shrink-0 lg:flex-nowrap">
           <div className="hidden xl:block">
             <LiveWibClock variant="pill" />
           </div>
@@ -466,7 +467,7 @@ async function DashboardContent() {
           <QuickAccessCard isSuperAdmin={ctx.isSuperAdmin} />
         </div>
       </div>
-    </div>
+    </AdminPage>
   );
 }
 

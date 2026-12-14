@@ -151,7 +151,7 @@ export function DashboardStatCards({
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4 lg:gap-4">
       {/* Kartu Hero Hijau Solid */}
-      <div className="flex flex-col justify-between rounded-2xl bg-primary p-3.5 text-white shadow-sm sm:p-5">
+      <div className="flex flex-col justify-between rounded-2xl bg-primary p-3.5 text-white shadow-sm sm:p-5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0">
         <p className="text-xs font-medium text-white/85">
           {isNational ? (
             <>
@@ -192,7 +192,7 @@ export function DashboardStatCards({
       </div>
 
       {/* Kartu Tamu Terdaftar / Total Peserta */}
-      <Card className="gap-0 rounded-2xl border-line bg-white py-0 shadow-2xs">
+      <Card className="gap-0 rounded-2xl border-line bg-white py-0 shadow-2xs transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0">
         <CardContent className="flex h-full flex-col justify-between p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-ink-muted">
@@ -227,7 +227,7 @@ export function DashboardStatCards({
       </Card>
 
       {/* Kartu Tamu Baru (Walk-in) */}
-      <Card className="gap-0 rounded-2xl border-line bg-white py-0 shadow-2xs">
+      <Card className="gap-0 rounded-2xl border-line bg-white py-0 shadow-2xs transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0">
         <CardContent className="flex h-full flex-col justify-between p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-ink-muted">
@@ -257,7 +257,7 @@ export function DashboardStatCards({
       </Card>
 
       {/* Kartu Sesi Aktif */}
-      <Card className="gap-0 rounded-2xl border-line bg-white py-0 shadow-2xs">
+      <Card className="gap-0 rounded-2xl border-line bg-white py-0 shadow-2xs transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0">
         <CardContent className="flex h-full flex-col justify-between p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-ink-muted">Sesi Aktif</p>

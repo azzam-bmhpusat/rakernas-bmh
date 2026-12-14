@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPage } from "@/components/motion/admin-motion";
 import { useState, useTransition, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -217,7 +218,7 @@ export function SessionManager({
   );
 
   return (
-    <div className="space-y-5">
+    <AdminPage className="space-y-5">
       {/* Page Header */}
       <div className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
@@ -592,6 +593,6 @@ export function SessionManager({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </AdminPage>
   );
 }

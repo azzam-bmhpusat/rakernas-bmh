@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPage } from "@/components/motion/admin-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -65,6 +66,22 @@ import type {
 
 type MonitoringTab = "ringkasan" | "galeri" | "materi" | "notula";
 type CompletenessFilter = "all" | "complete" | "partial" | "empty";
+
+const COMPLETENESS_LABELS: Record<string, string> = {
+  all: "Semua Kelengkapan",
+  complete: "Lengkap (4/4 Pilar)",
+  partial: "Sebagian (1–3/4)",
+  empty: "Belum Mulai (0/4)",
+};
+
+const SORT_LABELS: Record<string, string> = {
+  input_asc: "Urut: Input Pertama",
+  nama: "Urut: Nama Daerah (A–Z)",
+  kehadiran_desc: "Urut: Kehadiran Tertinggi",
+  kehadiran_asc: "Urut: Kehadiran Terendah",
+  kelengkapan_desc: "Urut: Kelengkapan Tertinggi",
+  aktivitas_desc: "Urut: Aktivitas Terbaru",
+};
 type SortOption =
   | "input_asc"
   | "nama"
@@ -186,6 +203,11 @@ export function MonitoringDaerahBoard({
       [...scopedRegions].sort(compareByInputOrder),
     [scopedRegions]
   );
+
+  const tenantLabel = (id: string | null) =>
+    !id || id === "all"
+      ? "Semua Daerah"
+      : (tenantFilterOptions.find((t) => t.id === id)?.nama ?? "Semua Daerah");
 
   const kpi = useMemo(() => {
     const totalWilayah = scopedRegions.length;
@@ -351,10 +373,10 @@ export function MonitoringDaerahBoard({
   );
 
   return (
-    <div className="space-y-5">
+    <AdminPage className="space-y-5">
       {/* Page Header */}
       <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/40 bg-gold-50 px-3 py-1 text-[11px] font-semibold text-brand-gold-text">
             <Globe className="size-3.5" aria-hidden="true" />
             <span>
@@ -372,7 +394,7 @@ export function MonitoringDaerahBoard({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
           <div
             role="group"
             aria-label="Cakupan wilayah monitoring"
@@ -611,7 +633,9 @@ export function MonitoringDaerahBoard({
                 }
               >
                 <SelectTrigger className="h-10 min-w-[165px] rounded-xl border-line bg-white text-xs font-medium">
-                  <SelectValue placeholder="Filter kelengkapan" />
+                  <SelectValue placeholder="Filter kelengkapan">
+                    {(v: string | null) => COMPLETENESS_LABELS[v ?? "all"] ?? "Semua Kelengkapan"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Semua Kelengkapan</SelectItem>
@@ -626,7 +650,9 @@ export function MonitoringDaerahBoard({
                 onValueChange={(v) => setSortBy((v as SortOption) || "input_asc")}
               >
                 <SelectTrigger className="h-10 min-w-[180px] rounded-xl border-line bg-white text-xs font-medium">
-                  <SelectValue placeholder="Urutkan" />
+                  <SelectValue placeholder="Urutkan">
+                    {(v: string | null) => SORT_LABELS[v ?? "input_asc"] ?? "Urutkan"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="input_asc">Urut: Input Pertama</SelectItem>
@@ -951,7 +977,9 @@ export function MonitoringDaerahBoard({
                 onValueChange={(v) => setGaleriTenant(v ?? "all")}
               >
                 <SelectTrigger className="h-10 min-w-[190px] rounded-xl border-line bg-white text-xs font-medium">
-                  <SelectValue placeholder="Semua Daerah" />
+                  <SelectValue placeholder="Semua Daerah">
+                    {(v: string | null) => tenantLabel(v)}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Semua Daerah</SelectItem>
@@ -1106,7 +1134,9 @@ export function MonitoringDaerahBoard({
                 onValueChange={(v) => setMateriTenant(v ?? "all")}
               >
                 <SelectTrigger className="h-10 min-w-[190px] rounded-xl border-line bg-white text-xs font-medium">
-                  <SelectValue placeholder="Semua Daerah" />
+                  <SelectValue placeholder="Semua Daerah">
+                    {(v: string | null) => tenantLabel(v)}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Semua Daerah</SelectItem>
@@ -1255,7 +1285,9 @@ export function MonitoringDaerahBoard({
                 onValueChange={(v) => setNotulaTenant(v ?? "all")}
               >
                 <SelectTrigger className="h-10 min-w-[190px] rounded-xl border-line bg-white text-xs font-medium">
-                  <SelectValue placeholder="Semua Daerah" />
+                  <SelectValue placeholder="Semua Daerah">
+                    {(v: string | null) => tenantLabel(v)}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Semua Daerah</SelectItem>
@@ -1521,6 +1553,6 @@ export function MonitoringDaerahBoard({
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </AdminPage>
   );
 }

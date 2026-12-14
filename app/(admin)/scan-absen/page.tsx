@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AdminPage } from "@/components/motion/admin-motion";
 import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
@@ -27,7 +28,7 @@ async function ScanAbsenContent() {
   }));
 
   return (
-    <div className="space-y-3 md:space-y-5">
+    <AdminPage className="space-y-3 md:space-y-5">
       <div className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <p className="hidden text-[11px] font-bold tracking-wider text-brand-green-text uppercase md:block">
@@ -59,7 +60,7 @@ async function ScanAbsenContent() {
       </div>
 
       <QrScanner sessions={sessions} />
-    </div>
+    </AdminPage>
   );
 }
 

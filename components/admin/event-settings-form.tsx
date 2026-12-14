@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPage } from "@/components/motion/admin-motion";
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, ExternalLink, Link2, LoaderCircle, MapPin, Save } from "lucide-react";
@@ -107,7 +108,7 @@ export function EventSettingsForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="min-w-0 w-full space-y-6">
+    <AdminPage as="form" onSubmit={submit} noValidate className="min-w-0 w-full space-y-6">
       <div className="space-y-2">
         <Badge variant="secondary">{tenantName}</Badge>
         <h1 className="font-heading text-2xl font-semibold text-primary md:text-3xl">Pengaturan Acara</h1>
@@ -175,6 +176,6 @@ export function EventSettingsForm({
         </div>
       </fieldset>
       <div aria-live="polite" aria-atomic="true">{feedback && <p className={`text-sm ${feedback.success ? "text-primary" : "text-destructive"}`} role={feedback.success ? "status" : "alert"}>{feedback.text}</p>}</div>
-    </form>
+    </AdminPage>
   );
 }

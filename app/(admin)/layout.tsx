@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/admin/app-sidebar";
 import { AdminHeader } from "@/components/admin/admin-header";
+import { AdminSmoothScroll } from "@/components/motion/admin-motion";
 
 export const instant = false;
 
@@ -59,6 +60,7 @@ export default async function AdminLayout({
   ).length;
 
   return (
+    <AdminSmoothScroll>
     <SidebarProvider
       style={{ "--sidebar-width": "17.25rem" } as React.CSSProperties}
       className="bg-surface"
@@ -90,5 +92,6 @@ export default async function AdminLayout({
         </div>
       </SidebarInset>
     </SidebarProvider>
+    </AdminSmoothScroll>
   );
 }

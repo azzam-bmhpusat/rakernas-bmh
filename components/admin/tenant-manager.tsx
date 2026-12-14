@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPage } from "@/components/motion/admin-motion";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -228,7 +229,7 @@ export function TenantManager({ tenants, activeTenantSlug }: TenantManagerProps)
   }, [tenants]);
 
   return (
-    <div className="space-y-6">
+    <AdminPage className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="font-heading text-2xl font-bold text-primary sm:text-3xl">
@@ -607,6 +608,6 @@ export function TenantManager({ tenants, activeTenantSlug }: TenantManagerProps)
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </AdminPage>
   );
 }

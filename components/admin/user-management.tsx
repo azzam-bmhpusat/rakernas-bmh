@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPage } from "@/components/motion/admin-motion";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -503,7 +504,7 @@ export function UserManagement({
   const completePct = users.length > 0 ? Math.round((completeProfileCount / users.length) * 100) : 0;
 
   return (
-    <div className="space-y-5">
+    <AdminPage className="space-y-5">
       {/* Page Header */}
       <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1">
@@ -658,7 +659,7 @@ export function UserManagement({
 
       {/* Strip 4 KPI Cards (1 lebar + 2 sejajar di Mobile, 4 Kolom di Desktop) */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <div className="col-span-2 flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5 lg:col-span-1">
+        <div className="col-span-2 flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0 lg:col-span-1">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-ink-muted">Total User</span>
             <span className="hidden size-8 shrink-0 items-center justify-center rounded-[10px] bg-green-100/60 text-brand-green-text sm:flex">
@@ -673,7 +674,7 @@ export function UserManagement({
           </span>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-ink-muted">Sudah Ada Kamar</span>
             <span className="hidden size-8 shrink-0 items-center justify-center rounded-[10px] bg-surface text-primary sm:flex">
@@ -688,7 +689,7 @@ export function UserManagement({
           </span>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-ink-muted">Profil Lengkap</span>
             <span className="hidden size-8 shrink-0 items-center justify-center rounded-[10px] bg-gold-50 text-brand-gold-text sm:flex">
@@ -1061,7 +1062,7 @@ export function UserManagement({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </AdminPage>
   );
 }
 

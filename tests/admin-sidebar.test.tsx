@@ -24,6 +24,7 @@ describe("Sidebar administrasi", () => {
       "/kelola-konten/rundown",
       "/kelola-konten/dress-code",
       "/kelola-konten/fasilitas",
+      "/kelola-konten/kamar-hotel",
       "/manajemen-user",
       "/pengaturan",
       "/admin/qr",
@@ -50,6 +51,7 @@ describe("Sidebar administrasi", () => {
       "/kelola-konten/rundown",
       "/kelola-konten/dress-code",
       "/kelola-konten/fasilitas",
+      "/kelola-konten/kamar-hotel",
       "/surabaya/display",
       "/admin/verifikasi-qr",
       "/manajemen-user",
@@ -62,6 +64,23 @@ describe("Sidebar administrasi", () => {
     for (const hidden of ["/monitoring-daerah", "/kelola-daerah", "/admin/qr", "/admin/qr/live", "/display-absen", "/surabaya/display-absen", "/absen"]) {
       expect(html).not.toContain(`href="${hidden}"`);
     }
+  });
+
+  it("Informasi Kamar Hotel menjadi menu mandiri di antara Kelola Publikasi dan Kelola Konten", () => {
+    navigation.pathname = "/kelola-konten/kamar-hotel";
+    const html = renderSidebar({ isSuperAdmin: true });
+    const panels = [...html.matchAll(/data-slot="collapsible-panel"[\s\S]*?<\/div>/g)];
+    expect(panels.some((m) => m[0].includes('href="/kelola-konten/kamar-hotel"'))).toBe(false);
+    const link = [...html.matchAll(/<a\b[^>]*>/g)].map(([t]) => t).find((t) => t.includes('href="/kelola-konten/kamar-hotel"'));
+    expect(link).toContain('aria-current="page"');
+    const at = (text: string) => html.indexOf(text);
+    expect(at("Kelola Publikasi")).toBeLessThan(at("Informasi Kamar Hotel"));
+    expect(at("Informasi Kamar Hotel")).toBeLessThan(at(">Kelola Konten<"));
+    const kontenButton = [...html.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)]
+      .map(([tag]) => tag)
+      .find((tag) => tag.includes('data-slot="collapsible-trigger"') && tag.includes(">Kelola Konten<"));
+    expect(kontenButton).toContain('aria-expanded="false"');
+    navigation.pathname = "/dashboard";
   });
 
   it.each([

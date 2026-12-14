@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPage } from "@/components/motion/admin-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -121,7 +122,7 @@ export function MonitoringDaerahDetail({
   }, [participants, selectedSessionId, participantMode, participantSearch]);
 
   return (
-    <div className="space-y-5">
+    <AdminPage className="space-y-5">
       {/* Header */}
       <div className="space-y-3">
         <Link
@@ -435,7 +436,12 @@ export function MonitoringDaerahDetail({
                     onValueChange={(v) => setSelectedSessionId(v ?? "all")}
                   >
                     <SelectTrigger className="h-10 min-w-[190px] rounded-xl border-line bg-white text-xs font-medium">
-                      <SelectValue placeholder="Semua Sesi" />
+                      <SelectValue placeholder="Semua Sesi">
+                        {(v: string | null) => {
+                          const s = detail.sessions.find((x) => String(x.id) === v);
+                          return s ? `Hari ${s.hari} — ${s.nama}` : "Semua Sesi";
+                        }}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Semua Sesi</SelectItem>
@@ -875,6 +881,6 @@ export function MonitoringDaerahDetail({
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </AdminPage>
   );
 }

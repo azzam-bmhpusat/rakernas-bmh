@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPage } from "@/components/motion/admin-motion";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -94,7 +95,7 @@ export function RundownManager({
   };
 
   return (
-    <div className="space-y-5">
+    <AdminPage className="space-y-5">
       {/* Page Header */}
       <header className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
@@ -512,7 +513,7 @@ export function RundownManager({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </AdminPage>
   );
 }
 
