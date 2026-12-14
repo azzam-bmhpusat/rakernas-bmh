@@ -44,15 +44,15 @@ export function PublikasiHero({
         <h1 className="mt-4 font-heading text-3xl font-bold tracking-tight sm:text-4xl md:text-[52px] md:leading-[1.1]">{title}</h1>
         <p className="mt-3 max-w-2xl text-sm text-white/80 md:text-lg">{description}</p>
         {stats && stats.length > 0 && (
-          <dl className="mt-7 flex flex-wrap gap-x-7 gap-y-4">
+          <dl className="mt-7 flex gap-x-3 sm:flex-wrap sm:gap-x-7 sm:gap-y-4">
             {stats.map(({ icon: Icon, value, label }) => (
-              <div key={label} className="flex items-center gap-3">
-                <span className="flex size-11 items-center justify-center rounded-2xl bg-white/10 text-brand-gold-soft ring-1 ring-white/15 backdrop-blur-sm">
-                  <Icon className="size-5" aria-hidden />
+              <div key={label} className="flex min-w-0 items-center gap-2 sm:gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-brand-gold-soft ring-1 ring-white/15 backdrop-blur-sm sm:size-11 sm:rounded-2xl">
+                  <Icon className="size-4 sm:size-5" aria-hidden />
                 </span>
                 <div className="flex flex-col-reverse">
                   <dt className="mt-1 text-xs text-white/70">{label}</dt>
-                  <dd className="text-2xl leading-none font-bold tabular-nums">{value}</dd>
+                  <dd className="text-xl leading-none font-bold tabular-nums sm:text-2xl">{value}</dd>
                 </div>
               </div>
             ))}

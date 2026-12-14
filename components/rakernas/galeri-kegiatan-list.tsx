@@ -26,7 +26,7 @@ export function GaleriKegiatanList({ albums }: { albums: AlbumKegiatan[] }) {
     .filter((g) => g.items.length > 0);
 
   return (
-    <div className="space-y-10 md:space-y-14">
+    <div className="space-y-6 md:space-y-14">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div role="group" aria-label="Filter hari" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 no-scrollbar">
           <Chip active={hari === null} onClick={() => setHari(null)}>Semua</Chip>
@@ -43,12 +43,12 @@ export function GaleriKegiatanList({ albums }: { albums: AlbumKegiatan[] }) {
 
       {hari === null && !needle && (
         <section aria-label="Album unggulan" className="grid overflow-hidden rounded-[28px] bg-brand-green-deep text-white shadow-lg lg:grid-cols-[1fr_440px]">
-          <div className="p-1.5 sm:grid sm:aspect-[16/9] sm:grid-cols-3 sm:grid-rows-2 sm:gap-1.5 lg:aspect-auto lg:min-h-[400px]">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] sm:col-span-2 sm:row-span-2 sm:aspect-auto">
+          <div className="grid aspect-[4/3] grid-cols-3 grid-rows-2 gap-1.5 p-1.5 sm:aspect-[16/9] lg:aspect-auto lg:min-h-[400px]">
+            <div className="relative col-span-2 row-span-2 overflow-hidden rounded-[22px]">
               <Image src={featured.cover} alt={featured.judul} fill priority sizes="(min-width: 1024px) 520px, 100vw" className="object-cover" />
             </div>
             {others.map((a, i) => (
-              <div key={a.judul} className="relative hidden overflow-hidden rounded-[22px] sm:block">
+              <div key={a.judul} className="relative overflow-hidden rounded-[22px]">
                 <Image src={a.cover} alt="" fill sizes="240px" className="object-cover" />
                 {i === others.length - 1 && (
                   <span className="absolute inset-0 flex flex-col items-center justify-center bg-brand-green-night/60 text-center">
