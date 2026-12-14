@@ -94,6 +94,7 @@ const ADMIN_PATHS = [
   "/kelola-sesi-acara",
   "/kelola-konten",
   "/kelola-daerah",
+  "/monitoring-daerah",
   "/pengaturan",
   "/manajemen-user",
   "/admin",
@@ -166,9 +167,10 @@ function guard(
       forbiddenUrl.search = "?error=forbidden";
       return NextResponse.redirect(forbiddenUrl);
     }
-    // /kelola-daerah dan /admin/qr* hanya untuk Super Admin Pusat; Admin Daerah dikembalikan ke /dashboard.
+    // /kelola-daerah, /monitoring-daerah, dan /admin/qr* hanya untuk Super Admin Pusat; Admin Daerah dikembalikan ke /dashboard.
     if (
       (pathname.startsWith("/kelola-daerah") ||
+        pathname.startsWith("/monitoring-daerah") ||
         pathname === "/admin/qr" ||
         pathname.startsWith("/admin/qr/")) &&
       !isSuperAdmin

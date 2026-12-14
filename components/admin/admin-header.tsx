@@ -19,6 +19,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 
 const PAGE_META: Record<string, { group: string; label: string }> = {
   "/dashboard": { group: "Administrasi", label: "Dashboard Analitik" },
+  "/monitoring-daerah": { group: "Administrasi", label: "Monitoring Daerah" },
   "/kelola-daerah": { group: "Administrasi", label: "Kelola Daerah" },
   "/manajemen-user": { group: "Administrasi", label: "Manajemen User" },
   "/pengaturan": { group: "Administrasi", label: "Pengaturan" },

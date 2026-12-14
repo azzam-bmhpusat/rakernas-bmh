@@ -5,6 +5,12 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminContext } from "@/lib/auth/admin-context";
 import { tenantDisplayPath } from "@/lib/tenant";
+import { getNationalMonitoringData } from "@/lib/monitoring-daerah-server";
+import {
+  NationalMonitoringChart,
+  type NationalChartRow,
+} from "@/components/admin/national-monitoring-chart";
+import type { NationalMonitoringOverview } from "@/lib/monitoring-daerah";
 import {
   DashboardStatCards,
   SessionBarChart,
@@ -21,7 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatToWibDateTime } from "@/lib/csv";
-import { Clock, Activity, Monitor, Globe, Building2, ScanLine } from "lucide-react";
+import { Clock, Activity, Monitor, Globe, Building2, ScanLine, BarChart3 } from "lucide-react";
 
 function DashboardSkeleton() {
   return (
@@ -57,6 +63,26 @@ function DashboardSkeleton() {
   );
 }
 
+function toChartRows(overview: NationalMonitoringOverview): NationalChartRow[] {
+  return overview.regions
+    .filter((r) => !r.isPusat)
+    .map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      nama: r.nama,
+      pesertaTotal: r.pesertaTotal,
+      pesertaHadirUnik: r.pesertaHadirUnik,
+      kehadiranPct: r.kehadiranPct,
+      albumCount: r.albumCount,
+      albumPhotoSum: r.albumPhotoSum,
+      contributionCount: r.contributionCount,
+      materiCount: r.materiCount,
+      notulaCount: r.notulaCount,
+      notulaFinalCount: r.notulaFinalCount,
+      completenessScore: r.completenessScore,
+    }));
+}
+
 async function DashboardContent() {
   await connection();
   const ctx = await getAdminContext({ allowAllScope: true });
@@ -65,18 +91,21 @@ async function DashboardContent() {
   const db = createAdminClient();
 
   if (ctx.isAllScope) {
-    const [sessRes, guestsRes, attendancesRes] = await Promise.all([
+    const [sessRes, guestsRes, attendancesRes, monitoring] = await Promise.all([
       db.from("sessions").select("id, tenant_id, is_active"),
       db.from("profiles").select("id, tenant_id, role").not("nama", "is", null),
       db
         .from("attendances")
         .select("id, tenant_id, session_id, nama, perwakilan_daerah, is_walk_in, checked_in_at")
         .order("checked_in_at", { ascending: false }),
+      getNationalMonitoringData(ctx.allTenants),
     ]);
 
     const rawSessions = sessRes.data || [];
     const rawGuests = guestsRes.data || [];
     const rawAttendances = attendancesRes.data || [];
+
+    const chartRows = toChartRows(monitoring);
 
     const tenantById = new Map(ctx.allTenants.map((t) => [t.id, t]));
     const guestCountByTenant = new Map<string, number>();
@@ -159,13 +188,22 @@ async function DashboardContent() {
             </p>
           </div>
 
-          <Link
-            href="/kelola-daerah"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-brand-green-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-[42px]"
-          >
-            <Building2 className="size-4" aria-hidden="true" />
-            <span>Kelola Daerah &amp; Admin</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/monitoring-daerah"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 text-xs font-semibold text-primary shadow-2xs transition-colors hover:border-ring hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-[42px]"
+            >
+              <BarChart3 className="size-4 text-brand-green-text" aria-hidden="true" />
+              <span>Monitoring Daerah</span>
+            </Link>
+            <Link
+              href="/kelola-daerah"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-brand-green-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-[42px]"
+            >
+              <Building2 className="size-4" aria-hidden="true" />
+              <span>Kelola Daerah &amp; Admin</span>
+            </Link>
+          </div>
         </div>
 
         <DashboardStatCards
@@ -177,6 +215,8 @@ async function DashboardContent() {
           activeSessionsCount={activeSessionsCount}
           sessionsCount={rawSessions.length}
         />
+
+        <NationalMonitoringChart rows={chartRows} />
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
           <NationalRegionStatsCard rows={regionRows} />
@@ -238,7 +278,8 @@ async function DashboardContent() {
   const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
   const tenantId = activeTenant.id;
 
-  const [sessRes, guestsRes, attendancesRes] = await Promise.all([
+  const showRegionChart = ctx.isSuperAdmin && activeTenant.isPusat;
+  const [sessRes, guestsRes, attendancesRes, regionChartRows] = await Promise.all([
     db
       .from("sessions")
       .select("id, slug, nama, tanggal, hari, is_active")
@@ -255,6 +296,9 @@ async function DashboardContent() {
       .select("id, session_id, guest_id, nama, perwakilan_daerah, is_walk_in, checked_in_at")
       .eq("tenant_id", tenantId)
       .order("checked_in_at", { ascending: false }),
+    showRegionChart
+      ? getNationalMonitoringData(ctx.allTenants).then(toChartRows)
+      : Promise.resolve<NationalChartRow[]>([]),
   ]);
 
   const rawSessions = sessRes.data || [];
@@ -385,6 +429,8 @@ async function DashboardContent() {
         uniqueDaerahCount={uniqueDaerahCount}
         activeSessionLabel={activeSessionLabel}
       />
+
+      {showRegionChart && <NationalMonitoringChart rows={regionChartRows} />}
 
       {/* Sesi Berlangsung di Mobile (< xl) */}
       <div className="xl:hidden">

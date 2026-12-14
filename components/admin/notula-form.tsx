@@ -94,7 +94,7 @@ export function NotulaForm({
               >
                 <Field
                   field={f}
-                  defaultValue={initial[f.name] ?? (f.name === "urutan" ? "0" : "")}
+                  defaultValue={initial[f.name] ?? ""}
                   error={errors[f.name]}
                   isEdit={Boolean(initialRow)}
                 />

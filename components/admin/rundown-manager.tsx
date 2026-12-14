@@ -436,7 +436,6 @@ export function RundownManager({
           key={dayModal === "new" ? "new-day" : `edit-day-${dayModal.id}`}
           day={dayModal === "new" ? null : dayModal}
           nextDayNumber={(days.reduce((max, d) => Math.max(max, d.dayNumber), 0)) + 1}
-          nextUrutan={(days.reduce((max, d) => Math.max(max, d.urutan), 0)) + 1}
           onClose={() => setDayModal(null)}
           onSaved={() => {
             setDayModal(null);
@@ -450,9 +449,6 @@ export function RundownManager({
           key={itemModal.item ? `edit-item-${itemModal.item.id}` : `new-item-${itemModal.dayId}`}
           dayId={itemModal.dayId}
           item={itemModal.item}
-          nextUrutan={
-            ((days.find((d) => d.id === itemModal.dayId)?.items.reduce((m, it) => Math.max(m, it.urutan), 0)) ?? 0) + 1
-          }
           onClose={() => setItemModal(null)}
           onSaved={() => {
             setItemModal(null);
@@ -523,20 +519,17 @@ export function RundownManager({
 function DayFormDialog({
   day,
   nextDayNumber,
-  nextUrutan,
   onClose,
   onSaved,
 }: {
   day: RundownDayView | null;
   nextDayNumber: number;
-  nextUrutan: number;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const [dayNumber, setDayNumber] = useState(String(day?.dayNumber ?? Math.min(30, nextDayNumber)));
   const [label, setLabel] = useState(day?.label ?? `Hari ${Math.min(30, nextDayNumber)}`);
   const [tanggal, setTanggal] = useState(day?.tanggal ?? "");
-  const [urutan, setUrutan] = useState(String(day?.urutan ?? nextUrutan));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isPending, startTransition] = useTransition();
 
@@ -548,7 +541,6 @@ function DayFormDialog({
         dayNumber: Number(dayNumber),
         label,
         tanggal: tanggal || null,
-        urutan: Number(urutan) || 0,
       });
       if (!res.success) {
         setErrors(res.fieldErrors ?? {});
@@ -572,7 +564,7 @@ function DayFormDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="day-number">Hari Ke- *</Label>
               <Input
@@ -585,17 +577,6 @@ function DayFormDialog({
                 className="h-11 rounded-xl"
               />
               {errors.dayNumber && <p className="text-xs text-danger">{errors.dayNumber}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="day-order">Urutan Tampil</Label>
-              <Input
-                id="day-order"
-                type="number"
-                min={0}
-                value={urutan}
-                onChange={(e) => setUrutan(e.target.value)}
-                className="h-11 rounded-xl"
-              />
             </div>
           </div>
 
@@ -644,13 +625,11 @@ function DayFormDialog({
 function ItemFormDialog({
   dayId,
   item,
-  nextUrutan,
   onClose,
   onSaved,
 }: {
   dayId: number;
   item: RundownItemView | null;
-  nextUrutan: number;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -663,7 +642,6 @@ function ItemFormDialog({
     item?.pic && item.pic.length > 0 ? item.pic : [{ role: "", name: "" }],
   );
   const [isCore, setIsCore] = useState(Boolean(item?.core));
-  const [urutan, setUrutan] = useState(String(item?.urutan ?? nextUrutan));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isPending, startTransition] = useTransition();
 
@@ -688,7 +666,6 @@ function ItemFormDialog({
         details,
         pic: cleanedPics,
         isCore,
-        urutan: Number(urutan) || 0,
       });
       if (!res.success) {
         setErrors(res.fieldErrors ?? {});
@@ -712,7 +689,7 @@ function ItemFormDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="item-waktu">Waktu *</Label>
               <Input
@@ -723,17 +700,6 @@ function ItemFormDialog({
                 className="h-11 rounded-xl"
               />
               {errors.waktu && <p className="text-xs text-danger">{errors.waktu}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="item-urutan">Urutan Tampil</Label>
-              <Input
-                id="item-urutan"
-                type="number"
-                min={0}
-                value={urutan}
-                onChange={(e) => setUrutan(e.target.value)}
-                className="h-11 rounded-xl"
-              />
             </div>
           </div>
 

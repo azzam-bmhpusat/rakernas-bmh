@@ -31,6 +31,7 @@ export const RESERVED_TENANT_SLUGS = new Set([
   "kelola-sesi-acara",
   "kelola-konten",
   "kelola-daerah",
+  "monitoring-daerah",
   "manajemen-user",
   "pengaturan",
   "_next",

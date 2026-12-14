@@ -35,8 +35,6 @@ export type KindConfig = {
   fields: FieldConfig[];
 };
 
-const urutan: FieldConfig = { name: "urutan", label: "Urutan tampil", type: "number", hint: "Angka kecil tampil lebih dulu." };
-
 export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
   room: {
     title: "Kamar",
@@ -46,7 +44,6 @@ export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
       { name: "nomor", label: "Nomor kamar", type: "text", required: true, placeholder: "301" },
       { name: "lantai", label: "Lantai", type: "number", required: true },
       { name: "kapasitas", label: "Kapasitas penghuni", type: "number", required: true },
-      urutan,
     ],
   },
   info: {
@@ -56,7 +53,6 @@ export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
     fields: [
       { name: "judul", label: "Judul", type: "text", required: true },
       { name: "isi", label: "Isi", type: "textarea", required: true },
-      urutan,
     ],
   },
   album: {
@@ -70,9 +66,8 @@ export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
       { name: "jumlahFoto", label: "Jumlah foto", type: "number", required: true, colSpan: 3 },
       { name: "lokasi", label: "Lokasi", type: "text", required: true, colSpan: 6 },
       { name: "cover", label: "Foto sampul", type: "image", colSpan: 6, hint: "Semua format gambar, termasuk HEIC dari iPhone. Foto besar otomatis diperkecil. Kosongkan saat edit untuk memakai sampul lama." },
-      { name: "deskripsi", label: "Deskripsi", type: "textarea", colSpan: 5, rows: 2 },
-      { name: "driveUrl", label: "Link (Google Drive atau lainnya)", type: "url", colSpan: 5, placeholder: "https://drive.google.com/…", hint: "Kosongkan bila belum ada; tombol di halaman publik nonaktif." },
-      { ...urutan, colSpan: 2 },
+      { name: "deskripsi", label: "Deskripsi", type: "textarea", colSpan: 6, rows: 2 },
+      { name: "driveUrl", label: "Link (Google Drive atau lainnya)", type: "url", colSpan: 6, placeholder: "https://drive.google.com/…", hint: "Kosongkan bila belum ada; tombol di halaman publik nonaktif." },
     ],
   },
   materi: {
@@ -89,9 +84,8 @@ export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
       { name: "waktu", label: "Jam mulai", type: "text", placeholder: "08.30", colSpan: 3 },
       { name: "format", label: "Format", type: "select", options: ["PDF", "PPTX"], required: true, colSpan: 3 },
       { name: "ukuran", label: "Ukuran file", type: "text", placeholder: "3,2 MB", colSpan: 3 },
-      { name: "deskripsi", label: "Deskripsi", type: "textarea", colSpan: 5, rows: 2 },
-      { name: "driveUrl", label: "Link (Google Drive atau lainnya)", type: "url", colSpan: 5, placeholder: "https://drive.google.com/…", hint: "Kosongkan bila belum ada; tombol di halaman publik nonaktif." },
-      { ...urutan, colSpan: 2 },
+      { name: "deskripsi", label: "Deskripsi", type: "textarea", colSpan: 6, rows: 2 },
+      { name: "driveUrl", label: "Link (Google Drive atau lainnya)", type: "url", colSpan: 6, placeholder: "https://drive.google.com/…", hint: "Kosongkan bila belum ada; tombol di halaman publik nonaktif." },
     ],
   },
   notula: {
@@ -108,46 +102,42 @@ export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
       { name: "sesi", label: "Narasumber", type: "sesi", hint: "Isi tema, nama narasumber, dan isi. Klik \"Tambah narasumber\" untuk menambah." },
       { name: "status", label: "Status", type: "select", options: ["Final", "Draf"], required: true },
       { name: "driveUrl", label: "Link (Google Drive atau lainnya)", type: "url", placeholder: "https://drive.google.com/…", hint: "Kosongkan bila belum ada; tombol di halaman publik nonaktif." },
-      urutan,
     ],
   },
   highlight: {
     title: "Keputusan Kunci",
     singular: "poin keputusan kunci",
-    columns: [{ name: "nilai", label: "Nilai" }, { name: "label", label: "Keterangan" }, { name: "urutan", label: "Urutan" }],
+    columns: [{ name: "nilai", label: "Nilai" }, { name: "label", label: "Keterangan" }],
     fields: [
       { name: "nilai", label: "Nilai", type: "text", required: true, placeholder: "18%", hint: "Angka singkat yang ditonjolkan, maks. 20 karakter." },
       { name: "label", label: "Keterangan", type: "text", required: true, placeholder: "Kenaikan target penghimpunan 2027" },
-      urutan,
     ],
   },
   dresscode: {
     title: "Dress Code",
     singular: "dress code",
-    columns: [{ name: "imagePath", label: "Foto", type: "image" }, { name: "dayLabel", label: "Hari / Judul" }, { name: "description", label: "Deskripsi" }, { name: "urutan", label: "Urutan" }],
+    columns: [{ name: "imagePath", label: "Foto", type: "image" }, { name: "dayLabel", label: "Hari / Judul" }, { name: "description", label: "Deskripsi" }],
     fields: [
       { name: "dayLabel", label: "Hari / Judul", type: "text", required: true, placeholder: "Hari Pertama" },
       { name: "description", label: "Deskripsi busana", type: "textarea", required: true, placeholder: "Kemeja lengan panjang + Jas + Songkok Nasional." },
       { name: "image", label: "Foto busana", type: "image", required: true, hint: "Format JPG, PNG, WebP, atau HEIC. Kosongkan saat edit untuk mempertahankan foto lama." },
-      urutan,
     ],
   },
   facility: {
     title: "Fasilitas",
     singular: "fasilitas",
-    columns: [{ name: "imagePath", label: "Foto", type: "image" }, { name: "caption", label: "Nama" }, { name: "urutan", label: "Urutan" }],
+    columns: [{ name: "imagePath", label: "Foto", type: "image" }, { name: "caption", label: "Nama" }],
     fields: [
       { name: "caption", label: "Nama fasilitas", type: "text", required: true, placeholder: "Ruang Acara" },
       { name: "description", label: "Keterangan singkat", type: "textarea", placeholder: "Opsional, tampil saat foto diperbesar." },
       { name: "image", label: "Foto fasilitas (rasio potret 3:4)", type: "image", required: true, hint: "Format JPG, PNG, WebP, atau HEIC. Kosongkan saat edit untuk mempertahankan foto lama." },
       { name: "credit", label: "Kredit foto (opsional)", type: "text", placeholder: "Contoh: Dok. Panitia" },
-      urutan,
     ],
   },
   explore: {
     title: "Tempat Jelajah Sekitar",
     singular: "tempat jelajah",
-    columns: [{ name: "imagePath", label: "Foto", type: "image" }, { name: "caption", label: "Nama tempat" }, { name: "mapsQuery", label: "Peta" }, { name: "urutan", label: "Urutan" }],
+    columns: [{ name: "imagePath", label: "Foto", type: "image" }, { name: "caption", label: "Nama tempat" }, { name: "mapsQuery", label: "Peta" }],
     fields: [
       { name: "caption", label: "Nama tempat", type: "text", required: true, placeholder: "M Bloc Space" },
       { name: "description", label: "Deskripsi tempat", type: "textarea", placeholder: "Penjelasan singkat mengenai daya tarik lokasi ini." },
@@ -155,7 +145,6 @@ export const CONTENT_KINDS: Record<ContentKind, KindConfig> = {
       { name: "highlights", label: "Poin 'Ada apa di sini'", type: "lines", placeholder: "Panggung musik & seni\nKafe & restoran\nGaleri seni", hint: "Satu poin per baris (maks. 20 poin)." },
       { name: "mapsQuery", label: "Kata kunci pencarian Google Maps", type: "text", placeholder: "M Bloc Space, Jl. Panglima Polim, Jakarta Selatan", hint: "Digunakan untuk tombol 'Lihat Lokasi di Google Maps'." },
       { name: "credit", label: "Kredit foto (opsional)", type: "text", placeholder: "Foto: Wikimedia Commons" },
-      urutan,
     ],
   },
 };
