@@ -174,9 +174,10 @@ describe("konten dinamis: wiring", () => {
     const sidebar = read("components", "admin", "app-sidebar.tsx");
     expect(sidebar).toContain('label: "Kelola Konten"');
     expect(sidebar).toContain('label: "Kelola Publikasi"');
-    for (const href of ["rundown", "dress-code", "fasilitas", "kamar-hotel", "foto-galeri", "materi-presentasi", "notula-rapat"]) {
+    for (const href of ["rundown", "dress-code", "fasilitas", "foto-galeri", "materi-presentasi", "notula-rapat"]) {
       expect(sidebar).toContain(`href: "/kelola-konten/${href}"`);
     }
+    expect(sidebar).toContain('const HOTEL_HREF = "/kelola-konten/kamar-hotel"');
   });
 
   it("server action konten mensyaratkan admin dan membersihkan cache", () => {

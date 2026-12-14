@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPage } from "@/components/motion/admin-motion";
 import { useState, useMemo, useTransition } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -291,7 +292,7 @@ export function AttendanceRekapTable({
   };
 
   return (
-    <div className="space-y-5">
+    <AdminPage className="space-y-5">
       {/* Page Header + Menubar Ekspor & Hapus */}
       <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1">
@@ -815,6 +816,6 @@ export function AttendanceRekapTable({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </AdminPage>
   );
 }

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import { logoutAdmin } from "@/app/admin/actions";
 import {
-  ArrowUpRight, BookOpen, ChevronDown, ChevronRight, FilePen, LayoutDashboard,
+  ArrowUpRight, BedDouble, BookOpen, ChevronDown, ChevronRight, FilePen, LayoutDashboard,
   LogOut, Monitor, QrCode, ScanLine, Settings, ShieldCheck, Users, X, type LucideIcon,
 } from "lucide-react";
 import { tenantDisplayPath } from "@/lib/tenant";
@@ -56,6 +56,8 @@ const subNavButtonClass =
 const subSessionClass =
   "relative h-auto min-h-10 flex-1 gap-2 rounded-[10px] px-2.5 py-2 text-[12px] text-[#D5F5E6]/85 transition-colors duration-150 " +
   "hover:bg-white/10 hover:text-white";
+
+const HOTEL_HREF = "/kelola-konten/kamar-hotel";
 
 export function AppSidebar({
   attendancesCount,
@@ -135,7 +137,6 @@ export function AppSidebar({
         { label: "Rundown Acara", href: "/kelola-konten/rundown" },
         { label: "Dress Code", href: "/kelola-konten/dress-code" },
         { label: "Fasilitas & Jelajah", href: "/kelola-konten/fasilitas" },
-        { label: "Informasi Kamar Hotel", href: "/kelola-konten/kamar-hotel" },
       ],
     },
     {
@@ -233,8 +234,8 @@ export function AppSidebar({
                 const isOpen = openOverrides[group.label] ?? hasActive;
 
                 return (
+                  <Fragment key={group.label}>
                   <Collapsible
-                    key={group.label}
                     open={isOpen}
                     onOpenChange={(open) =>
                       setOpenOverrides((prev) => ({ ...prev, [group.label]: open }))
@@ -365,6 +366,9 @@ export function AppSidebar({
                       </SidebarMenuSub>
                     </CollapsibleContent>
                   </Collapsible>
+                  {group.label === "Kelola Publikasi" &&
+                    renderStandalone("Informasi Kamar Hotel", HOTEL_HREF, BedDouble)}
+                  </Fragment>
                 );
               })}
               {renderStandalone("Pengaturan", "/pengaturan", Settings)}

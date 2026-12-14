@@ -40,3 +40,13 @@ describe("animasi sidebar", () => {
     expect(sb).toContain("data-[side=left]:data-starting-style:translate-x-[-100%]");
   });
 });
+
+describe("label select monitoring", () => {
+  it("select menampilkan nama, bukan nilai mentah (id/kode)", () => {
+    const board = read("components/admin/monitoring-daerah-board.tsx");
+    expect(board).toContain("COMPLETENESS_LABELS");
+    expect(board).toContain("SORT_LABELS");
+    expect(board).not.toContain('<SelectValue placeholder="Semua Daerah" />');
+    expect(board).not.toContain('<SelectValue placeholder="Urutkan" />');
+  });
+});

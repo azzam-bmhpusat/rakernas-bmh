@@ -32,7 +32,7 @@ const PAGE_META: Record<string, { group: string; label: string }> = {
   "/kelola-konten/rundown": { group: "Kelola Konten", label: "Rundown Acara" },
   "/kelola-konten/dress-code": { group: "Kelola Konten", label: "Dress Code" },
   "/kelola-konten/fasilitas": { group: "Kelola Konten", label: "Fasilitas & Jelajah" },
-  "/kelola-konten/kamar-hotel": { group: "Kelola Konten", label: "Kamar Hotel" },
+  "/kelola-konten/kamar-hotel": { group: "Hotel", label: "Informasi Kamar Hotel" },
   "/kelola-konten/foto-galeri": { group: "Kelola Publikasi", label: "Galeri Kegiatan" },
   "/kelola-konten/materi-presentasi": { group: "Kelola Publikasi", label: "Materi" },
   "/kelola-konten/notula-rapat/baru": { group: "Kelola Publikasi", label: "Buat Notula Rapat" },

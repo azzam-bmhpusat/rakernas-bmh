@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPage } from "@/components/motion/admin-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
@@ -127,7 +128,7 @@ export function FacilityExploreManager({
   };
 
   return (
-    <section className="space-y-5">
+    <AdminPage as="section" className="space-y-5">
       <header className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <p className="text-[11px] font-bold tracking-wider text-brand-green-text uppercase">
@@ -578,6 +579,6 @@ export function FacilityExploreManager({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </AdminPage>
   );
 }

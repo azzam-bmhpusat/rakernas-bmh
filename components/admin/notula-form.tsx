@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPage } from "@/components/motion/admin-motion";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -52,7 +53,7 @@ export function NotulaForm({
   };
 
   return (
-    <div className="min-w-0 w-full space-y-6">
+    <AdminPage className="min-w-0 w-full space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           {tenantName && (
@@ -141,6 +142,6 @@ export function NotulaForm({
           </Button>
         </div>
       </form>
-    </div>
+    </AdminPage>
   );
 }

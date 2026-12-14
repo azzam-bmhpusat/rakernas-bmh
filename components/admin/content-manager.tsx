@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPage } from "@/components/motion/admin-motion";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -234,7 +235,7 @@ export function ContentManager({
   );
 
   return (
-    <section className="space-y-5">
+    <AdminPage as="section" className="space-y-5">
       {/* Page Header (jika dipakai sebagai halaman utama) */}
       {pageTitle ? (
         <header className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
@@ -1074,7 +1075,7 @@ export function ContentManager({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </AdminPage>
   );
 }
 
