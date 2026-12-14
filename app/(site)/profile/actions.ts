@@ -3,10 +3,11 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { selfProfileSchema } from "@/lib/profile-contact";
+import { selfProfileSchemaFor } from "@/lib/profile-contact";
 import { AVATAR_BUCKET, avatarFileError, avatarObjectPath } from "@/lib/avatar";
 import { CONTENT_TAGS } from "@/lib/content/schema";
 import { toUserRole } from "@/lib/user-schema";
+import { getTenantById } from "@/lib/tenant-server";
 
 export interface ProfileActionResult {
   success: boolean;
@@ -38,7 +39,7 @@ export async function updateProfile(
   // Role `user` (belum peserta) tidak boleh mengisi data peserta: `nama` membuat profil tampil publik.
   const { data: account, error: roleError } = await createAdminClient()
     .from("profiles")
-    .select("role")
+    .select("role, tenant_id")
     .eq("id", user.id)
     .maybeSingle();
   if (roleError) return { success: false, error: "Terjadi kesalahan saat menyimpan profil." };
@@ -49,14 +50,20 @@ export async function updateProfile(
     };
   }
 
-  const parsed = selfProfileSchema.safeParse(Object.fromEntries(FIELDS.map((f) => [f, formData.get(f)?.toString() ?? ""])));
+  // Akun daerah tidak mengisi rencana kedatangan & ukuran baju (tidak dibaca dan tidak ditimpa).
+  const tenant = account?.tenant_id ? await getTenantById(account.tenant_id) : null;
+  const isPusat = tenant?.isPusat !== false;
+  const fields = FIELDS.filter((f) => isPusat || (f !== "ukuran_baju" && f !== "rencana_kedatangan"));
+  const parsed = selfProfileSchemaFor(isPusat).safeParse(
+    Object.fromEntries(fields.map((f) => [f, formData.get(f)?.toString() ?? ""]))
+  );
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
   }
-  const fields = parsed.data;
+  const values = parsed.data;
 
   try {
-    const { error } = await createAdminClient().from("profiles").update(fields).eq("id", user.id);
+    const { error } = await createAdminClient().from("profiles").update(values).eq("id", user.id);
     if (error) {
       if (error.code === "23505") {
         return { success: false, error: "Peserta dengan nama dan perwakilan daerah ini sudah terdaftar." };

@@ -35,8 +35,8 @@ export function ProfileBody({ children }: { children: ReactNode }) {
 
 export function ProfileParticipantLayout({ summary, form }: { summary: ReactNode; form: ReactNode }) {
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,380fr)_minmax(0,792fr)] lg:items-start lg:gap-7">
-      <aside className="min-w-0 space-y-4">{summary}</aside>
+    <div className={cn("grid gap-5 lg:items-start lg:gap-7", summary && "lg:grid-cols-[minmax(0,380fr)_minmax(0,792fr)]")}>
+      {summary && <aside className="min-w-0 space-y-4">{summary}</aside>}
       <div className="min-w-0 rounded-3xl border border-line bg-white shadow-sm">{form}</div>
     </div>
   );
@@ -70,12 +70,8 @@ export function ArrivalsLink() {
   );
 }
 
-/**
- * Lokasi penginapan di luar hari acara. Dengan `showArrivalsLink` (halaman profil),
- * kartu juga menampilkan tautan ke daftar kedatangan peserta.
- * `children` dirender di bawah daftar (mis. slot tombol kedatangan di beranda).
- */
-export function ProfileLodgingCard({ showArrivalsLink = false, children }: { showArrivalsLink?: boolean; children?: ReactNode }) {
+/** Lokasi penginapan di luar hari acara (dipakai /kedatangan-peserta). `children` dirender di bawah daftar. */
+export function ProfileLodgingCard({ children }: { children?: ReactNode }) {
   return (
     <section aria-labelledby="profile-lodging" className="rounded-3xl border border-line bg-white p-5 shadow-sm lg:p-6">
       <h2 id="profile-lodging" className="font-heading text-base font-semibold text-primary">Layanan Penginapan</h2>
@@ -93,7 +89,6 @@ export function ProfileLodgingCard({ showArrivalsLink = false, children }: { sho
         ))}
       </ul>
       {children}
-      {showArrivalsLink && <ArrivalsLink />}
     </section>
   );
 }
@@ -106,14 +101,9 @@ export function ProfileSection({ step, title, description, children }: {
 }) {
   return (
     <section className="border-b border-line px-5 py-6 last:border-b-0 sm:px-7" aria-labelledby={`profile-step-${step}`}>
-      <div className="mb-5 flex items-start gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-          {step}
-        </span>
-        <div>
-          <h2 id={`profile-step-${step}`} className="font-heading text-base font-semibold text-primary">{title}</h2>
-          <p className="text-sm text-ink-muted">{description}</p>
-        </div>
+      <div className="mb-5">
+        <h2 id={`profile-step-${step}`} className="font-heading text-base font-semibold text-primary">{title}</h2>
+        <p className="text-sm text-ink-muted">{description}</p>
       </div>
       {children}
     </section>

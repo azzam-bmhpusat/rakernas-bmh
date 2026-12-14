@@ -34,7 +34,7 @@ function MonitoringSkeleton() {
 async function MonitoringDaerahContent() {
   await connection();
   const ctx = await getAdminContext({ allowAllScope: true });
-  if (!ctx) redirect("/admin/login?error=forbidden");
+  if (!ctx) redirect("/login");
   if (!ctx.isSuperAdmin) redirect("/dashboard");
 
   const overview = await getNationalMonitoringData(ctx.allTenants);

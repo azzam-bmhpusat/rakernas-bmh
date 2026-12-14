@@ -365,8 +365,12 @@ export function UserManagement({
   const endRow = Math.min(visible.length, safePage * PAGE_SIZE);
 
   const completeProfileCount = useMemo(
-    () => users.filter((u) => isProfileComplete(u.profile)).length,
-    [users]
+    () =>
+      users.filter((u) => {
+        const t = (u.tenantId ? tenants.find((x) => x.id === u.tenantId) : undefined) ?? activeTenant;
+        return isProfileComplete(u.profile, { daerah: t?.isPusat === false });
+      }).length,
+    [users, tenants, activeTenant]
   );
 
   const tenantFilterOptions = useMemo(() => {
@@ -652,9 +656,9 @@ export function UserManagement({
         </div>
       </div>
 
-      {/* Strip 4 KPI Cards (2x2 di Mobile, 4 Kolom di Desktop) */}
+      {/* Strip 4 KPI Cards (1 lebar + 2 sejajar di Mobile, 4 Kolom di Desktop) */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+        <div className="col-span-2 flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5 lg:col-span-1">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-ink-muted">Total User</span>
             <span className="hidden size-8 shrink-0 items-center justify-center rounded-[10px] bg-green-100/60 text-brand-green-text sm:flex">
@@ -881,7 +885,7 @@ export function UserManagement({
             }}
             options={filters.map((f) => ({ ...f, count: counts[f.value] }))}
           />
-          <div className="col-span-2">
+          <div>
             <FilterSelect
               label="Filter kamar"
               value={kamar}
@@ -1019,6 +1023,8 @@ export function UserManagement({
         tenants={tenants}
       />
       <ProfileDetailDialog
+        tenants={tenants}
+        activeTenant={activeTenant}
         user={viewing}
         onClose={() => setViewing(null)}
         onEdit={(u) => {
@@ -1186,11 +1192,14 @@ function ProfileFields({
   value,
   onChange,
   disabled,
+  isDaerah = false,
 }: {
   idPrefix: string;
   value: ProfileDraft;
   onChange: (next: ProfileDraft) => void;
   disabled?: boolean;
+  /** Akun daerah: tanpa ukuran baju & rencana kedatangan. */
+  isDaerah?: boolean;
 }) {
   const set = (field: ProfileField) => (v: string) => onChange({ ...value, [field]: v });
   const text = (field: ProfileField, label: string, props: React.ComponentProps<typeof Input> = {}) => (
@@ -1216,7 +1225,7 @@ function ProfileFields({
         {text("perwakilan_daerah", "Perwakilan Daerah")}
         {text("jabatan", "Jabatan")}
         {text("kategori", "Kategori", { placeholder: "mis. daerah / pusat" })}
-        <div className="space-y-1.5">
+        {!isDaerah && <div className="space-y-1.5">
           <Label htmlFor={`${idPrefix}-ukuran_baju`} className="text-xs font-semibold text-primary">Ukuran Baju</Label>
           <select
             id={`${idPrefix}-ukuran_baju`}
@@ -1230,9 +1239,9 @@ function ProfileFields({
               <option key={size} value={size}>{size}</option>
             ))}
           </select>
-        </div>
+        </div>}
         {text("no_whatsapp", "No WhatsApp", { type: "tel", inputMode: "tel", placeholder: "081234567890", maxLength: 20 })}
-        <div className="space-y-1.5">
+        {!isDaerah && <div className="space-y-1.5">
           <Label htmlFor={`${idPrefix}-rencana_kedatangan`} className="text-xs font-semibold text-primary">Rencana Kedatangan (WIB)</Label>
           <Input
             id={`${idPrefix}-rencana_kedatangan`}
@@ -1243,7 +1252,7 @@ function ProfileFields({
             className={fieldInputClassName}
           />
           {arrival && <p className="text-[11px] text-ink-muted">{arrival}</p>}
-        </div>
+        </div>}
       </div>
     </div>
   );
@@ -1371,7 +1380,7 @@ function CreateUserDialog({
           </div>
           <PasswordField id="new-user-password" value={password} onChange={setPassword} />
           <SectionTitle>Data Profil</SectionTitle>
-          <ProfileFields idPrefix="new-user" value={profile} onChange={setProfile} disabled={isPending} />
+          <ProfileFields idPrefix="new-user" value={profile} onChange={setProfile} disabled={isPending} isDaerah={targetTenant?.isPusat === false} />
           <DialogFooter className={dialogFooterClassName}>
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={close}>Batal</Button>
             <Button type="submit" className="h-11 gap-2 rounded-xl bg-primary text-primary-foreground hover:bg-brand-green-night" disabled={isPending}>
@@ -1460,7 +1469,7 @@ function EditUserDialog({
           </div>
           <PasswordField id="edit-user-password" value={password} onChange={setPassword} optional />
           <SectionTitle>Data Profil</SectionTitle>
-          <ProfileFields idPrefix="edit-user" value={profile} onChange={setProfile} disabled={isPending} />
+          <ProfileFields idPrefix="edit-user" value={profile} onChange={setProfile} disabled={isPending} isDaerah={userTenant?.isPusat === false} />
           <DialogFooter className={dialogFooterClassName}>
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onClose}>Batal</Button>
             <Button type="submit" className="h-11 gap-2 rounded-xl bg-primary text-primary-foreground hover:bg-brand-green-night" disabled={isPending}>
@@ -1489,15 +1498,21 @@ function ProfileDetailDialog({
   user,
   onClose,
   onEdit,
+  tenants,
+  activeTenant,
 }: {
   user: UserRow | null;
   onClose: () => void;
   onEdit: (user: UserRow) => void;
+  tenants: TenantInfo[];
+  activeTenant?: TenantInfo | null;
 }) {
+  const userTenant = (user?.tenantId ? tenants.find((t) => t.id === user.tenantId) : undefined) ?? activeTenant;
+  const isDaerah = userTenant?.isPusat === false;
   const p = user?.profile;
   const show = (v: string | null | undefined) => (v ? v : EMPTY_VALUE);
   const wa = whatsappLink(p?.no_whatsapp);
-  const complete = isProfileComplete(p);
+  const complete = isProfileComplete(p, { daerah: isDaerah });
 
   return (
     <Dialog open={Boolean(user)} onOpenChange={(o) => !o && onClose()}>
@@ -1536,7 +1551,7 @@ function ProfileDetailDialog({
                 <DetailItem label="Perwakilan Daerah">{show(p.perwakilan_daerah)}</DetailItem>
                 <DetailItem label="Jabatan">{show(p.jabatan)}</DetailItem>
                 <DetailItem label="Kategori">{show(p.kategori)}</DetailItem>
-                <DetailItem label="Ukuran Baju">{show(p.ukuran_baju)}</DetailItem>
+                {!isDaerah && <DetailItem label="Ukuran Baju">{show(p.ukuran_baju)}</DetailItem>}
                 <DetailItem label="No WhatsApp">
                   {p.no_whatsapp && wa ? (
                     <a href={wa} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline-offset-2 hover:underline">
@@ -1546,7 +1561,7 @@ function ProfileDetailDialog({
                     EMPTY_VALUE
                   )}
                 </DetailItem>
-                <DetailItem label="Rencana Kedatangan">{formatArrival(p.rencana_kedatangan) ?? EMPTY_VALUE}</DetailItem>
+                {!isDaerah && <DetailItem label="Rencana Kedatangan">{formatArrival(p.rencana_kedatangan) ?? EMPTY_VALUE}</DetailItem>}
               </dl>
             </section>
             <section className="space-y-3">

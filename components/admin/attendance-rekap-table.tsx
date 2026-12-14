@@ -788,7 +788,7 @@ export function AttendanceRekapTable({
               ? Peserta ini akan dapat melakukan presensi ulang jika diperlukan.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="mt-4 flex items-center justify-end gap-2">
+          <DialogFooter className="mt-4">
             <Button
               variant="outline"
               onClick={() => setSelectedDelete(null)}

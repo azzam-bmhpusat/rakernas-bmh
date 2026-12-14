@@ -23,7 +23,7 @@ Pastikan data absensi uji coba telah dibersihkan sehingga tabel kehadiran bersih
 npm run cleanup:test-data
 ```
 Jika ada update daftar tamu undangan resmi dari panitia:
-1. Login ke panel admin di `${NEXT_PUBLIC_SITE_URL}/admin/login`.
+1. Login ke panel admin di `${NEXT_PUBLIC_SITE_URL}/login`.
 2. Buka **Manajemen User** (`/manajemen-user`) dan klik **Tambah User**.
 
 ### 2.2 Pencetakan QR Code & Cadangan Fisik

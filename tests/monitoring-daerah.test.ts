@@ -332,7 +332,7 @@ describe("Guardrails & Cache Components /monitoring-daerah", () => {
       "utf-8"
     );
     expect(mw).toContain('"/monitoring-daerah"');
-    expect(mw).toContain('pathname.startsWith("/monitoring-daerah")');
+    expect(mw).toContain("SUPER_ADMIN_PATHS");
   });
 
   it("membungkus halaman monitoring-daerah dan [slug] dengan Suspense dan connection()", () => {

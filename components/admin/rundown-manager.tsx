@@ -109,7 +109,7 @@ export function RundownManager({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex w-full items-center gap-2 sm:w-auto sm:gap-2.5">
           {activeDay && (
             <Button
               type="button"
@@ -124,16 +124,16 @@ export function RundownManager({
             href={publicHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-line bg-white px-3.5 text-xs font-semibold text-primary shadow-2xs transition-colors hover:bg-secondary sm:order-1 sm:h-[42px] sm:px-4 sm:text-sm"
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-white px-3.5 text-xs font-semibold text-primary shadow-2xs transition-colors hover:bg-secondary sm:order-1 sm:flex-initial sm:h-[42px] sm:px-4 sm:text-sm"
           >
-            <span className="hidden sm:inline">Lihat Halaman Publik</span>
+            <span>Lihat Halaman Publik</span>
             <ExternalLink className="size-4 text-brand-green-text" aria-hidden="true" />
           </Link>
         </div>
       </header>
 
       {/* Mobile Day Tabs + Meta */}
-      <div className="space-y-3 md:hidden">
+      {days.length > 0 && <div className="space-y-3 md:hidden">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           {days.map((day) => {
             const active = activeDay?.id === day.id;
@@ -189,10 +189,10 @@ export function RundownManager({
             </div>
           </div>
         )}
-      </div>
+      </div>}
 
       {!activeDay ? (
-        <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center shadow-2xs">
+        <div className="rounded-2xl border border-dashed border-line bg-white px-5 py-10 text-center shadow-2xs sm:p-10">
           <CalendarDays className="mx-auto size-10 text-brand-green-text/60" aria-hidden="true" />
           <h2 className="mt-3 font-heading text-lg font-bold text-primary">Belum Ada Hari Rundown</h2>
           <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-ink-muted">
@@ -468,7 +468,7 @@ export function RundownManager({
               Seluruh <strong>{dayToDelete?.items.length ?? 0} agenda</strong> di dalam {dayToDelete?.label} akan ikut terhapus permanen.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="mt-4 flex items-center justify-end gap-2">
+          <DialogFooter className="mt-4">
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={() => setDayToDelete(null)}>
               Batal
             </Button>
@@ -496,7 +496,7 @@ export function RundownManager({
               Agenda <strong className="text-ink">{itemToDelete?.title}</strong> akan dihapus permanen.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="mt-4 flex items-center justify-end gap-2">
+          <DialogFooter className="mt-4">
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={() => setItemToDelete(null)}>
               Batal
             </Button>
@@ -607,7 +607,7 @@ function DayFormDialog({
             {errors.tanggal && <p className="text-xs text-danger">{errors.tanggal}</p>}
           </div>
 
-          <DialogFooter className="flex items-center justify-end gap-2 pt-2">
+          <DialogFooter className="pt-2">
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onClose} disabled={isPending}>
               Batal
             </Button>
@@ -809,7 +809,7 @@ function ItemFormDialog({
             />
           </div>
 
-          <DialogFooter className="flex items-center justify-end gap-2 pt-2">
+          <DialogFooter className="pt-2">
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onClose} disabled={isPending}>
               Batal
             </Button>

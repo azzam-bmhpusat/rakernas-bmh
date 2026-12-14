@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTransition } from "react";
-import { ArrowUpRight, ChevronDown, LogOut, Settings, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, ChevronDown, LogOut, Settings } from "lucide-react";
+import { UserAvatar } from "@/components/auth/user-avatar";
 import { logoutAdmin } from "@/app/admin/actions";
 import { TenantSwitcher } from "@/components/admin/tenant-switcher";
 import { tenantHomePath, type TenantInfo } from "@/lib/tenant";
@@ -43,6 +44,10 @@ const menuItemClass =
   "min-h-10 cursor-pointer gap-2.5 rounded-lg px-3 text-ink focus:bg-secondary focus:text-primary not-data-[variant=destructive]:focus:**:text-primary data-highlighted:bg-secondary data-highlighted:text-primary";
 
 interface AdminHeaderProps {
+  /** Nama profil admin yang login. */
+  adminName: string;
+  /** URL foto profil admin (null = inisial). */
+  adminAvatarUrl: string | null;
   isSuperAdmin: boolean;
   ownTenant: TenantInfo;
   activeTenant: TenantInfo | null;
@@ -51,6 +56,8 @@ interface AdminHeaderProps {
 }
 
 export function AdminHeader({
+  adminName,
+  adminAvatarUrl,
   isSuperAdmin,
   ownTenant,
   activeTenant,
@@ -113,14 +120,6 @@ export function AdminHeader({
               tenants={tenants}
             />
           </div>
-          <span
-            aria-label="Status koneksi realtime"
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-brand-green/30 bg-green-100/50 px-2.5 text-[11px] font-semibold text-brand-green-text md:h-[34px] md:px-3 md:text-xs"
-          >
-            <span className="size-2 shrink-0 rounded-full bg-brand-green" aria-hidden="true" />
-            <span className="md:hidden">Live</span>
-            <span className="hidden md:inline">Realtime</span>
-          </span>
           <Link
             href={siteHref}
             target="_blank"
@@ -140,14 +139,11 @@ export function AdminHeader({
                 />
               }
             >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-green-100/50 text-primary">
-                <ShieldCheck aria-hidden="true" className="size-4" />
-              </span>
+              <UserAvatar src={adminAvatarUrl} name={adminName} className="size-7 text-xs" />
               <span className="hidden min-w-0 flex-col leading-tight sm:flex">
-                <span className="text-xs font-semibold text-primary">
-                  {isSuperAdmin ? "Super Admin" : "Admin Daerah"}
-                </span>
-                <span className="mt-0.5 max-w-[120px] truncate text-[10px] text-ink-muted">
+                <span className="max-w-[160px] truncate text-xs font-bold text-primary">{adminName}</span>
+                <span className="mt-0.5 max-w-[160px] truncate text-[10px] text-ink-muted">
+                  {isSuperAdmin ? "Super Admin" : "Admin"}{" "}
                   {activeTenant?.nama ?? (isAllScope ? "Semua Daerah" : ownTenant.nama)}
                 </span>
               </span>

@@ -36,6 +36,8 @@ describe("tabel guests sudah dihapus: semua kode memakai profiles", () => {
       "lib/participant-account.ts",
       "app/admin/actions.ts",
       // Profil akun sendiri (difilter .eq("id", user.id)), termasuk kolom privat no_whatsapp/rencana_kedatangan.
+      // Nama admin yang login untuk header (difilter .eq("id", user.id)).
+      "app/(admin)/layout.tsx",
       "components/profile/profile-content.tsx",
       "app/(site)/profile/actions.ts",
       "components/rakernas/profile-gate.tsx",

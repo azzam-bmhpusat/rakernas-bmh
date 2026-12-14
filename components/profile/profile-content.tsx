@@ -5,7 +5,8 @@ import { cn } from "cn";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ProfileForm } from "@/components/profile/profile-form";
-import { ProfileBody, ProfileHero, ProfileLodgingCard, ProfileParticipantLayout, ProfileSummaryCard } from "@/components/profile/profile-layout";
+import { getTenantById } from "@/lib/tenant-server";
+import { ProfileBody, ProfileHero, ArrivalsLink, ProfileParticipantLayout, ProfileSummaryCard } from "@/components/profile/profile-layout";
 import { formatArrival, isoToWibLocal, isProfileComplete, profileStatus } from "@/lib/profile-contact";
 import { AvatarUpload } from "@/components/profile/avatar-upload";
 import { QrAbsenDialog } from "@/components/profile/qr-absen-dialog";
@@ -45,15 +46,18 @@ export async function ProfileContent() {
   const admin = createAdminClient();
   const { data: profile } = await admin
     .from("profiles")
-    .select("role, nama, nama_google, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan, avatar_url")
+    .select("role, tenant_id, nama, nama_google, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan, avatar_url")
     .eq("id", user.id)
     .maybeSingle();
 
   // Role `user` (akun Google baru) belum peserta: tanpa form, hanya ajakan menghubungi panitia.
   const role = toUserRole(profile?.role);
   const isApplicant = role === "user";
-  const complete = isProfileComplete(profile);
-  const { filled, total } = profileStatus(profile);
+  // Akun daerah tidak mengisi rencana kedatangan & ukuran baju, dan tanpa kartu ringkasan.
+  const tenant = profile?.tenant_id ? await getTenantById(profile.tenant_id) : null;
+  const isDaerah = tenant?.isPusat === false;
+  const complete = isProfileComplete(profile, { daerah: isDaerah });
+  const { filled, total } = profileStatus(profile, { daerah: isDaerah });
   const percent = Math.round((filled / total) * 100);
   // Akun dari Google: nama Google (privat) hanya sebagai sapaan; tidak pernah menjadi `nama` publik.
   const googleName = profile?.nama_google?.trim() || "";
@@ -133,18 +137,21 @@ export async function ProfileContent() {
         ) : (
           <ProfileParticipantLayout
             summary={
-              <>
-                <ProfileSummaryCard>
-                  <SummaryRow icon={CalendarClock} label="Rencana kedatangan" value={formatArrival(profile?.rencana_kedatangan)} />
-                  <SummaryRow icon={Shirt} label="Ukuran baju" value={profile?.ukuran_baju ?? null} />
-                  <SummaryRow icon={Phone} label="No WhatsApp" value={profile?.no_whatsapp ?? null} />
-                </ProfileSummaryCard>
-                <ProfileLodgingCard showArrivalsLink />
-              </>
+              isDaerah ? null : (
+                <>
+                  <ProfileSummaryCard>
+                    <SummaryRow icon={CalendarClock} label="Rencana kedatangan" value={formatArrival(profile?.rencana_kedatangan)} />
+                    <SummaryRow icon={Shirt} label="Ukuran baju" value={profile?.ukuran_baju ?? null} />
+                    <SummaryRow icon={Phone} label="No WhatsApp" value={profile?.no_whatsapp ?? null} />
+                  </ProfileSummaryCard>
+                  <ArrivalsLink />
+                </>
+              )
             }
             form={
               <ProfileForm
                 key={`${user.email}-${profile?.nama}-${profile?.rencana_kedatangan}`}
+                isDaerah={isDaerah}
                 initial={{
                   email: user.email ?? "",
                   nama: profile?.nama ?? "",

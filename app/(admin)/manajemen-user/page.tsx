@@ -38,7 +38,7 @@ const LOAD_ERROR =
 async function UsersContent() {
   await connection();
   const ctx = await getAdminContext({ allowAllScope: true });
-  if (!ctx) redirect("/admin/login?error=forbidden");
+  if (!ctx) redirect("/login");
 
   const users = await loadUsers({ tenantId: ctx.activeTenantId });
   const isPusatContext = ctx.isAllScope || Boolean(ctx.activeTenant?.isPusat);

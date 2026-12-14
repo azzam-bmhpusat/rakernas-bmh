@@ -45,11 +45,14 @@ describe("getAdminUser / checkAdmin", () => {
 });
 
 describe("Penerapan role admin di aplikasi", () => {
-  it("middleware menolak non-admin ke /admin/login?error=forbidden dan tidak me-redirect-loop", () => {
+  it("middleware: tanpa sesi ke /login?next=, non-admin ke /profile, /admin/login lama ke /login", () => {
     const mw = read("lib", "supabase", "middleware.ts");
     expect(mw).toContain("checkAdmin");
-    expect(mw).toContain('forbiddenUrl.search = "?error=forbidden"');
-    expect(mw).toMatch(/pathname\.startsWith\("\/admin\/login"\) && user && isAdmin/);
+    expect(mw).toContain('loginUrl.search = `?next=${encodeURIComponent(pathname)}`');
+    expect(mw).toContain('profileUrl.pathname = "/profile"');
+    expect(mw).toContain('matchesPath(pathname, "/admin/login")');
+    expect(mw).not.toContain("error=forbidden");
+    expect(mw).toContain("pathname.startsWith(`${base}/`)");
   });
 
   it("tidak ada pengecekan admin berbasis 'sudah login' saja yang tersisa", () => {
@@ -63,9 +66,10 @@ describe("Penerapan role admin di aplikasi", () => {
     for (const f of files) expect(read(...f), f.join("/")).not.toContain("auth.getUser");
   });
 
-  it("login menolak akun non-admin dan halaman login menampilkan pesannya", () => {
-    expect(read("app", "admin", "actions.ts")).toContain("Akun ini tidak memiliki akses admin.");
-    expect(read("app", "admin", "login", "page.tsx")).toContain('error !== "forbidden"');
+  it("login admin hanya lewat /login: halaman /admin/login dan loginAdmin sudah dihapus", () => {
+    expect(fs.existsSync(path.join(__dirname, "..", "app", "admin", "login"))).toBe(false);
+    expect(read("app", "admin", "actions.ts")).not.toContain("loginAdmin");
+    expect(read("app", "(site)", "login", "actions.ts")).toContain("checkAdmin");
   });
 });
 

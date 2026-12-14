@@ -187,7 +187,7 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) rounded-r-2xl border-r border-sidebar-border/40 bg-sidebar p-0 text-sidebar-foreground overflow-hidden [&>button]:hidden"
+          className="w-(--sidebar-width) rounded-r-2xl border-r border-sidebar-border/40 bg-sidebar p-0 text-sidebar-foreground overflow-hidden duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[side=left]:data-ending-style:translate-x-[-100%] data-[side=left]:data-starting-style:translate-x-[-100%] data-[side=right]:data-ending-style:translate-x-full data-[side=right]:data-starting-style:translate-x-full motion-reduce:duration-150 motion-reduce:data-ending-style:translate-x-0 motion-reduce:data-starting-style:translate-x-0 [&>button]:hidden"
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -218,7 +218,7 @@ function Sidebar({
       <div
         data-slot="sidebar-gap"
         className={cn(
-          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] [contain:layout] motion-reduce:duration-150",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
@@ -230,7 +230,7 @@ function Sidebar({
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width,opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=left]:group-data-[collapsible=offcanvas]:-translate-x-2 data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] group-data-[collapsible=offcanvas]:opacity-0 group-data-[collapsible=offcanvas]:pointer-events-none md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[transform,opacity,width] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:duration-150 data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:-translate-x-[110%] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:translate-x-[110%] motion-reduce:data-[side=left]:group-data-[collapsible=offcanvas]:translate-x-0 motion-reduce:data-[side=right]:group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:opacity-0 group-data-[collapsible=offcanvas]:pointer-events-none md:flex",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
             ? "p-3 pr-0 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
@@ -242,7 +242,7 @@ function Sidebar({
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="flex size-full flex-col bg-sidebar group-data-[variant=floating]:overflow-hidden group-data-[variant=floating]:rounded-2xl group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border/40"
+          className="flex size-full flex-col bg-sidebar transition-[opacity,transform] duration-350 delay-75 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=offcanvas]:translate-x-2 group-data-[collapsible=offcanvas]:opacity-0 group-data-[collapsible=offcanvas]:delay-0 motion-reduce:duration-150 motion-reduce:group-data-[collapsible=offcanvas]:translate-x-0 group-data-[variant=floating]:overflow-hidden group-data-[variant=floating]:rounded-2xl group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border/40"
         >
           {children}
         </div>

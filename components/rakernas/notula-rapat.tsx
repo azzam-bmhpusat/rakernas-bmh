@@ -24,7 +24,7 @@ export async function NotulaHero({ title }: { title: string }) {
       share={{ path: "/publikasi/notula-rapat" }}
       badge={{ icon: NotebookPen, label: "Hasil Rapat" }}
       description="Notula dan ringkasan keputusan rapat sebagai acuan tindak lanjut seluruh peserta."
-      image="/galeri-fasilitas-hotel/belakang-gedung.jpg"
+      image="/publikasi/notula-rapat.jpg"
       stats={[
         { icon: NotebookPen, value: notula.length, label: "Notula" },
         { icon: Mic, value: notula.reduce((n, x) => n + x.sesi.length, 0), label: "Narasumber" },

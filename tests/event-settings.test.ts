@@ -47,6 +47,12 @@ describe("Event settings validation and WIB calendar", () => {
     expect(eventSettingsFromRow({ ...row, maps_url: "http://example.com" })).toBeNull();
   });
 
+  it("footer_url lama non-WhatsApp tetap terbaca (default panitia), tetapi ditolak saat disimpan", () => {
+    const row = eventSettingsToRow(eventSettingsFormSchema.parse(values));
+    expect(eventSettingsFromRow({ ...row, footer_url: "https://bmh.or.id" })?.footerUrl).toBe(DEFAULT_EVENT_SETTINGS.footerUrl);
+    expect(eventSettingsFormSchema.safeParse({ ...values, footerUrl: "https://bmh.or.id" }).success).toBe(false);
+  });
+
   it.each([
     ["2026-12-01T10:00:00+07:00", "01–03 Desember 2026"],
     ["2026-11-30T10:00:00+07:00", "30 November–02 Desember 2026"],

@@ -25,6 +25,7 @@ vi.mock("@/lib/supabase/admin", () => ({
     },
   }),
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath, updateTag: mocks.updateTag }));
 
 import { removeAvatar, uploadAvatar } from "@/app/(site)/profile/actions";
