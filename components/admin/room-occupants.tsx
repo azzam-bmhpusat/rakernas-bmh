@@ -555,7 +555,7 @@ export function RoomManager({
               akan dihapus permanen beserta daftar penghuninya dari halaman publik.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="mt-4 flex items-center justify-end gap-2">
+          <DialogFooter className="mt-4">
             <Button
               type="button"
               variant="outline"
@@ -667,7 +667,7 @@ function OccupantsDialog({ room, peserta, onClose }: { room: RoomData; peserta: 
           )}
         </div>
 
-        <DialogFooter className="flex items-center justify-end gap-2 pt-2">
+        <DialogFooter className="pt-2">
           <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onClose} disabled={isPending}>Batal</Button>
           <Button type="button" className="h-11 gap-2 rounded-xl" onClick={save} disabled={isPending}>
             {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

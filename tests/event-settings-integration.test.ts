@@ -61,14 +61,14 @@ describe("event settings integration", () => {
   it("denies the settings page to anonymous users before loading settings", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
     await expect(PengaturanContent()).rejects.toThrow("NEXT_REDIRECT");
-    expect(mocks.redirect).toHaveBeenCalledWith("/admin/login");
+    expect(mocks.redirect).toHaveBeenCalledWith("/login");
     expect(mocks.read).not.toHaveBeenCalled();
   });
 
   it("denies the settings page to logged-in accounts without the admin role", async () => {
     mocks.rpc.mockResolvedValue({ data: false, error: null });
     await expect(PengaturanContent()).rejects.toThrow("NEXT_REDIRECT");
-    expect(mocks.redirect).toHaveBeenCalledWith("/admin/login");
+    expect(mocks.redirect).toHaveBeenCalledWith("/login");
     expect(mocks.read).not.toHaveBeenCalled();
   });
 

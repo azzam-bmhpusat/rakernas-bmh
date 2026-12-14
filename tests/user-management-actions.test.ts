@@ -378,6 +378,6 @@ describe("pemasangan rute & navigasi", () => {
     const page = read("app", "(admin)", "manajemen-user", "page.tsx");
     expect(page).toContain("getAdminContext");
     expect(page.indexOf("getAdminContext(")).toBeLessThan(page.indexOf("await loadUsers("));
-    expect(page).toContain("/admin/login?error=forbidden");
+    expect(page).toContain("/login");
   });
 });

@@ -44,7 +44,7 @@ async function MonitoringDaerahDetailContent({
     getAdminContext({ allowAllScope: true }),
   ]);
 
-  if (!ctx) redirect("/admin/login?error=forbidden");
+  if (!ctx) redirect("/login");
   if (!ctx.isSuperAdmin) redirect("/dashboard");
 
   const normalizedSlug = slug.trim().toLowerCase();

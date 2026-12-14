@@ -11,7 +11,7 @@ import { LinearDynamicFigures } from "@/components/admin/linear-dynamic-figures"
 async function AdminQrContent() {
   await connection();
   const ctx = await getAdminContext();
-  if (!ctx) redirect("/admin/login?error=forbidden");
+  if (!ctx) redirect("/login");
   if (!ctx.isSuperAdmin) redirect("/dashboard");
 
   const activeTenant = ctx.activeTenant ?? ctx.ownTenant;

@@ -477,7 +477,7 @@ describe("Rundown dinamis, halaman notula baru, dan pembatasan dashboard/QR", ()
       path.join(process.cwd(), "lib", "supabase", "middleware.ts"),
       "utf-8"
     );
-    expect(mwSrc).toContain('pathname.startsWith("/admin/qr/")');
+    expect(mwSrc).toContain('"/admin/qr"');
     expect(mwSrc).toContain("!isSuperAdmin");
   });
 });

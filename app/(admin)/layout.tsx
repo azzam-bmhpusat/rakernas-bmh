@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { avatarPublicUrl } from "@/lib/avatar";
 import { getAdminContext } from "@/lib/auth/admin-context";
 import {
   SidebarProvider,
@@ -29,7 +30,7 @@ export default async function AdminLayout({
 }) {
   await connection();
   const ctx = await getAdminContext({ allowAllScope: true });
-  if (!ctx) redirect("/admin/login?error=forbidden");
+  if (!ctx) redirect("/login");
 
   const db = createAdminClient();
   let attQuery = db.from("attendances").select("id", { count: "exact", head: true });
@@ -44,7 +45,13 @@ export default async function AdminLayout({
     sessQuery = sessQuery.eq("tenant_id", ctx.activeTenantId);
   }
 
-  const [attendancesRes, sessionsRes] = await Promise.all([attQuery, sessQuery]);
+  const [attendancesRes, sessionsRes, profileRes] = await Promise.all([
+    attQuery,
+    sessQuery,
+    db.from("profiles").select("nama, avatar_url").eq("id", ctx.user.id).maybeSingle(),
+  ]);
+  const adminAvatarUrl = avatarPublicUrl(profileRes.data?.avatar_url);
+  const adminName = profileRes.data?.nama?.trim() || ctx.user.email || "Admin";
 
   const attendancesCount = attendancesRes.count ?? 0;
   const activeSessionsCount = (sessionsRes.data || []).filter(
@@ -70,6 +77,8 @@ export default async function AdminLayout({
       />
       <SidebarInset className="min-w-0 bg-surface">
         <AdminHeader
+          adminName={adminName}
+          adminAvatarUrl={adminAvatarUrl}
           isSuperAdmin={ctx.isSuperAdmin}
           ownTenant={ctx.ownTenant}
           activeTenant={ctx.activeTenant}

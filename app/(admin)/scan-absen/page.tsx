@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 async function ScanAbsenContent() {
   await connection();
   const ctx = await getAdminContext();
-  if (!ctx) redirect("/admin/login?error=forbidden");
+  if (!ctx) redirect("/login");
 
   const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
   const { data } = await createAdminClient()

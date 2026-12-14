@@ -86,7 +86,7 @@ function toChartRows(overview: NationalMonitoringOverview): NationalChartRow[] {
 async function DashboardContent() {
   await connection();
   const ctx = await getAdminContext({ allowAllScope: true });
-  if (!ctx) redirect("/admin/login?error=forbidden");
+  if (!ctx) redirect("/login");
 
   const db = createAdminClient();
 
@@ -378,9 +378,9 @@ async function DashboardContent() {
   const currentDay = activeSession?.hari ?? sessions[0]?.hari ?? 1;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {/* Page Header Responsif */}
-      <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1">
           <p className="text-[11px] font-bold tracking-wider text-brand-green-text uppercase">
             {activeTenant.nama} &bull; Hari ke-{currentDay}
@@ -396,13 +396,13 @@ async function DashboardContent() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
           <div className="hidden xl:block">
             <LiveWibClock variant="pill" />
           </div>
           <Link
             href="/scan-absen"
-            className="order-1 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-brand-green-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:order-2 sm:h-[42px]"
+            className="order-2 inline-flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-brand-green-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-[42px] sm:gap-2 sm:px-4"
           >
             <ScanLine className="size-4" aria-hidden="true" />
             <span>Scan QR Absensi</span>
@@ -411,7 +411,7 @@ async function DashboardContent() {
             href={displayUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="order-2 inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 text-xs font-semibold text-primary shadow-2xs transition-colors hover:border-ring hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:order-1 sm:h-[42px]"
+            className="order-1 inline-flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-3 text-xs font-semibold text-primary shadow-2xs transition-colors hover:border-ring hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-[42px] sm:gap-2 sm:px-4"
           >
             <Monitor className="size-4 text-brand-green-text" aria-hidden="true" />
             <span>Buka Videotron</span>

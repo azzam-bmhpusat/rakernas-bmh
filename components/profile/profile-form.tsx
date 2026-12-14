@@ -179,6 +179,7 @@ export function ProfileFields({
   lockedEmail,
   profileEmail,
   missing = new Set<string>(),
+  isDaerah = false,
 }: {
   initial: Omit<ProfileInitial, "email">;
   isPending: boolean;
@@ -190,6 +191,8 @@ export function ProfileFields({
   profileEmail?: string;
   /** Nama field kosong saat dikirim (dari useMissingFields). */
   missing?: ReadonlySet<string>;
+  /** Akun daerah: tanpa rencana kedatangan & ukuran baju. */
+  isDaerah?: boolean;
 }) {
   const off = isPending;
   const [arrival, setArrival] = useState(initial.rencanaKedatangan);
@@ -300,28 +303,31 @@ export function ProfileFields({
           ) : (
             <LockedField id="jabatan" label="Jabatan" icon={Briefcase} value={initial.jabatan || "Belum diatur panitia"} />
           )}
+          <div className="md:col-span-2">
+            <IconField id="no_whatsapp" missing={missing.has("no_whatsapp")} label="No WhatsApp" icon={Phone}>
+              <InputGroupInput
+                id="no_whatsapp"
+                name="no_whatsapp"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                defaultValue={initial.noWhatsapp}
+                placeholder="081234567890"
+                className={inputClass}
+                disabled={off}
+              />
+            </IconField>
+          </div>
         </div>
       </Section>
 
-      <Section step={firstStep + 1} title="Kontak & Kedatangan" description="Dipakai panitia untuk koordinasi selama acara.">
-        <IconField id="no_whatsapp" missing={missing.has("no_whatsapp")} label="No WhatsApp" icon={Phone}>
-          <InputGroupInput
-            id="no_whatsapp"
-            name="no_whatsapp"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            required
-            defaultValue={initial.noWhatsapp}
-            placeholder="081234567890"
-            className={inputClass}
-            disabled={off}
-          />
-        </IconField>
-
-        {arrivalField}
-        {shirtSize}
-      </Section>
+      {!isDaerah && (
+        <Section step={firstStep + 1} title="Kedatangan" description="Dipakai panitia untuk koordinasi selama acara.">
+          {arrivalField}
+          {shirtSize}
+        </Section>
+      )}
     </>
   );
 }
@@ -378,7 +384,7 @@ export function SubmitBar({
   );
 }
 
-export function ProfileForm({ initial }: { initial: ProfileInitial }) {
+export function ProfileForm({ initial, isDaerah = false }: { initial: ProfileInitial; isDaerah?: boolean }) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState<ProfileActionResult | null, FormData>(updateProfile, null);
   const { missing, formProps } = useMissingFields();
@@ -402,7 +408,7 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
     <form action={formAction} {...formProps}>
       {/* Semua field dapat diedit kapan saja, kecuali email. */}
       <div className="min-w-0">
-        <ProfileFields initial={initial} isPending={isPending} firstStep={1} profileEmail={initial.email} missing={missing} jabatanEditable />
+        <ProfileFields initial={initial} isPending={isPending} firstStep={1} profileEmail={initial.email} missing={missing} isDaerah={isDaerah} jabatanEditable />
       </div>
 
       <SubmitBar

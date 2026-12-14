@@ -164,6 +164,13 @@ export const profileSchema = withOfflineRules(profileFields);
  */
 export const selfProfileSchema = withOfflineRules(profileFields.omit({ email: true }));
 
+/** Akun daerah tidak mengisi rencana kedatangan & ukuran baju: tidak wajib dan tidak disimpan. */
+export const daerahSelfProfileSchema = profileFields.omit({ email: true, ukuran_baju: true, rencana_kedatangan: true });
+
+export function selfProfileSchemaFor(isPusat: boolean) {
+  return isPusat ? selfProfileSchema : daerahSelfProfileSchema;
+}
+
 /** Data yang diisi lewat halaman publik /form: semua field wajib, termasuk jabatan (email, nama, dan perwakilan daerah dikunci; hanya admin yang mengubah). Ukuran baju hanya untuk peserta offline. */
 export const participantFormSchema = withOfflineRules(
   profileFields.omit({ email: true, nama: true, perwakilan_daerah: true })
@@ -231,6 +238,11 @@ export const PROFILE_COMPLETE_FIELDS = [
   "rencana_kedatangan",
 ] as const;
 
+/** Field kelengkapan akun daerah: tanpa rencana kedatangan & ukuran baju. */
+export const DAERAH_PROFILE_COMPLETE_FIELDS = PROFILE_COMPLETE_FIELDS.filter(
+  (f) => f !== "ukuran_baju" && f !== "rencana_kedatangan"
+);
+
 type CompletenessInput = Partial<Record<(typeof PROFILE_COMPLETE_FIELDS)[number], string | null>> | null | undefined;
 
 export type ProfileStatus = "complete" | "progress" | "empty";
@@ -242,8 +254,11 @@ export const PROFILE_STATUS_LABEL: Record<ProfileStatus, string> = {
 };
 
 /** Kelengkapan profil: jumlah field terisi dan statusnya (kosong / sebagian / lengkap). */
-export function profileStatus(p: CompletenessInput): { status: ProfileStatus; filled: number; total: number } {
-  const fields = PROFILE_COMPLETE_FIELDS;
+export function profileStatus(
+  p: CompletenessInput,
+  { daerah = false }: { daerah?: boolean } = {}
+): { status: ProfileStatus; filled: number; total: number } {
+  const fields: readonly (typeof PROFILE_COMPLETE_FIELDS)[number][] = daerah ? DAERAH_PROFILE_COMPLETE_FIELDS : PROFILE_COMPLETE_FIELDS;
   const total = fields.length;
   const filled = p
     ? fields.filter((k) => {
@@ -255,8 +270,8 @@ export function profileStatus(p: CompletenessInput): { status: ProfileStatus; fi
 }
 
 /** Profil dianggap lengkap bila seluruh field peserta terisi. */
-export function isProfileComplete(p: CompletenessInput): boolean {
-  return profileStatus(p).status === "complete";
+export function isProfileComplete(p: CompletenessInput, opts?: { daerah?: boolean }): boolean {
+  return profileStatus(p, opts).status === "complete";
 }
 
 /** Hanya path internal yang boleh dipakai untuk ?next= (cegah open redirect). */

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EVENT_INFO } from "@/content/rakernas";
+import { EVENT_INFO, FOOTER_DATA } from "@/content/rakernas";
 import { addCalendarDays, fromWibDateTime, toWibDateTime, type EventSettings } from "@/lib/event-settings";
 
 const httpsUrl = z.string().trim().max(2048, "URL maksimal 2048 karakter.").refine((value) => {
@@ -70,7 +70,8 @@ export function eventSettingsFromRow(row: Record<string, unknown>): EventSetting
     latitude: row.latitude == null ? "" : String(row.latitude),
     longitude: row.longitude == null ? "" : String(row.longitude),
     startsAtLocal: start, endTime: row.ends_at ? toWibDateTime(row.ends_at as string).slice(11) : "",
-    footerUrl: row.footer_url,
+    // Tautan non-WhatsApp (data lama) tidak boleh menggugurkan seluruh pengaturan; admin diminta menggantinya saat menyimpan.
+    footerUrl: whatsappUrl.safeParse(row.footer_url).success ? row.footer_url : FOOTER_DATA.committee.url,
   });
   return parsed.success ? parsed.data : null;
 }

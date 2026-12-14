@@ -257,7 +257,7 @@ describe("Fase 6 — QA & Penyelesaian: Landing Page Rakernas BMH", () => {
         path.join(process.cwd(), "app", "absen", "selesai", "page.tsx"),
         path.join(process.cwd(), "app", "display", "page.tsx"),
         path.join(process.cwd(), "app", "admin", "page.tsx"),
-        path.join(process.cwd(), "app", "admin", "login", "page.tsx"),
+        path.join(process.cwd(), "app", "(site)", "login", "page.tsx"),
         path.join(process.cwd(), "app", "admin", "qr", "page.tsx"),
       ];
 

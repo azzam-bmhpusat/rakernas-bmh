@@ -27,6 +27,7 @@ vi.mock("@/lib/supabase/admin", () => ({
     }),
   }),
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { updateProfile } from "@/app/(site)/profile/actions";
@@ -105,14 +106,14 @@ describe("profil peserta yang sudah lengkap tetap bisa diedit (kecuali email)", 
   it("field rencana kedatangan selalu dirender (semua peserta offline)", () => {
     const form = read("components/profile/profile-form.tsx");
     expect(form).toMatch(/const arrivalField = \([\s\S]*?id="rencana_kedatangan"/);
-    expect(form).toContain("{arrivalField}");
+    expect(form).toMatch(/\{!isDaerah && \(\s*<Section[^>]*>\s*\{arrivalField\}/);
     expect(form.match(/id="rencana_kedatangan"/g)).toHaveLength(2); // IconField + input
   });
 
   it("form profil tidak punya mode terkunci; jabatan dapat diedit di /profile", () => {
     const form = read("components/profile/profile-form.tsx");
     expect(form).toContain("const off = isPending;");
-    expect(form).toContain("export function ProfileForm({ initial }: { initial: ProfileInitial })");
+    expect(form).toContain("export function ProfileForm({ initial, isDaerah = false }: { initial: ProfileInitial; isDaerah?: boolean })");
     expect(form).toMatch(/profileEmail=\{initial\.email\}[^/]*jabatanEditable/);
   });
 

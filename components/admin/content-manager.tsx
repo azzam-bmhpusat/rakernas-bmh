@@ -1065,7 +1065,7 @@ export function ContentManager({
               <strong className="text-ink">{toDelete ? label(toDelete) : ""}</strong> akan dihapus permanen dari halaman publik.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="mt-4 flex items-center justify-end gap-2">
+          <DialogFooter className="mt-4">
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={() => setToDelete(null)}>Batal</Button>
             <Button type="button" className="h-11 gap-2 rounded-xl bg-danger text-white hover:bg-danger/90" onClick={confirmDelete} disabled={isPending}>
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
@@ -1175,7 +1175,7 @@ export function ContentFormDialog({
               ))}
             </div>
           )}
-          <DialogFooter className="mx-0 mb-0 flex items-center justify-end gap-2 rounded-none border-0 bg-transparent p-0 pt-2">
+          <DialogFooter className="mx-0 mb-0 rounded-none border-0 bg-transparent p-0 pt-2">
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onClose} disabled={isPending}>Batal</Button>
             <Button type="submit" className="h-11 gap-2 rounded-xl" disabled={isPending}>
               {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

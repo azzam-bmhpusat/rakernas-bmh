@@ -120,12 +120,13 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
       expect(url.searchParams.get("destination")).toBe("Ambhara Hotel Jakarta, Jl. Iskandarsyah I No.1, RT.5/RW.2, Melawai, Kec. Kby. Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12160");
     });
 
-    it("memakai kartu Layanan Penginapan dari profil dengan slot aksi dari server", () => {
-      expect(transportContent).toContain("<ProfileLodgingCard>{lodgingAction}</ProfileLodgingCard>");
+    it("tanpa kartu Layanan Penginapan; slot aksi dari server dirender langsung", () => {
+      expect(transportContent).not.toContain("ProfileLodgingCard");
+      expect(transportContent).toContain("{lodgingAction}");
       expect(pageContent).toContain("<LodgingArrivalsSlot />");
     });
 
-    it("menampilkan tombol kedatangan peserta di bawah Layanan Penginapan bila slot diisi (sudah login)", () => {
+    it("menampilkan tombol kedatangan peserta bila slot diisi (sudah login)", () => {
       type Props = NonNullable<Parameters<typeof TransportSection>[0]>;
       const Section: FunctionComponent<Props> = TransportSection;
       const html = renderToStaticMarkup(createElement(Section, { lodgingAction: createElement(ArrivalsLink) }));
@@ -140,13 +141,13 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
       expect(slot).toContain("data.user ? <ArrivalsLink /> : null");
     });
 
-    it("merender Layanan Penginapan tanpa tombol profil dan tanpa info transit lama", () => {
+    it("tidak merender Layanan Penginapan dan tanpa tombol profil dan tanpa info transit lama", () => {
       type Props = NonNullable<Parameters<typeof TransportSection>[0]>;
       const Section: FunctionComponent<Props> = TransportSection;
       const html = renderToStaticMarkup(createElement(Section, { venueName: "Hotel Uji" }));
       expect(html).toContain("Hotel Uji");
-      expect(html).toContain("Layanan Penginapan");
-      expect(html).toContain("Langsung menuju ke Hotel jam 11:00 WIB");
+      expect(html).not.toContain("Layanan Penginapan");
+      expect(html).not.toContain("Langsung menuju ke Hotel jam 11:00 WIB");
       expect(html).not.toContain("Lihat Kedatangan Peserta Lainnya");
       expect(html).not.toContain("Ingin Merubah Data?");
       expect(html).not.toContain("maps.app.goo.gl/LrBzn1tPFqKaRFTTA");

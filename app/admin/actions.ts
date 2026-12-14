@@ -4,7 +4,6 @@ import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { checkAdmin } from "@/lib/auth/admin";
 import { assertTenantAccess, getAdminContext } from "@/lib/auth/admin-context";
 import { ADMIN_TENANT_COOKIE, normalizeTenantSlug } from "@/lib/tenant";
 import { revalidatePath } from "next/cache";
@@ -25,61 +24,14 @@ const DENIED_ADMIN: ActionResult = {
 };
 
 /**
- * Autentikasi login admin panitia dengan Supabase Auth
- */
-export async function loginAdmin(
-  prevState: ActionResult | null,
-  formData: FormData
-): Promise<ActionResult> {
-  const email = formData.get("email")?.toString().trim();
-  const password = formData.get("password")?.toString();
-
-  if (!email || !password) {
-    return {
-      success: false,
-      error: "Email dan kata sandi wajib diisi.",
-    };
-  }
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
-
-  if (error) {
-    return {
-      success: false,
-      error: "Email atau kata sandi tidak sesuai. Silakan periksa kembali.",
-    };
-  }
-
-  // Akun valid tetapi bukan admin atau daerahnya nonaktif: akhiri sesi dan tolak.
-  const { isAdmin } = await checkAdmin(supabase);
-  if (!isAdmin) {
-    await supabase.auth.signOut();
-    return {
-      success: false,
-      error: "Akun ini tidak memiliki akses admin.",
-    };
-  }
-
-  // Bersihkan cookie switcher dari sesi sebelumnya.
-  const cookieStore = await cookies();
-  cookieStore.delete(ADMIN_TENANT_COOKIE);
-
-  return { success: true };
-}
-
-/**
- * Keluar dari sesi admin dan redirect ke halaman login
+ * Keluar dari sesi admin dan redirect ke halaman login (/login)
  */
 export async function logoutAdmin(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
   const cookieStore = await cookies();
   cookieStore.delete(ADMIN_TENANT_COOKIE);
-  redirect("/admin/login");
+  redirect("/login");
 }
 
 function revalidateAttendanceViews(tenantSlug?: string) {

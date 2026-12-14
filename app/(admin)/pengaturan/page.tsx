@@ -12,7 +12,7 @@ export const instant = false;
 export async function PengaturanContent() {
   await connection();
   const ctx = await getAdminContext();
-  if (!ctx) redirect("/admin/login");
+  if (!ctx) redirect("/login");
   const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
   const { settings, error } = await readEventSettings(activeTenant.id);
   return (

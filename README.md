@@ -122,7 +122,7 @@ npm run dev
 Akses aplikasi di browser:
 - Halaman Absen Peserta: [http://localhost:3000/absen](http://localhost:3000/absen)
 - Videotron Realtime: [http://localhost:3000/display?sesi=1](http://localhost:3000/display?sesi=1)
-- Panel Admin Panitia: [http://localhost:3000/admin](http://localhost:3000/admin) (Login: `/admin/login`)
+- Panel Admin Panitia: [http://localhost:3000/admin](http://localhost:3000/admin) (Login: `/login`)
 - Cetak Lembar QR: [http://localhost:3000/admin/qr](http://localhost:3000/admin/qr)
 
 ---

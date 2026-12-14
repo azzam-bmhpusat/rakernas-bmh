@@ -21,7 +21,7 @@ export async function GaleriHero({ title }: { title: string }) {
       share={{ path: "/publikasi/foto-galeri-kegiatan" }}
       badge={{ icon: Images, label: "Dokumentasi" }}
       description="Kumpulan foto dokumentasi kegiatan BMH dari setiap sesi dan agenda — dari pembukaan hingga penutupan."
-      image="/galeri-fasilitas-hotel/ruang-acara.png"
+      image="/publikasi/galeri-kegiatan.jpg"
       stats={[
         { icon: Images, value: albums.length, label: "Album" },
         { icon: Camera, value: albums.reduce((n, a) => n + a.jumlahFoto, 0), label: "Foto" },

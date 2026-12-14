@@ -149,9 +149,9 @@ export function DashboardStatCards({
       : "0";
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4 lg:gap-4">
       {/* Kartu Hero Hijau Solid */}
-      <div className="flex flex-col justify-between rounded-2xl bg-primary p-4 text-white shadow-sm sm:p-5">
+      <div className="flex flex-col justify-between rounded-2xl bg-primary p-3.5 text-white shadow-sm sm:p-5">
         <p className="text-xs font-medium text-white/85">
           {isNational ? (
             <>
@@ -163,7 +163,7 @@ export function DashboardStatCards({
           )}
         </p>
 
-        <div className="mt-2.5 flex items-baseline gap-2">
+        <div className="mt-2 flex items-baseline gap-2 sm:mt-2.5">
           <span className="font-heading text-2xl font-bold tabular-nums sm:text-[30px]">
             {totalAttendances.toLocaleString("id-ID")}
           </span>
@@ -172,14 +172,14 @@ export function DashboardStatCards({
           </span>
         </div>
 
-        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+        <div className="mt-2 h-1.5 w-full sm:mt-2.5 overflow-hidden rounded-full bg-white/15">
           <div
             className="h-full rounded-full bg-brand-green transition-[width] duration-300"
             style={{ width: `${participationPct}%` }}
           />
         </div>
 
-        <div className="mt-3">
+        <div className="mt-2 sm:mt-3">
           <span className="hidden w-fit items-center rounded-full bg-brand-gold-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-green-night sm:inline-flex">
             {isNational
               ? `Partisipasi lintas ${wilayahCount} wilayah`
@@ -192,8 +192,8 @@ export function DashboardStatCards({
       </div>
 
       {/* Kartu Tamu Terdaftar / Total Peserta */}
-      <Card className="rounded-2xl border-line bg-white shadow-2xs">
-        <CardContent className="flex h-full flex-col justify-between p-4 sm:p-5">
+      <Card className="gap-0 rounded-2xl border-line bg-white py-0 shadow-2xs">
+        <CardContent className="flex h-full flex-col justify-between p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-ink-muted">
               {isNational ? "Total Peserta" : "Tamu Terdaftar"}
@@ -203,11 +203,11 @@ export function DashboardStatCards({
             </span>
           </div>
 
-          <p className="mt-2 font-heading text-2xl font-bold text-primary tabular-nums sm:text-[30px]">
+          <p className="mt-1.5 font-heading text-2xl font-bold text-primary tabular-nums sm:text-[30px]">
             {totalGuests.toLocaleString("id-ID")}
           </p>
 
-          <div className="mt-3">
+          <div className="mt-2 sm:mt-3">
             <span className="hidden w-fit items-center rounded-full bg-green-100/60 px-2.5 py-0.5 text-[11px] font-semibold text-brand-green-text sm:inline-flex">
               {isNational
                 ? `Terdaftar di ${wilayahCount} wilayah`
@@ -227,8 +227,8 @@ export function DashboardStatCards({
       </Card>
 
       {/* Kartu Tamu Baru (Walk-in) */}
-      <Card className="rounded-2xl border-line bg-white shadow-2xs">
-        <CardContent className="flex h-full flex-col justify-between p-4 sm:p-5">
+      <Card className="gap-0 rounded-2xl border-line bg-white py-0 shadow-2xs">
+        <CardContent className="flex h-full flex-col justify-between p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-ink-muted">
               <span className="sm:hidden">Tamu Walk-in</span>
@@ -241,11 +241,11 @@ export function DashboardStatCards({
             </span>
           </div>
 
-          <p className="mt-2 font-heading text-2xl font-bold text-primary tabular-nums sm:text-[30px]">
+          <p className="mt-1.5 font-heading text-2xl font-bold text-primary tabular-nums sm:text-[30px]">
             {walkInCount.toLocaleString("id-ID")}
           </p>
 
-          <div className="mt-3">
+          <div className="mt-2 sm:mt-3">
             <span className="hidden w-fit items-center rounded-full bg-gold-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-gold-text sm:inline-flex">
               {isNational ? `${walkInPct}% presensi baru` : `${walkInPct}% dari total presensi`}
             </span>
@@ -257,8 +257,8 @@ export function DashboardStatCards({
       </Card>
 
       {/* Kartu Sesi Aktif */}
-      <Card className="rounded-2xl border-line bg-white shadow-2xs">
-        <CardContent className="flex h-full flex-col justify-between p-4 sm:p-5">
+      <Card className="gap-0 rounded-2xl border-line bg-white py-0 shadow-2xs">
+        <CardContent className="flex h-full flex-col justify-between p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-ink-muted">Sesi Aktif</p>
             <span className="hidden size-8 shrink-0 items-center justify-center rounded-[10px] bg-green-100/60 text-brand-green-text sm:flex">
@@ -266,11 +266,11 @@ export function DashboardStatCards({
             </span>
           </div>
 
-          <p className="mt-2 font-heading text-2xl font-bold text-primary tabular-nums sm:text-[30px]">
+          <p className="mt-1.5 font-heading text-2xl font-bold text-primary tabular-nums sm:text-[30px]">
             {activeSessionsCount} <span className="text-ink-muted/60">/</span> {sessionsCount}
           </p>
 
-          <div className="mt-3">
+          <div className="mt-2 sm:mt-3">
             <span className="hidden max-w-full items-center truncate rounded-full bg-green-100/60 px-2.5 py-0.5 text-[11px] font-semibold text-brand-green-text sm:inline-flex">
               {isNational
                 ? "Lintas wilayah hari ini"

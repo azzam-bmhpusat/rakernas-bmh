@@ -103,8 +103,8 @@ async function main() {
     await cdp.send("Runtime.enable");
 
     // 1. Navigate to login page
-    console.log("Navigating to http://localhost:3000/admin/login...");
-    await cdp.send("Page.navigate", { url: "http://localhost:3000/admin/login" });
+    console.log("Navigating to http://localhost:3000/login...");
+    await cdp.send("Page.navigate", { url: "http://localhost:3000/login" });
     await sleep(2500);
 
     // 2. Fill login credentials

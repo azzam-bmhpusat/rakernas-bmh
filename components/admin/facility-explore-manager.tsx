@@ -562,7 +562,7 @@ export function FacilityExploreManager({
               halaman publik.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="mt-4 flex items-center justify-end gap-2">
+          <DialogFooter className="mt-4">
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={() => setToDelete(null)}>
               Batal
             </Button>

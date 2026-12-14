@@ -53,7 +53,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   // getUser() membaca & menyegarkan token; scope admin hanya dicek di rute admin.
-  const needsAdminCheck = ADMIN_PATHS.some((p) => pathname.startsWith(p));
+  const needsAdminCheck = isAdminPath(pathname) || pathname === "/login" || pathname === "/login/";
   const auth = needsAdminCheck
     ? await resolveAdminAuth(supabase)
     : { user: (await supabase.auth.getUser()).data.user, isAdmin: false, isSuperAdmin: false };
@@ -90,6 +90,18 @@ const ADMIN_PATHS = [
   "/admin",
 ];
 
+/** Cocok per segmen: "/admin" cocok "/admin" dan "/admin/qr", bukan "/administrator". */
+function matchesPath(pathname: string, base: string) {
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
+
+function isAdminPath(pathname: string) {
+  return ADMIN_PATHS.some((p) => matchesPath(pathname, p));
+}
+
+/** Rute khusus Super Admin Pusat. */
+const SUPER_ADMIN_PATHS = ["/kelola-daerah", "/monitoring-daerah", "/admin/qr"];
+
 /** Aturan akses per rute. `response` membawa cookie sesi yang baru disegarkan. */
 function guard(
   request: NextRequest,
@@ -98,7 +110,7 @@ function guard(
   { user, isAdmin, isSuperAdmin }: { user: unknown; isAdmin: boolean; isSuperAdmin: boolean }
 ) {
 
-  const isProtectedPath = ADMIN_PATHS.some((p) => pathname.startsWith(p));
+  const isProtectedPath = isAdminPath(pathname);
 
   // /profile wajib login; /login untuk yang sudah login langsung ke /profile
   if (pathname === "/profile" || pathname.startsWith("/profile/")) {
@@ -128,12 +140,20 @@ function guard(
   }
   if (pathname === "/login" || pathname === "/login/") {
     if (user) {
-      const profileUrl = request.nextUrl.clone();
-      profileUrl.pathname = "/profile";
-      profileUrl.search = "";
-      return NextResponse.redirect(profileUrl);
+      const homeUrl = request.nextUrl.clone();
+      homeUrl.pathname = isAdmin ? "/dashboard" : "/profile";
+      homeUrl.search = "";
+      return NextResponse.redirect(homeUrl);
     }
     return response;
+  }
+
+  // Halaman login admin lama dihapus: semua login lewat /login.
+  if (matchesPath(pathname, "/admin/login")) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.search = "";
+    return NextResponse.redirect(loginUrl);
   }
 
   // Redirect /admin langsung ke /dashboard jika sudah atau belum login
@@ -143,41 +163,27 @@ function guard(
     return NextResponse.redirect(dashboardUrl);
   }
 
-  // Proteksi rute admin kecuali halaman login /admin/login
-  if (isProtectedPath && !pathname.startsWith("/admin/login")) {
+  // Proteksi rute admin (fail-closed): tanpa sesi -> /login; bukan admin -> /profile.
+  if (isProtectedPath) {
     if (!user) {
       const loginUrl = request.nextUrl.clone();
-      loginUrl.pathname = "/admin/login";
+      loginUrl.pathname = "/login";
+      loginUrl.search = `?next=${encodeURIComponent(pathname)}`;
       return NextResponse.redirect(loginUrl);
     }
-    // Sudah login tetapi bukan admin: tolak (halaman login menampilkan pesannya)
     if (!isAdmin) {
-      const forbiddenUrl = request.nextUrl.clone();
-      forbiddenUrl.pathname = "/admin/login";
-      forbiddenUrl.search = "?error=forbidden";
-      return NextResponse.redirect(forbiddenUrl);
+      const profileUrl = request.nextUrl.clone();
+      profileUrl.pathname = "/profile";
+      profileUrl.search = "";
+      return NextResponse.redirect(profileUrl);
     }
-    // /kelola-daerah, /monitoring-daerah, dan /admin/qr* hanya untuk Super Admin Pusat; Admin Daerah dikembalikan ke /dashboard.
-    if (
-      (pathname.startsWith("/kelola-daerah") ||
-        pathname.startsWith("/monitoring-daerah") ||
-        pathname === "/admin/qr" ||
-        pathname.startsWith("/admin/qr/")) &&
-      !isSuperAdmin
-    ) {
+    // Rute Super Admin Pusat; Admin Daerah dikembalikan ke /dashboard.
+    if (SUPER_ADMIN_PATHS.some((p) => matchesPath(pathname, p)) && !isSuperAdmin) {
       const dashboardUrl = request.nextUrl.clone();
       dashboardUrl.pathname = "/dashboard";
       dashboardUrl.search = "";
       return NextResponse.redirect(dashboardUrl);
     }
-  }
-
-  // Jika admin sudah terautentikasi dan membuka /admin/login, alihkan ke /dashboard.
-  // Akun non-admin tetap melihat halaman login (menghindari redirect loop).
-  if (pathname.startsWith("/admin/login") && user && isAdmin) {
-    const dashboardUrl = request.nextUrl.clone();
-    dashboardUrl.pathname = "/dashboard";
-    return NextResponse.redirect(dashboardUrl);
   }
 
   return response;

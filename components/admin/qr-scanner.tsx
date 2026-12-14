@@ -108,6 +108,12 @@ const wibShortFmt = new Intl.DateTimeFormat("id-ID", {
   hour12: false,
 });
 
+/**
+ * Antrean pembersihan kamera. Scanner baru (mis. remount Strict Mode) menunggu scanner lama berhenti,
+ * agar `<video>` lama tidak dihapus saat `play()`-nya masih berjalan (AbortError).
+ */
+let scannerTeardown: Promise<unknown> = Promise.resolve();
+
 export function QrScanner({ sessions }: { sessions: Session[] }) {
   const isMobile = useIsMobile();
   const [sessionId, setSessionId] = useState<number | null>(sessions.find((s) => s.aktif)?.id ?? sessions[0]?.id ?? null);
@@ -186,44 +192,42 @@ export function QrScanner({ sessions }: { sessions: Session[] }) {
       useBarCodeDetectorIfSupported: true,
       experimentalFeatures: { useBarCodeDetectorIfSupported: true },
     });
-    let started = false;
     let disposed = false;
     let cooldownTimer: ReturnType<typeof setTimeout> | undefined;
-    scanner
-      .start(
-        { facingMode: "environment" },
-        {
-          fps: 15,
-          // Area pindai mengikuti ukuran kamera (80% sisi terpendek), bukan 240px tetap.
-          qrbox: (w, h) => {
-            const size = Math.max(160, Math.floor(Math.min(w, h) * 0.8));
-            return { width: size, height: size };
-          },
-          // Resolusi lebih tinggi agar modul QR di layar HP terbaca tajam.
-          videoConstraints: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
-        },
-        async (text) => {
-          const now = Date.now();
-          if (disposed || busy.current || sessionRef.current == null) return;
-          if (last.current && last.current.token === text && now - last.current.at < COOLDOWN_MS * 2) return;
-          busy.current = true;
-          last.current = { token: text, at: now };
-          try {
-            const res = await recordScan(text, sessionRef.current);
-            if (disposed) return;
-            showResult(res);
-            navigator.vibrate?.(res.status === "ok" ? 120 : [80, 60, 80]);
-          } catch {
-            if (!disposed) showResult({ status: "error", message: "Koneksi bermasalah. Coba lagi." });
-          } finally {
-            if (!disposed) cooldownTimer = setTimeout(() => (busy.current = false), COOLDOWN_MS);
-          }
-        },
-        () => {},
-      )
+    const startPromise = scannerTeardown
       .then(() => {
-        started = true;
-        if (disposed) scanner.stop().catch(() => {});
+        if (disposed) return;
+        return scanner.start(
+            { facingMode: "environment" },
+            {
+              fps: 15,
+              // Area pindai mengikuti ukuran kamera (80% sisi terpendek), bukan 240px tetap.
+              qrbox: (w, h) => {
+                const size = Math.max(160, Math.floor(Math.min(w, h) * 0.8));
+                return { width: size, height: size };
+              },
+              // Resolusi lebih tinggi agar modul QR di layar HP terbaca tajam.
+              videoConstraints: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+            },
+            async (text) => {
+              const now = Date.now();
+              if (disposed || busy.current || sessionRef.current == null) return;
+              if (last.current && last.current.token === text && now - last.current.at < COOLDOWN_MS * 2) return;
+              busy.current = true;
+              last.current = { token: text, at: now };
+              try {
+                const res = await recordScan(text, sessionRef.current);
+                if (disposed) return;
+                showResult(res);
+                navigator.vibrate?.(res.status === "ok" ? 120 : [80, 60, 80]);
+              } catch {
+                if (!disposed) showResult({ status: "error", message: "Koneksi bermasalah. Coba lagi." });
+              } finally {
+                if (!disposed) cooldownTimer = setTimeout(() => (busy.current = false), COOLDOWN_MS);
+              }
+            },
+            () => {},
+          );
       })
       .catch(() => {
         if (!disposed) setCameraError("Kamera tidak dapat dibuka. Izinkan akses kamera dan pastikan memakai HTTPS.");
@@ -232,68 +236,76 @@ export function QrScanner({ sessions }: { sessions: Session[] }) {
       disposed = true;
       clearTimeout(cooldownTimer);
       busy.current = false;
-      if (started) scanner.stop().catch(() => {});
+      // Tunggu start() selesai (sukses/gagal) sebelum menghentikan kamera dan menghapus <video>.
+      scannerTeardown = startPromise.then(() => scanner.stop()).catch(() => {});
     };
   }, []);
 
   const selectedSession = sessions.find((s) => s.id === sessionId);
 
+  const renderSessionPicker = (idSuffix: string) => (
+    <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor={`scan-session${idSuffix}`} className="font-heading text-sm font-bold text-primary">
+              Sesi Absensi Aktif
+            </Label>
+            {selectedSession && (
+              <span
+                className={cn(
+                  "rounded-full px-2.5 py-0.5 text-[10px] font-bold",
+                  selectedSession.aktif
+                    ? "bg-green-100 text-brand-green-deep"
+                    : "bg-surface text-ink-muted"
+                )}
+              >
+                {selectedSession.aktif ? "Buka" : "Ditutup"}
+              </span>
+            )}
+          </div>
+          <Select
+            items={sessions.map((s) => ({ value: s.id, label: `${s.nama}${s.aktif ? "" : " (ditutup)"}` }))}
+            value={sessionId}
+            onValueChange={setSessionId}
+            disabled={sessions.length === 0}
+          >
+            <SelectTrigger
+              id={`scan-session${idSuffix}`}
+              aria-describedby={`scan-session-help${idSuffix}`}
+              className="w-full min-w-0 rounded-xl border-line bg-surface px-3 data-[size=default]:h-11"
+            >
+              <SelectValue className="min-w-0 truncate" placeholder={sessions.length ? "Pilih sesi" : "Belum ada sesi"} />
+            </SelectTrigger>
+            <SelectContent align="start" alignItemWithTrigger={false} className="max-h-[min(20rem,var(--available-height))] p-1">
+              {sessions.map((s) => (
+                <SelectItem key={s.id} value={s.id} className="min-h-11 cursor-pointer py-2 pr-8 pl-3 [&>div]:min-w-0 [&>div]:shrink [&>div]:whitespace-normal">
+                  {s.nama}{s.aktif ? "" : " (ditutup)"}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p
+            id={`scan-session-help${idSuffix}`}
+            className={cn(
+              "text-xs leading-relaxed text-ink-muted",
+              sessions.length > 0 && "hidden md:block",
+            )}
+          >
+            {sessions.length ? "Pastikan sesi sesuai sebelum memindai QR peserta." : "Tambahkan sesi terlebih dahulu melalui Kelola Sesi Acara."}
+          </p>
+    </div>
+  );
+
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start xl:gap-5">
-      {/* 1. Sesi Absensi Aktif (Atas di Mobile, Kanan Baris 1 di Desktop) */}
-      <div className="min-w-0 space-y-2.5 rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5 xl:col-start-2 xl:row-start-1">
-        <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="scan-session" className="font-heading text-sm font-bold text-primary">
-            Sesi Absensi Aktif
-          </Label>
-          {selectedSession && (
-            <span
-              className={cn(
-                "rounded-full px-2.5 py-0.5 text-[10px] font-bold",
-                selectedSession.aktif
-                  ? "bg-green-100 text-brand-green-deep"
-                  : "bg-surface text-ink-muted"
-              )}
-            >
-              {selectedSession.aktif ? "Buka" : "Ditutup"}
-            </span>
-          )}
-        </div>
-        <Select
-          items={sessions.map((s) => ({ value: s.id, label: `${s.nama}${s.aktif ? "" : " (ditutup)"}` }))}
-          value={sessionId}
-          onValueChange={setSessionId}
-          disabled={sessions.length === 0}
-        >
-          <SelectTrigger
-            id="scan-session"
-            aria-describedby="scan-session-help"
-            className="w-full min-w-0 rounded-xl border-line bg-surface px-3 data-[size=default]:h-11"
-          >
-            <SelectValue className="min-w-0 truncate" placeholder={sessions.length ? "Pilih sesi" : "Belum ada sesi"} />
-          </SelectTrigger>
-          <SelectContent align="start" alignItemWithTrigger={false} className="max-h-[min(20rem,var(--available-height))] p-1">
-            {sessions.map((s) => (
-              <SelectItem key={s.id} value={s.id} className="min-h-11 cursor-pointer py-2 pr-8 pl-3 [&>div]:min-w-0 [&>div]:shrink [&>div]:whitespace-normal">
-                {s.nama}{s.aktif ? "" : " (ditutup)"}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p
-          id="scan-session-help"
-          className={cn(
-            "text-xs leading-relaxed text-ink-muted",
-            sessions.length > 0 && "hidden md:block",
-          )}
-        >
-          {sessions.length ? "Pastikan sesi sesuai sebelum memindai QR peserta." : "Tambahkan sesi terlebih dahulu melalui Kelola Sesi Acara."}
-        </p>
+      {/* 1. Sesi Absensi Aktif: kartu sendiri di desktop (kanan atas); di mobile menyatu dengan kartu kamera */}
+      <div className="hidden min-w-0 rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5 xl:col-start-2 xl:row-start-1 xl:block">
+        {renderSessionPicker("")}
       </div>
 
       {/* 2. Viewfinder Kamera + Kartu Hasil Scan Instan (Kiri di Desktop) */}
       <div className="min-w-0 space-y-4 xl:col-start-1 xl:row-span-3 xl:row-start-1">
         <div className="space-y-3 rounded-2xl border border-line bg-white p-4 shadow-2xs sm:p-5">
+          <div className="border-b border-line pb-4 xl:hidden">{renderSessionPicker("-m")}</div>
           <div className="hidden items-center justify-between gap-2 sm:flex">
             <span className="inline-flex items-center gap-2 font-heading text-sm font-bold text-primary">
               <ScanLine className="size-4 text-brand-green-text" aria-hidden="true" />

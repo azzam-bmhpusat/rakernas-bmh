@@ -8,7 +8,7 @@ import { getAdminContext, type AdminContext } from "@/lib/auth/admin-context";
 export async function requireAdminPage(): Promise<AdminContext> {
   await connection();
   const ctx = await getAdminContext();
-  if (!ctx) redirect("/admin/login");
+  if (!ctx) redirect("/login");
   return ctx;
 }
 

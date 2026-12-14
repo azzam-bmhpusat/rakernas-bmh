@@ -109,7 +109,7 @@ async function main() {
   console.log("\nKredensial Login Admin:");
   console.log(`- Email:    ${email}`);
   console.log(`- Password: ${password}`);
-  console.log(`- URL:      /admin/login`);
+  console.log(`- URL:      /login`);
   console.log("═══════════════════════════════════════════════\n");
 }
 

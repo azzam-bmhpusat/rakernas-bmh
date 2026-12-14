@@ -37,7 +37,7 @@ function RekapSkeleton() {
 async function RekapContent() {
   await connection();
   const ctx = await getAdminContext({ allowAllScope: true });
-  if (!ctx) redirect("/admin/login?error=forbidden");
+  if (!ctx) redirect("/login");
 
   const db = createAdminClient();
   const tenantId = ctx.activeTenantId;

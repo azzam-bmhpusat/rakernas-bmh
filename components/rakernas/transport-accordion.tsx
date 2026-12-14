@@ -9,7 +9,6 @@ import { TRANSPORT_DATA, type TransportItem } from "@/content/rakernas";
 import { DEFAULT_EVENT_SETTINGS } from "@/lib/event-settings";
 import { buildTransportDirectionsUrl } from "@/lib/transport-directions";
 import { Reveal, RevealItem, RevealStagger } from "@/components/motion/reveal";
-import { ProfileLodgingCard } from "@/components/profile/profile-layout";
 
 function getStopIcon(iconType: TransportItem["icon"]) {
   if (iconType === "train") return TrainFront;
@@ -235,7 +234,7 @@ export function TransportSection({
             </a>
           </div>
 
-          <ProfileLodgingCard>{lodgingAction}</ProfileLodgingCard>
+          {lodgingAction}
         </Reveal>
       </div>
     </div>
