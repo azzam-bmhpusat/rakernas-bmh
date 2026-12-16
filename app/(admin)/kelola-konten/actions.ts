@@ -14,10 +14,12 @@ import {
   CONTENT_MEDIA_BUCKET,
   CONTENT_MEDIA_MAX_BYTES,
   CONTENT_TAGS,
+  MATERI_BUCKET,
   contentTag,
   albumSchema,
   contactSchema,
   contentImageError,
+  detectMateriFileMeta,
   dresscodeNoteSettingsSchema,
   dresscodeSchema,
   exploreSchema,
@@ -25,17 +27,21 @@ import {
   facilitySchema,
   facilitySettingsSchema,
   fieldErrorsOf,
+  formatFileSizeId,
   idSchema,
   highlightSchema,
   infoSchema,
+  materiFileError,
   materiSchema,
   notulaSchema,
   occupantsSchema,
   roomSchema,
+  sanitizeMateriFileName,
   type ContentResult,
+  type MateriFileFormat,
 } from "@/lib/content/schema";
 
-const DENIED: ContentResult = { success: false, error: "Sesi admin berakhir. Silakan login ulang sebagai admin." };
+const DENIED = { success: false, error: "Sesi admin berakhir. Silakan login ulang sebagai admin." } as const;
 
 type KindImageConfig = {
   bucket: string;
@@ -101,6 +107,58 @@ async function removeStorageImage(db: ReturnType<typeof createAdminClient>, stor
   await db.storage.from(CONTENT_BUCKET).remove([storedPath]);
 }
 
+async function removeMateriFile(db: ReturnType<typeof createAdminClient>, filePath: string | null | undefined) {
+  const clean = filePath?.trim();
+  if (!clean || clean.startsWith("/") || /^https?:\/\//i.test(clean)) return;
+  await db.storage.from(MATERI_BUCKET).remove([clean]);
+}
+
+export type CreateMateriUploadUrlResult =
+  | {
+      success: true;
+      path: string;
+      token: string;
+      contentType: string;
+      format: MateriFileFormat;
+      ukuran: string;
+      fileName: string;
+    }
+  | { success: false; error: string };
+
+/** Buat Signed Upload URL agar admin bisa mengunggah file PDF/PPT/PPTX hingga 50 MB langsung ke bucket materi-presentasi. */
+export async function createMateriUploadUrl(input: {
+  fileName: string;
+  fileSize: number;
+  contentType?: string;
+}): Promise<CreateMateriUploadUrlResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
+
+  const fileError = materiFileError({ name: input.fileName, size: input.fileSize, type: input.contentType });
+  if (fileError) return { success: false, error: fileError };
+
+  const meta = detectMateriFileMeta(input.fileName, input.contentType);
+  if (!meta) return { success: false, error: "Format file harus PDF, PPT, atau PPTX." };
+
+  const objectKey = `${activeTenant.slug}/materi/${randomUUID()}.${meta.ext}`;
+  const db = createAdminClient();
+  const { data, error } = await db.storage.from(MATERI_BUCKET).createSignedUploadUrl(objectKey, { upsert: false });
+  if (error || !data) {
+    return { success: false, error: "Gagal menyiapkan unggahan file ke server." };
+  }
+
+  return {
+    success: true,
+    path: data.path,
+    token: data.token,
+    contentType: meta.mime,
+    format: meta.format,
+    ukuran: formatFileSizeId(input.fileSize),
+    fileName: sanitizeMateriFileName(input.fileName) || `materi.${meta.ext}`,
+  };
+}
+
 function refresh(tagKey: keyof typeof CONTENT_TAGS, tenantId: string, isPusat: boolean, paths: string[]) {
   updateTag(contentTag(tagKey, tenantId));
   if (isPusat) updateTag(CONTENT_TAGS[tagKey]);
@@ -129,9 +187,23 @@ export async function saveContent(kind: ContentKind, formData: FormData): Promis
 
   const raw = Object.fromEntries([...formData.entries()].filter(([, v]) => typeof v === "string"));
   const idRaw = raw.id;
+  const uploadedNewFile = raw.uploadedNewFile === "true";
   delete raw.id;
+  delete raw.uploadedNewFile;
   const parsed = cfg.schema.safeParse(raw);
-  if (!parsed.success) return { success: false, error: "Periksa kembali isian form.", fieldErrors: fieldErrorsOf(parsed.error.issues) };
+  if (!parsed.success) {
+    if (
+      kind === "materi" &&
+      uploadedNewFile &&
+      typeof raw.filePath === "string" &&
+      raw.filePath.startsWith(`${activeTenant.slug}/materi/`) &&
+      !raw.filePath.includes("..") &&
+      !raw.filePath.includes("\\")
+    ) {
+      await removeMateriFile(createAdminClient(), raw.filePath);
+    }
+    return { success: false, error: "Periksa kembali isian form.", fieldErrors: fieldErrorsOf(parsed.error.issues) };
+  }
 
   const id = idRaw ? idSchema.safeParse(idRaw) : null;
   if (id && !id.success) return { success: false, error: "ID tidak valid." };
@@ -139,6 +211,28 @@ export async function saveContent(kind: ContentKind, formData: FormData): Promis
   const db = createAdminClient();
   const values: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(parsed.data)) values[toSnake(k)] = v;
+
+  let oldMateriFilePath: string | null = null;
+  let uploadedMateriFilePath: string | null = null;
+  if (kind === "materi") {
+    const newFilePath = typeof values.file_path === "string" ? values.file_path : null;
+    if (values.source_type === "upload") {
+      const expectedPrefix = `${activeTenant.slug}/materi/`;
+      if (!newFilePath || !newFilePath.startsWith(expectedPrefix) || newFilePath.includes("..") || newFilePath.includes("\\")) {
+        return { success: false, error: "Path file materi tidak valid." };
+      }
+      if (uploadedNewFile) uploadedMateriFilePath = newFilePath;
+    }
+    if (id) {
+      const { data } = await db
+        .from(cfg.table)
+        .select("file_path")
+        .eq("id", id.data)
+        .eq("tenant_id", activeTenant.id)
+        .maybeSingle();
+      oldMateriFilePath = ((data as Record<string, unknown> | null)?.file_path as string | null | undefined) ?? null;
+    }
+  }
 
   let oldImagePath: string | null = null;
   let uploadedStoredPath: string | null = null;
@@ -184,9 +278,13 @@ export async function saveContent(kind: ContentKind, formData: FormData): Promis
         .insert({ ...values, tenant_id: activeTenant.id, urutan: await nextUrutan(db, cfg.table, activeTenant.id) });
   if (error) {
     await removeStorageImage(db, uploadedStoredPath);
+    await removeMateriFile(db, uploadedMateriFilePath);
     return { success: false, error: dbError(error) };
   }
   await removeStorageImage(db, oldImagePath);
+  if (kind === "materi" && oldMateriFilePath && oldMateriFilePath !== values.file_path) {
+    await removeMateriFile(db, oldMateriFilePath);
+  }
 
   const homePath = tenantHomePath(activeTenant.slug);
   refresh(cfg.tagKey, activeTenant.id, activeTenant.isPusat, [...cfg.paths, homePath]);
@@ -215,6 +313,10 @@ export async function deleteContent(kind: ContentKind, rawId: unknown): Promise<
   const imageCol = cfg.image?.column;
   const oldImg = imageCol ? ((data as Record<string, unknown>)[imageCol] as string | undefined) : undefined;
   await removeStorageImage(db, oldImg);
+  if (kind === "materi") {
+    const oldMateriFile = (data as Record<string, unknown>).file_path as string | null | undefined;
+    await removeMateriFile(db, oldMateriFile);
+  }
 
   const homePath = tenantHomePath(activeTenant.slug);
   refresh(cfg.tagKey, activeTenant.id, activeTenant.isPusat, [...cfg.paths, homePath]);

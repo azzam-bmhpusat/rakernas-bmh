@@ -176,7 +176,7 @@ export function MonitoringDaerahBoard({
 
   // Filter tab Materi
   const [materiTenant, setMateriTenant] = useState<string>("all");
-  const [materiFormat, setMateriFormat] = useState<"all" | "PDF" | "PPTX">("all");
+  const [materiFormat, setMateriFormat] = useState<"all" | "PDF" | "PPT" | "LINK">("all");
   const [materiSearch, setMateriSearch] = useState("");
 
   // Filter tab Notula
@@ -341,7 +341,11 @@ export function MonitoringDaerahBoard({
     const q = materiSearch.trim().toLowerCase();
     return scopedMaterials.filter((m) => {
       if (materiTenant !== "all" && m.tenantId !== materiTenant) return false;
-      if (materiFormat !== "all" && m.format !== materiFormat) return false;
+      if (materiFormat === "PPT") {
+        if (m.format !== "PPT" && m.format !== "PPTX") return false;
+      } else if (materiFormat !== "all" && m.format !== materiFormat) {
+        return false;
+      }
       if (!q) return true;
       return `${m.judul} ${m.pemateri} ${m.jabatan} ${m.sesi} ${m.tenantNama}`
         .toLowerCase()
@@ -1153,7 +1157,7 @@ export function MonitoringDaerahBoard({
                 aria-label="Filter format materi"
                 className="inline-flex rounded-xl border border-line bg-surface p-1"
               >
-                {(["all", "PDF", "PPTX"] as const).map((fmt) => (
+                {(["all", "PDF", "PPT", "LINK"] as const).map((fmt) => (
                   <button
                     key={fmt}
                     type="button"
@@ -1165,7 +1169,7 @@ export function MonitoringDaerahBoard({
                         : "text-ink-muted hover:text-primary"
                     )}
                   >
-                    {fmt === "all" ? "Semua Format" : fmt}
+                    {fmt === "all" ? "Semua Format" : fmt === "PPT" ? "PPT/PPTX" : fmt === "LINK" ? "Link" : fmt}
                   </button>
                 ))}
               </div>
@@ -1214,14 +1218,16 @@ export function MonitoringDaerahBoard({
                             variant="outline"
                             className={cn(
                               "text-[10px] font-bold",
-                              m.format === "PPTX"
+                              m.format === "PPT" || m.format === "PPTX"
                                 ? "border-brand-gold/45 bg-gold-50 text-brand-gold-text"
-                                : "border-brand-green/35 bg-green-100/50 text-primary"
+                                : m.format === "LINK"
+                                  ? "border-sky-300 bg-sky-50 text-sky-800"
+                                  : "border-brand-green/35 bg-green-100/50 text-primary"
                             )}
                           >
                             {m.format}
                           </Badge>
-                          {m.ukuran && (
+                          {m.ukuran && m.ukuran !== "0 MB" && (
                             <span className="text-[11px] text-ink-muted tabular-nums">
                               {m.ukuran}
                             </span>

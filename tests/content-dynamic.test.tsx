@@ -5,10 +5,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { CardLinkButton } from "@/components/rakernas/card-link-button";
 import {
   albumSchema, albumToView, contactSchema, contentImageUrl,
-  dresscodeSchema, dresscodeToView, exploreSchema, exploreSettingsSchema, exploreToView,
-  facilitySchema, facilitySettingsSchema, facilityToView,
-  formatTanggal, notulaSchema, roomSchema, roomToKamar,
-  type AlbumRow, type RoomRow,
+  detectMateriFileMeta, dresscodeSchema, dresscodeToView, exploreSchema, exploreSettingsSchema, exploreToView,
+  facilitySchema, facilitySettingsSchema, facilityToView, formatFileSizeId,
+  formatTanggal, linkHostLabel, materiDownloadUrl, materiFileError, materiFileUrl,
+  materiPreviewUrl, materiSchema, materiToView, notulaSchema, roomSchema, roomToKamar,
+  type AlbumRow, type MateriRow, type RoomRow,
 } from "@/lib/content/schema";
 import { CONTENT_KINDS, rowToFormValues, toSnake } from "@/lib/content/admin-config";
 
@@ -81,6 +82,143 @@ describe("konten dinamis: validasi input admin", () => {
     const off = renderToStaticMarkup(<CardLinkButton href={null} label="Unduh materi A">Unduh</CardLinkButton>);
     expect(off).toContain("<button");
     expect(off).toContain('disabled=""');
+  });
+
+  it("materi: helper file, validasi upload vs lampiran link, dan mapper view", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co");
+
+    expect(detectMateriFileMeta("Paparan.PDF", "")).toEqual({
+      ext: "pdf",
+      format: "PDF",
+      mime: "application/pdf",
+    });
+    expect(detectMateriFileMeta("Slide.ppt", "")).toEqual({
+      ext: "ppt",
+      format: "PPT",
+      mime: "application/vnd.ms-powerpoint",
+    });
+    expect(detectMateriFileMeta("Deck.pptx", "application/octet-stream")).toEqual({
+      ext: "pptx",
+      format: "PPTX",
+      mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    });
+    expect(detectMateriFileMeta("malware.exe", "application/octet-stream")).toBeNull();
+
+    expect(formatFileSizeId(512 * 1024)).toBe("512 KB");
+    expect(formatFileSizeId(3.25 * 1024 * 1024)).toBe("3,3 MB");
+    expect(materiFileError({ name: "slide.pptx", size: 2048, type: "" })).toBeNull();
+    expect(materiFileError({ name: "doc.docx", size: 2048, type: "" })).toMatch(/PDF, PPT, atau PPTX/);
+    expect(materiFileError({ name: "besar.pdf", size: 51 * 1024 * 1024, type: "application/pdf" })).toMatch(/50 MB/);
+
+    expect(materiFileUrl("pusat/materi/abc.pdf", "https://x.supabase.co/")).toBe(
+      "https://x.supabase.co/storage/v1/object/public/materi-presentasi/pusat/materi/abc.pdf",
+    );
+    expect(materiDownloadUrl("pusat/materi/abc.pdf", "Laporan 2026.pdf", "https://x.supabase.co")).toBe(
+      "https://x.supabase.co/storage/v1/object/public/materi-presentasi/pusat/materi/abc.pdf?download=Laporan%202026.pdf",
+    );
+    expect(materiPreviewUrl("pusat/materi/abc.pdf", "PDF", "https://x.supabase.co")).toBe(
+      "https://x.supabase.co/storage/v1/object/public/materi-presentasi/pusat/materi/abc.pdf",
+    );
+    expect(materiPreviewUrl("pusat/materi/abc.pptx", "PPTX", "https://x.supabase.co")).toBe(
+      "https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fx.supabase.co%2Fstorage%2Fv1%2Fobject%2Fpublic%2Fmateri-presentasi%2Fpusat%2Fmateri%2Fabc.pptx",
+    );
+    expect(linkHostLabel("https://www.canva.com/design/abc")).toBe("canva.com");
+
+    const base = {
+      judul: "Arah Strategis",
+      pemateri: "Ketua Umum",
+      jabatan: "Pusat",
+      sesi: "Sesi 1",
+      tanggal: "2026-12-08",
+      waktu: "09.00",
+      deskripsi: "",
+    };
+
+    const uploaded = materiSchema.parse({
+      ...base,
+      sourceType: "upload",
+      filePath: "pusat/materi/file-1.pptx",
+      fileName: "Arah Strategis.pptx",
+      ukuran: "4,2 MB",
+    });
+    expect(uploaded).toMatchObject({
+      sourceType: "upload",
+      filePath: "pusat/materi/file-1.pptx",
+      fileName: "Arah Strategis.pptx",
+      format: "PPTX",
+      ukuran: "4,2 MB",
+      driveUrl: null,
+    });
+    expect(materiSchema.safeParse({ ...base, sourceType: "upload", filePath: "" }).success).toBe(false);
+    expect(materiSchema.safeParse({ ...base, sourceType: "upload", filePath: "../secret.pdf" }).success).toBe(false);
+
+    const linked = materiSchema.parse({
+      ...base,
+      sourceType: "link",
+      driveUrl: "https://canva.com/design/123",
+    });
+    expect(linked).toMatchObject({
+      sourceType: "link",
+      filePath: null,
+      fileName: null,
+      format: "LINK",
+      ukuran: "",
+      driveUrl: "https://canva.com/design/123",
+    });
+    expect(materiSchema.safeParse({ ...base, sourceType: "link", driveUrl: "http://portal.bmh.or.id/doc" }).success).toBe(true);
+    expect(materiSchema.safeParse({ ...base, sourceType: "link", driveUrl: "javascript:alert(1)" }).success).toBe(false);
+    expect(materiSchema.safeParse({ ...base, sourceType: "link", driveUrl: "" }).success).toBe(false);
+
+    const uploadRow: MateriRow = {
+      id: 10,
+      judul: "Slide 1",
+      pemateri: "Ust. A",
+      jabatan: "",
+      sesi: "Sesi 1",
+      tanggal: "2026-12-08",
+      waktu: "08.00",
+      format: "PDF",
+      ukuran: "2,1 MB",
+      deskripsi: "",
+      source_type: "upload",
+      file_path: "pusat/materi/10.pdf",
+      file_name: "Slide 1.pdf",
+      drive_url: null,
+      urutan: 0,
+    };
+    expect(materiToView(uploadRow)).toMatchObject({
+      id: 10,
+      sourceType: "upload",
+      format: "PDF",
+      fileName: "Slide 1.pdf",
+      fileUrl: "https://x.supabase.co/storage/v1/object/public/materi-presentasi/pusat/materi/10.pdf",
+      downloadUrl: "https://x.supabase.co/storage/v1/object/public/materi-presentasi/pusat/materi/10.pdf?download=Slide%201.pdf",
+    });
+
+    const legacyLinkRow: MateriRow = {
+      id: 1,
+      judul: "Legacy",
+      pemateri: "Ust. B",
+      jabatan: "",
+      sesi: "Sesi 2",
+      tanggal: "2026-12-08",
+      waktu: "10.00",
+      format: "PPTX",
+      ukuran: "5 MB",
+      deskripsi: "",
+      source_type: "link",
+      file_path: null,
+      file_name: null,
+      drive_url: "https://docs.google.com/presentation/d/123",
+      urutan: 1,
+    };
+    expect(materiToView(legacyLinkRow)).toMatchObject({
+      id: 1,
+      sourceType: "link",
+      format: "PPTX",
+      driveUrl: "https://docs.google.com/presentation/d/123",
+      fileUrl: null,
+    });
   });
 
   it("notula: sesi tema/pengisi/isi dari JSON", () => {
@@ -182,7 +320,7 @@ describe("konten dinamis: wiring", () => {
 
   it("server action konten mensyaratkan admin dan membersihkan cache", () => {
     const actions = read("app", "(admin)", "kelola-konten", "actions.ts");
-    expect(actions.match(/const ctx = await getAdminContext\(\);\s*\n\s*if \(!ctx\) return DENIED;/g)?.length).toBe(5);
+    expect(actions.match(/const ctx = await getAdminContext\(\);\s*\n\s*if \(!ctx\) return DENIED;/g)?.length).toBe(6);
     expect(actions).toContain("updateTag(contentTag(");
     expect(actions).toContain('.neq("role", "user")');
   });

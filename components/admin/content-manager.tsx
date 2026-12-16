@@ -10,8 +10,6 @@ import {
   AlertTriangle,
   Check,
   ExternalLink,
-  FileSpreadsheet,
-  FileText,
   Image as ImageIcon,
   Images,
   Link2,
@@ -21,6 +19,7 @@ import {
   Presentation,
   Search,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
@@ -34,8 +33,9 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CONTENT_KINDS, rowToFormValues, type ContentKind, type FieldColSpan, type FieldConfig } from "@/lib/content/admin-config";
 import Image from "next/image";
-import { CONTENT_IMAGE_MAX_BYTES, CONTENT_IMAGE_MIME, CONTENT_MEDIA_MAX_BYTES, contentImageUrl, type ContentResult, type FieldErrors, type NotulaSesi } from "@/lib/content/schema";
+import { CONTENT_IMAGE_MAX_BYTES, CONTENT_IMAGE_MIME, CONTENT_MEDIA_MAX_BYTES, contentImageUrl, linkHostLabel, type ContentResult, type FieldErrors, type NotulaSesi } from "@/lib/content/schema";
 import { deleteContent, saveContent } from "@/app/(admin)/kelola-konten/actions";
+import { MateriFormDialog } from "@/components/admin/materi-form-dialog";
 import { IMAGE_ACCEPT, UNREADABLE_IMAGE, shrinkImage, type ShrinkImageOptions } from "@/lib/shrink-image";
 
 export type ContentRowData = Record<string, unknown> & { id: number };
@@ -113,7 +113,12 @@ export function ContentManager({
         if (subFilter === "missing" && hasDrive) return false;
       }
       if (kind === "materi" && subFilter !== "all") {
-        if ((v.format || "").toUpperCase() !== subFilter) return false;
+        const fmt = (v.format || "").toUpperCase();
+        if (subFilter === "PPT") {
+          if (fmt !== "PPT" && fmt !== "PPTX") return false;
+        } else if (fmt !== subFilter) {
+          return false;
+        }
       }
       if (kind === "notula" && subFilter !== "all") {
         if ((v.status || "Final") !== subFilter) return false;
@@ -132,10 +137,17 @@ export function ContentManager({
 
   const materiStats = useMemo(() => {
     if (kind !== "materi") return null;
+    const uploaded = rows.filter((r) => r.source_type === "upload" && Boolean(r.file_path)).length;
     const pdf = rows.filter((r) => String(r.format ?? "").toUpperCase() === "PDF").length;
-    const pptx = rows.filter((r) => String(r.format ?? "").toUpperCase() === "PPTX").length;
-    const linked = rows.filter((r) => Boolean(rowToFormValues(r).driveUrl?.trim())).length;
-    return { pdf, pptx, linked };
+    const ppt = rows.filter((r) => {
+      const f = String(r.format ?? "").toUpperCase();
+      return f === "PPT" || f === "PPTX";
+    }).length;
+    const link = rows.filter((r) => String(r.format ?? "").toUpperCase() === "LINK").length;
+    const linked = rows.filter(
+      (r) => r.source_type !== "upload" && Boolean(rowToFormValues(r).driveUrl?.trim()),
+    ).length;
+    return { uploaded, linked, pdf, ppt, link };
   }, [kind, rows]);
 
   const notulaStats = useMemo(() => {
@@ -332,24 +344,24 @@ export function ContentManager({
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-2xs sm:p-4">
             <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-gold-50 text-brand-gold-text sm:flex">
-              <FileText className="size-5" aria-hidden="true" />
+              <Upload className="size-5" aria-hidden="true" />
             </span>
             <div>
               <p className="font-heading text-lg font-bold text-primary tabular-nums sm:text-2xl">
-                {materiStats.pdf}
+                {materiStats.uploaded}
               </p>
-              <p className="text-[11px] font-medium text-ink-muted sm:text-xs">Dokumen PDF</p>
+              <p className="text-[11px] font-medium text-ink-muted sm:text-xs">File Diunggah</p>
             </div>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-2xs sm:p-4">
             <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-green-100/60 text-brand-green-text sm:flex">
-              <FileSpreadsheet className="size-5" aria-hidden="true" />
+              <Link2 className="size-5" aria-hidden="true" />
             </span>
             <div>
               <p className="font-heading text-lg font-bold text-primary tabular-nums sm:text-2xl">
-                {materiStats.pptx}
+                {materiStats.linked}
               </p>
-              <p className="text-[11px] font-medium text-ink-muted sm:text-xs">Slide PPTX</p>
+              <p className="text-[11px] font-medium text-ink-muted sm:text-xs">Lampiran Link</p>
             </div>
           </div>
         </div>
@@ -503,7 +515,8 @@ export function ContentManager({
                   [
                     ["all", `Semua (${rows.length})`],
                     ["PDF", `PDF (${materiStats?.pdf ?? 0})`],
-                    ["PPTX", `PPTX (${materiStats?.pptx ?? 0})`],
+                    ["PPT", `PPT / PPTX (${materiStats?.ppt ?? 0})`],
+                    ["LINK", `Link (${materiStats?.link ?? 0})`],
                   ].map(([val, lbl]) => (
                     <button
                       key={val}
@@ -608,35 +621,44 @@ export function ContentManager({
 
                 if (kind === "materi") {
                   const fmt = (v.format || "PDF").toUpperCase();
-                  const isPdf = fmt === "PDF";
-                  const hasUrl = Boolean(v.driveUrl?.trim());
+                  const isUpload = v.sourceType === "upload" && Boolean(v.filePath?.trim());
+                  const hasSource = isUpload || Boolean(v.driveUrl?.trim());
+                  const host = !isUpload ? linkHostLabel(v.driveUrl) : "";
                   return (
                     <div key={row.id} className="space-y-2 rounded-2xl border border-line bg-white p-3.5 shadow-2xs">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
                           <span
                             className={cn(
-                              "rounded-md px-2 py-0.5 text-[10px] font-bold",
-                              isPdf
+                              "shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold",
+                              fmt === "PDF"
                                 ? "bg-gold-100 text-brand-gold-text"
-                                : "bg-green-100 text-brand-green-deep"
+                                : fmt === "LINK"
+                                  ? "bg-sky-100 text-sky-800"
+                                  : "bg-green-100 text-brand-green-deep"
                             )}
                           >
                             {fmt}
                           </span>
-                          {v.ukuran && (
-                            <span className="text-[11px] font-medium text-ink-muted">{v.ukuran}</span>
-                          )}
+                          {isUpload ? (
+                            <span className="truncate text-[11px] font-medium text-ink-muted">
+                              {v.fileName || v.ukuran}
+                            </span>
+                          ) : (v.ukuran && v.ukuran !== "0 MB") || host ? (
+                            <span className="truncate text-[11px] font-medium text-ink-muted">
+                              {v.ukuran && v.ukuran !== "0 MB" ? v.ukuran : host}
+                            </span>
+                          ) : null}
                         </div>
                         <span
                           className={cn(
-                            "rounded-full px-2.5 py-0.5 text-[10px] font-semibold",
-                            hasUrl
+                            "shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold",
+                            hasSource
                               ? "bg-green-100 text-brand-green-deep"
                               : "bg-gold-100 text-brand-gold-text"
                           )}
                         >
-                          {hasUrl ? "Tersedia" : "Belum Ada"}
+                          {isUpload ? "File Bucket" : hasSource ? "Lampiran Link" : "Belum Ada"}
                         </span>
                       </div>
 
@@ -730,7 +752,8 @@ export function ContentManager({
                       {[
                         ["all", `Semua (${rows.length})`],
                         ["PDF", `PDF (${materiStats?.pdf ?? 0})`],
-                        ["PPTX", `PPTX (${materiStats?.pptx ?? 0})`],
+                        ["PPT", `PPT / PPTX (${materiStats?.ppt ?? 0})`],
+                        ["LINK", `Link (${materiStats?.link ?? 0})`],
                       ].map(([val, lbl]) => (
                         <button
                           key={val}
@@ -821,7 +844,7 @@ export function ContentManager({
                       <TableHead className="text-xs font-bold text-ink-muted">Judul &amp; Format File</TableHead>
                       <TableHead className="w-56 text-xs font-bold text-ink-muted">Pemateri &amp; Jabatan</TableHead>
                       <TableHead className="w-52 text-xs font-bold text-ink-muted">Sesi &amp; Jadwal</TableHead>
-                      <TableHead className="w-32 text-center text-xs font-bold text-ink-muted">Link Unduhan</TableHead>
+                      <TableHead className="w-32 text-center text-xs font-bold text-ink-muted">Sumber</TableHead>
                       <TableHead className="w-24 text-right text-xs font-bold text-ink-muted">Aksi</TableHead>
                     </>
                   ) : kind === "notula" ? (
@@ -919,25 +942,39 @@ export function ContentManager({
 
                     if (kind === "materi") {
                       const fmt = (v.format || "PDF").toUpperCase();
-                      const isPdf = fmt === "PDF";
-                      const hasUrl = Boolean(v.driveUrl?.trim());
+                      const isUpload = v.sourceType === "upload" && Boolean(v.filePath?.trim());
+                      const hasSource = isUpload || Boolean(v.driveUrl?.trim());
+                      const host = !isUpload ? linkHostLabel(v.driveUrl) : "";
                       return (
                         <TableRow key={row.id} className="border-line hover:bg-surface/60">
                           <TableCell className="whitespace-normal">
                             <p className="text-sm font-bold text-primary">{v.judul || "-"}</p>
-                            <div className="mt-1 flex items-center gap-2">
+                            <div className="mt-1 flex flex-wrap items-center gap-2">
                               <span
                                 className={cn(
                                   "rounded-md px-2 py-0.5 text-[10px] font-bold",
-                                  isPdf
+                                  fmt === "PDF"
                                     ? "bg-gold-100 text-brand-gold-text"
-                                    : "bg-green-100 text-brand-green-deep"
+                                    : fmt === "LINK"
+                                      ? "bg-sky-100 text-sky-800"
+                                      : "bg-green-100 text-brand-green-deep"
                                 )}
                               >
                                 {fmt}
                               </span>
-                              {v.ukuran && (
-                                <span className="text-[11px] font-medium text-ink-muted">{v.ukuran}</span>
+                              {isUpload ? (
+                                <span className="text-[11px] font-medium text-ink-muted">
+                                  {[v.fileName, v.ukuran].filter(Boolean).join(" • ")}
+                                </span>
+                              ) : (
+                                <>
+                                  {v.ukuran && v.ukuran !== "0 MB" && (
+                                    <span className="text-[11px] font-medium text-ink-muted">{v.ukuran}</span>
+                                  )}
+                                  {host && (
+                                    <span className="text-[11px] font-medium text-ink-muted">{host}</span>
+                                  )}
+                                </>
                               )}
                             </div>
                           </TableCell>
@@ -956,17 +993,17 @@ export function ContentManager({
                             <Badge
                               className={cn(
                                 "inline-flex items-center gap-1 text-[11px] font-semibold",
-                                hasUrl
+                                hasSource
                                   ? "border-brand-green/30 bg-green-100 text-brand-green-deep hover:bg-green-100"
                                   : "border-brand-gold/40 bg-gold-100 text-brand-gold-text hover:bg-gold-100"
                               )}
                             >
-                              {hasUrl ? (
+                              {hasSource ? (
                                 <Check className="size-3" aria-hidden="true" />
                               ) : (
                                 <AlertCircle className="size-3" aria-hidden="true" />
                               )}
-                              {hasUrl ? "Tersedia" : "Belum Ada"}
+                              {isUpload ? "File Bucket" : hasSource ? "Link" : "Belum Ada"}
                             </Badge>
                           </TableCell>
                           <TableCell>
@@ -1045,15 +1082,26 @@ export function ContentManager({
         </>
       )}
 
-      {editing && (
-        <ContentFormDialog
-          key={editing === "new" ? "new" : editing.id}
-          kind={kind}
-          row={editing === "new" ? null : editing}
-          onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); router.refresh(); }}
-        />
-      )}
+      {editing &&
+        (kind === "materi" ? (
+          <MateriFormDialog
+            key={editing === "new" ? "new" : editing.id}
+            row={editing === "new" ? null : editing}
+            onClose={() => setEditing(null)}
+            onSaved={() => {
+              setEditing(null);
+              router.refresh();
+            }}
+          />
+        ) : (
+          <ContentFormDialog
+            key={editing === "new" ? "new" : editing.id}
+            kind={kind}
+            row={editing === "new" ? null : editing}
+            onClose={() => setEditing(null)}
+            onSaved={() => { setEditing(null); router.refresh(); }}
+          />
+        ))}
 
       <Dialog open={Boolean(toDelete)} onOpenChange={(open) => !open && setToDelete(null)}>
         <DialogContent className="max-w-md rounded-3xl p-6">

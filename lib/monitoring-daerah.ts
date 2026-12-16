@@ -1,5 +1,12 @@
 import { personKey, resolveSessionHari } from "@/lib/attendance-export";
-import { contentImageUrl, formatTanggal, type NotulaSesi } from "@/lib/content/schema";
+import {
+  contentImageUrl,
+  formatTanggal,
+  materiDownloadUrl,
+  type MateriFormat,
+  type MateriSourceType,
+  type NotulaSesi,
+} from "@/lib/content/schema";
 import type { TenantInfo } from "@/lib/tenant";
 
 export interface RawEventSettingRow {
@@ -72,6 +79,9 @@ export interface RawMateriRow {
   format: string;
   ukuran?: string | null;
   deskripsi?: string | null;
+  source_type?: string | null;
+  file_path?: string | null;
+  file_name?: string | null;
   drive_url?: string | null;
   urutan?: number | null;
   updated_at?: string | null;
@@ -177,9 +187,11 @@ export interface MonitoringMateriItem {
   tanggal: string;
   tanggalIso: string;
   waktu: string;
-  format: "PDF" | "PPTX";
+  format: MateriFormat;
   ukuran: string;
   deskripsi: string;
+  sourceType: MateriSourceType;
+  fileName: string | null;
   driveUrl: string | null;
   updatedAt: string | null;
 }
@@ -359,7 +371,14 @@ function mapContributionItem(
 }
 
 function mapMateriItem(row: RawMateriRow, tenant: TenantInfo): MonitoringMateriItem {
-  const fmt = String(row.format ?? "").toUpperCase() === "PPTX" ? "PPTX" : "PDF";
+  const rawFmt = String(row.format ?? "").toUpperCase();
+  const fmt: MateriFormat =
+    rawFmt === "PPT" || rawFmt === "PPTX" || rawFmt === "LINK" ? rawFmt : "PDF";
+  const isUpload = row.source_type === "upload" && Boolean(row.file_path?.trim());
+  const sourceType: MateriSourceType = isUpload ? "upload" : "link";
+  const resolvedUrl = isUpload
+    ? materiDownloadUrl(row.file_path, row.file_name)
+    : (row.drive_url?.trim() || null);
   return {
     id: row.id,
     tenantId: tenant.id,
@@ -375,7 +394,9 @@ function mapMateriItem(row: RawMateriRow, tenant: TenantInfo): MonitoringMateriI
     format: fmt,
     ukuran: row.ukuran?.trim() ?? "",
     deskripsi: row.deskripsi?.trim() ?? "",
-    driveUrl: row.drive_url?.trim() || null,
+    sourceType,
+    fileName: isUpload ? (row.file_name?.trim() || null) : null,
+    driveUrl: resolvedUrl,
     updatedAt: row.updated_at ?? null,
   };
 }
@@ -455,7 +476,9 @@ export function buildNationalMonitoringOverview(
     const contributionCount = tContributions.length;
 
     const materiCount = tMaterials.length;
-    const materiWithLinkCount = tMaterials.filter((m) => Boolean(m.drive_url?.trim())).length;
+    const materiWithLinkCount = tMaterials.filter((m) =>
+      Boolean((m.source_type === "upload" && m.file_path?.trim()) || m.drive_url?.trim()),
+    ).length;
 
     const notulaCount = tMinutes.length;
     const notulaFinalCount = tMinutes.filter((n) => n.status === "Final").length;

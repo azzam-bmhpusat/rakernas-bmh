@@ -244,7 +244,7 @@ export function MonitoringDaerahDetail({
               <span className="text-sm font-semibold text-ink-muted">dokumen</span>
             </p>
             <span className="mt-3 inline-flex w-fit items-center rounded-full bg-gold-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-gold-text tabular-nums">
-              {summary.materiWithLinkCount} bertautan Drive
+              {summary.materiWithLinkCount} file / tautan
             </span>
           </CardContent>
         </Card>
@@ -676,14 +676,16 @@ export function MonitoringDaerahDetail({
                             variant="outline"
                             className={cn(
                               "text-[10px] font-bold",
-                              m.format === "PPTX"
+                              m.format === "PPT" || m.format === "PPTX"
                                 ? "border-brand-gold/45 bg-gold-50 text-brand-gold-text"
-                                : "border-brand-green/35 bg-green-100/50 text-primary"
+                                : m.format === "LINK"
+                                  ? "border-sky-300 bg-sky-50 text-sky-800"
+                                  : "border-brand-green/35 bg-green-100/50 text-primary"
                             )}
                           >
                             {m.format}
                           </Badge>
-                          {m.ukuran && (
+                          {m.ukuran && m.ukuran !== "0 MB" && (
                             <span className="text-[11px] text-ink-muted tabular-nums">
                               {m.ukuran}
                             </span>

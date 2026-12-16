@@ -125,7 +125,7 @@ export async function getNationalMonitoringData(
     fetchAllPages<RawMateriRow>(
       db,
       "presentation_materials",
-      "id, tenant_id, judul, pemateri, jabatan, sesi, tanggal, waktu, format, ukuran, deskripsi, drive_url, urutan, updated_at",
+      "id, tenant_id, judul, pemateri, jabatan, sesi, tanggal, waktu, format, ukuran, deskripsi, source_type, file_path, file_name, drive_url, urutan, updated_at",
       {
         orderBy: [
           { column: "urutan", ascending: true },
@@ -249,7 +249,7 @@ export async function getRegionMonitoringDetailData(
     fetchAllPages<RawMateriRow>(
       db,
       "presentation_materials",
-      "id, tenant_id, judul, pemateri, jabatan, sesi, tanggal, waktu, format, ukuran, deskripsi, drive_url, urutan, updated_at",
+      "id, tenant_id, judul, pemateri, jabatan, sesi, tanggal, waktu, format, ukuran, deskripsi, source_type, file_path, file_name, drive_url, urutan, updated_at",
       {
         tenantId: tid,
         orderBy: [

@@ -20,7 +20,7 @@ export async function MateriHero({ title }: { title: string }) {
       title={title}
       share={{ path: "/publikasi/materi-presentasi-rakernas" }}
       badge={{ icon: Presentation, label: "Materi Sesi" }}
-      description="Unduh materi presentasi para pemateri dari setiap sesi rapat — dalam format PDF dan PPTX."
+      description="Unduh file presentasi (PDF, PPT/PPTX) atau buka tautan materi dari para pemateri di setiap sesi rapat."
       image="/publikasi/materi-presentasi.jpg"
       stats={[
         { icon: FileText, value: materi.length, label: "Materi" },
