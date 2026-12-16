@@ -11,7 +11,19 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ delete: mocks.deleteCoo
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { signInWithPassword: mocks.signIn, signOut: vi.fn() } }),
 }));
-vi.mock("@/lib/auth/admin", () => ({ checkAdmin: mocks.checkAdmin }));
+vi.mock("@/lib/auth/admin", () => ({
+  checkAdmin: mocks.checkAdmin,
+  checkAdminScope: async () => {
+    const res = await mocks.checkAdmin();
+    return {
+      user: res.user,
+      isAdmin: res.isAdmin,
+      isSuperAdmin: false,
+      tenantSlug: null,
+      tenantActive: true,
+    };
+  },
+}));
 
 import { loginUser } from "@/app/(site)/login/actions";
 

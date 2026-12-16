@@ -49,8 +49,14 @@ export function withWhatsAppTemplate(href: string, text = WHATSAPP_TEMPLATE): st
  * Kedua lapisan selalu dirender (gambar ikut ter-preload); pergantian hanya lewat opacity/scale CSS,
  * dan `motion-reduce` menghilangkan efek skala.
  */
-export function WhatsAppFloat({ hrefs }: { hrefs: PanitiaUrlMap }) {
-  const href = pickPanitiaUrl(hrefs, usePathname());
+export function WhatsAppFloat({
+  hrefs,
+  fallbackSlug,
+}: {
+  hrefs: PanitiaUrlMap;
+  fallbackSlug?: string | null;
+}) {
+  const href = pickPanitiaUrl(hrefs, usePathname(), fallbackSlug);
   const [showImage, setShowImage] = useState(false);
 
   useEffect(() => {

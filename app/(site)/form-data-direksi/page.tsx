@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkMemberAccess } from "@/lib/auth/member-access";
+import { PUSAT_SLUG, tenantHomePath } from "@/lib/tenant";
+import { getPusatTenant } from "@/lib/tenant-server";
 import { PROFILE_COMPLETE_COLUMNS, isProfileComplete } from "@/lib/profile-contact";
 import { PublicFooter } from "@/components/rakernas/public-page";
 import { ParticipantForm, type ParticipantOption } from "@/components/form/participant-form";
@@ -16,10 +20,16 @@ export const metadata: Metadata = {
 
 async function FormContent() {
   await connection();
+  const [access, pusat] = await Promise.all([checkMemberAccess(), getPusatTenant()]);
+  if (access.user && !access.isSuperAdmin && access.tenant && !access.tenant.isPusat) {
+    redirect(tenantHomePath(access.tenant.slug));
+  }
+
   // Kolom privat hanya dipakai di server untuk menandai profil lengkap; ke browser dikirim id, nama, daerah, status, dan email login.
   const { data } = await createAdminClient()
     .from("profiles")
     .select(`id, email, ${PROFILE_COMPLETE_COLUMNS}`)
+    .eq("tenant_id", pusat.id)
     .eq("role", "direksi_pengurus")
     .not("nama", "is", null)
     .order("nama", { ascending: true });
@@ -31,7 +41,14 @@ async function FormContent() {
     email: p.email,
   }));
 
-  return <ParticipantForm participants={participants} loginPassword={DIREKSI_PASSWORD} role="direksi_pengurus" />;
+  return (
+    <ParticipantForm
+      participants={participants}
+      loginPassword={DIREKSI_PASSWORD}
+      role="direksi_pengurus"
+      daerahSlug={PUSAT_SLUG}
+    />
+  );
 }
 
 export default function FormDataDireksiPage() {

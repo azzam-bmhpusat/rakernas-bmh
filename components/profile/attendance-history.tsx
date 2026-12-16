@@ -10,12 +10,16 @@ import { buttonVariants } from "@/components/ui/button";
 import { ATTENDANCE_HISTORY_PATH, buildAttendanceHistory, type HistoryAttendance, type HistorySession } from "@/lib/attendance-history";
 import { formatAttendanceDateTime } from "@/lib/display-helpers";
 import { hariLabel } from "@/lib/qr-verification";
+import { tenantHomePath } from "@/lib/tenant";
+import { getMyTenantSlug } from "@/lib/tenant-session";
 
-export function AttendanceHistoryHero({ title }: { title: string }) {
+export async function AttendanceHistoryHero({ title }: { title: string }) {
+  const slug = await getMyTenantSlug();
+  const homeHref = tenantHomePath(slug);
   return (
     <header>
       <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-ink-muted">
-        <Link href="/" className="hover:text-brand-green-deep hover:underline">Beranda</Link>
+        <Link href={homeHref} className="hover:text-brand-green-deep hover:underline">Beranda</Link>
         <ChevronRight className="size-3.5 shrink-0" aria-hidden />
         <Link href="/profile" className="hover:text-brand-green-deep hover:underline">Profil</Link>
         <ChevronRight className="size-3.5 shrink-0" aria-hidden />

@@ -277,22 +277,12 @@ function FilterSelect<T extends string>({
 }) {
   return (
     <Select items={options} value={value} onValueChange={(val) => val && onChange(val as T)}>
-      <SelectTrigger aria-label={label} className="h-10 w-full min-w-0 gap-2 rounded-xl border-line bg-white text-xs lg:w-48 data-[size=default]:h-10 *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate">
+      <SelectTrigger aria-label={label} className="w-full min-w-0 bg-white text-xs lg:w-48">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent
-        side="bottom"
-        align="start"
-        sideOffset={4}
-        alignItemWithTrigger={false}
-        className="w-(--anchor-width) min-w-0 rounded-xl border border-line bg-popover p-1.5 shadow-lg ring-0"
-      >
+      <SelectContent className="w-(--anchor-width) min-w-0">
         {options.map((o) => (
-          <SelectItem
-            key={o.value}
-            value={o.value}
-            className="min-h-10 rounded-lg py-2 pr-9 pl-3 text-sm text-ink focus:bg-secondary focus:text-primary data-highlighted:bg-secondary data-highlighted:text-primary data-[selected]:font-semibold data-[selected]:text-primary [&_svg]:text-brand-green-text"
-          >
+          <SelectItem key={o.value} value={o.value}>
             {o.label}
             <span className="ml-auto tabular-nums text-ink-muted">{o.count}</span>
           </SelectItem>
@@ -1086,20 +1076,22 @@ function RoleChoice({
       className={cn("grid gap-2", roles.length <= 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4")}
     >
       {roles.map((r) => (
-        <button
+        <Button
           key={r}
           type="button"
           role="radio"
           aria-checked={value === r}
           disabled={disabled}
+          variant={value === r ? "default" : "outline"}
+          size="lg"
           onClick={() => onChange(r)}
           className={cn(
-            "min-h-11 rounded-xl border px-2 py-1.5 text-sm leading-tight font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-            value === r ? "border-primary bg-primary text-primary-foreground" : "border-line bg-white text-ink hover:border-ring"
+            "px-2 py-1.5 text-sm leading-tight font-semibold",
+            value !== r && "text-ink hover:border-ring hover:bg-background"
           )}
         >
           {ROLE_LABEL[r]}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -1226,21 +1218,27 @@ function ProfileFields({
         {text("perwakilan_daerah", "Perwakilan Daerah")}
         {text("jabatan", "Jabatan")}
         {text("kategori", "Kategori", { placeholder: "mis. daerah / pusat" })}
-        {!isDaerah && <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-ukuran_baju`} className="text-xs font-semibold text-primary">Ukuran Baju</Label>
-          <select
-            id={`${idPrefix}-ukuran_baju`}
-            value={value.ukuran_baju}
-            onChange={(e) => set("ukuran_baju")(e.target.value)}
-            disabled={disabled}
-            className="h-11 w-full rounded-xl border border-line bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-          >
-            <option value="">Belum diisi</option>
-            {UKURAN_BAJU.map((size) => (
-              <option key={size} value={size}>{size}</option>
-            ))}
-          </select>
-        </div>}
+        {!isDaerah && (
+          <div className="space-y-1.5">
+            <Label htmlFor={`${idPrefix}-ukuran_baju`} className="text-xs font-semibold text-primary">Ukuran Baju</Label>
+            <Select
+              items={[{ value: "__none__", label: "Belum diisi" }, ...UKURAN_BAJU.map((s) => ({ value: s, label: s }))]}
+              value={value.ukuran_baju || "__none__"}
+              onValueChange={(val) => set("ukuran_baju")(val && val !== "__none__" ? val : "")}
+              disabled={disabled}
+            >
+              <SelectTrigger id={`${idPrefix}-ukuran_baju`} size="lg" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="w-(--anchor-width)">
+                <SelectItem value="__none__">Belum diisi</SelectItem>
+                {UKURAN_BAJU.map((size) => (
+                  <SelectItem key={size} value={size}>{size}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
         {text("no_whatsapp", "No WhatsApp", { type: "tel", inputMode: "tel", placeholder: "081234567890", maxLength: 20 })}
         {!isDaerah && <div className="space-y-1.5">
           <Label htmlFor={`${idPrefix}-rencana_kedatangan`} className="text-xs font-semibold text-primary">Rencana Kedatangan (WIB)</Label>
@@ -1339,11 +1337,11 @@ function CreateUserDialog({
             {isSuperAdmin && isAllScope && tenants.length > 0 && (
               <div className="space-y-1.5">
                 <Label htmlFor="new-user-tenant" className="text-xs font-semibold text-primary">Wilayah</Label>
-                <select
-                  id="new-user-tenant"
+                <Select
+                  items={tenants.map((t) => ({ value: t.id, label: `${t.nama}${!t.isActive ? " (Nonaktif)" : ""}` }))}
                   value={targetTenant?.id ?? ""}
-                  onChange={(e) => {
-                    const nextId = e.target.value;
+                  onValueChange={(nextId) => {
+                    if (!nextId) return;
                     setSelectedTenantId(nextId);
                     const nextTenant = tenants.find((t) => t.id === nextId);
                     if (nextTenant && !nextTenant.isPusat) {
@@ -1351,14 +1349,18 @@ function CreateUserDialog({
                       setProfile((prev) => ({ ...prev, perwakilan_daerah: nextTenant.nama }));
                     }
                   }}
-                  className="h-11 w-full rounded-xl border border-line bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {tenants.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.nama}{!t.isActive ? " (Nonaktif)" : ""}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger id="new-user-tenant" size="lg" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="w-(--anchor-width)">
+                    {tenants.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.nama}{!t.isActive ? " (Nonaktif)" : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             )}
             <div className="space-y-1.5">
@@ -1680,18 +1682,22 @@ function ImportUsersDialog({
           {isSuperAdmin && isAllScope && tenants.length > 0 && (
             <div className="space-y-1.5">
               <Label htmlFor="import-user-tenant" className="text-xs font-semibold text-primary">Wilayah Tujuan</Label>
-              <select
-                id="import-user-tenant"
+              <Select
+                items={tenants.map((t) => ({ value: t.id, label: t.nama }))}
                 value={resolvedTenant?.id ?? ""}
-                onChange={(e) => setTargetTenantId(e.target.value)}
-                className="h-11 w-full rounded-xl border border-line bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onValueChange={(v) => v && setTargetTenantId(v)}
               >
-                {tenants.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.nama}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="import-user-tenant" size="lg" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="w-(--anchor-width)">
+                  {tenants.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.nama}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           )}
           <Button

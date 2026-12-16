@@ -28,6 +28,7 @@ import {
   Users,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -402,32 +403,28 @@ export function MonitoringDaerahDetail({
                   aria-label="Filter status kehadiran peserta"
                   className="inline-flex rounded-xl border border-line bg-surface p-1"
                 >
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant={participantMode === "hadir" ? "default" : "ghost"}
+                    aria-pressed={participantMode === "hadir"}
                     onClick={() => setParticipantMode("hadir")}
-                    className={cn(
-                      "inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                      participantMode === "hadir"
-                        ? "bg-primary text-white"
-                        : "text-ink-muted hover:text-primary"
-                    )}
+                    className={cn("gap-1.5 px-3 text-xs font-semibold", participantMode !== "hadir" && "text-ink-muted hover:text-primary")}
                   >
                     <UserCheck className="size-3.5" aria-hidden="true" />
                     Sudah Hadir ({participantStats.hadirTotal})
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    size="sm"
+                    variant={participantMode === "belum" ? "default" : "ghost"}
+                    aria-pressed={participantMode === "belum"}
                     onClick={() => setParticipantMode("belum")}
-                    className={cn(
-                      "inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                      participantMode === "belum"
-                        ? "bg-primary text-white"
-                        : "text-ink-muted hover:text-primary"
-                    )}
+                    className={cn("gap-1.5 px-3 text-xs font-semibold", participantMode !== "belum" && "text-ink-muted hover:text-primary")}
                   >
                     <UserX className="size-3.5" aria-hidden="true" />
                     Belum Hadir ({participantStats.belumTotal})
-                  </button>
+                  </Button>
                 </div>
 
                 {detail.sessions.length > 0 && (

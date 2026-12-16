@@ -27,13 +27,15 @@ import { ShareButton } from "@/components/rakernas/share-button";
 import { inisial } from "@/lib/inisial";
 import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getHotelContent } from "@/lib/content/server";
+import { tenantHomePath } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import type { Kamar } from "@/lib/content/schema";
 
 /** Header halaman: teks + statistik di kiri, foto kamar hotel di kanan. */
 export async function HotelHero({ title }: { title: string }) {
   const access = await checkMemberAccess();
-  const { kamar } = await getHotelContent(access.tenantId);
+  const homeHref = tenantHomePath(access.tenant?.slug);
+  const { kamar } = access.user ? await getHotelContent(access.tenantId) : { kamar: [] as Kamar[] };
   const totalPeserta = kamar.reduce((n, k) => n + k.penghuni.length, 0);
   const totalLantai = new Set(kamar.map((k) => k.lantai)).size;
   const stats: { icon: LucideIcon; value: number; label: string }[] = [
@@ -48,7 +50,7 @@ export async function HotelHero({ title }: { title: string }) {
       <div>
         <div className="flex items-center justify-between gap-3">
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-ink-muted">
-            <Link href="/" className="shrink-0 hover:text-brand-green-deep hover:underline">Beranda</Link>
+            <Link href={homeHref} className="shrink-0 hover:text-brand-green-deep hover:underline">Beranda</Link>
             <ChevronRight className="size-3.5 shrink-0" aria-hidden />
             <span aria-current="page" className="truncate font-medium text-ink dark:text-foreground">{title}</span>
           </nav>

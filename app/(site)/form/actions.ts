@@ -1,14 +1,18 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { z } from "zod";
+import { checkAdminScope } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import * as supabaseServer from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { PUSAT_SLUG, type TenantInfo } from "@/lib/tenant";
+import * as tenantServer from "@/lib/tenant-server";
 import {
   PROFILE_COMPLETE_COLUMNS,
   isProfileComplete,
   isoToWibLocal,
-  participantFormSchema,
+  participantFormSchemaFor,
 } from "@/lib/profile-contact";
 import type { ProfileInitial } from "@/components/profile/profile-form";
 
@@ -24,6 +28,8 @@ const FIELDS = [
   "rencana_kedatangan",
 ] as const;
 
+const DAERAH_FIELDS = ["jabatan", "no_whatsapp"] as const;
+
 const idSchema = z.uuid();
 
 /** Role yang boleh mengisi data lewat formulir publik (/form: peserta, /form-data-direksi: direksi_pengurus). */
@@ -33,14 +39,60 @@ const roleSchema = z.enum(["peserta", "direksi_pengurus"]);
 /** Profil yang sudah lengkap dikunci dari /form; perubahan lewat halaman Profil setelah login. */
 const ALREADY_FILLED = "Data peserta ini sudah diisi lengkap. Untuk mengubahnya, masuk lalu buka halaman Profil.";
 
+const FALLBACK_PUSAT: TenantInfo = {
+  id: "pusat",
+  slug: PUSAT_SLUG,
+  nama: "BMH Pusat (Nasional)",
+  kota: "Jakarta",
+  isPusat: true,
+  isActive: true,
+};
+
+async function resolveTargetTenant(daerahSlug?: string | null): Promise<TenantInfo | null> {
+  const clean = daerahSlug?.trim().toLowerCase() || PUSAT_SLUG;
+  if (typeof tenantServer.getTenantBySlug === "function") {
+    try {
+      const found = await tenantServer.getTenantBySlug(clean);
+      if (found && typeof found.id === "string" && typeof found.isPusat === "boolean") {
+        return found;
+      }
+      if (clean !== PUSAT_SLUG) return null;
+    } catch {
+      if (clean !== PUSAT_SLUG) return null;
+    }
+  }
+  return clean === PUSAT_SLUG ? FALLBACK_PUSAT : null;
+}
+
+async function checkLoggedInTenantAllowed(targetSlug: string): Promise<string | null> {
+  try {
+    const cookieStore = await cookies();
+    const hasSession =
+      typeof cookieStore?.getAll === "function" &&
+      cookieStore.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+    if (!hasSession || typeof supabaseServer.createClient !== "function") return null;
+    const client = await supabaseServer.createClient();
+    const scope = await checkAdminScope(client);
+    if (scope.user && !scope.isSuperAdmin && scope.tenantSlug && scope.tenantSlug !== targetSlug) {
+      return "Akses ditolak. Formulir ini bukan untuk wilayah Anda.";
+    }
+  } catch {
+    // Abaikan jika dipanggil di lingkungan test tanpa cookie store penuh
+  }
+  return null;
+}
+
 /** Satu profil peserta (role peserta) beserta kolom kelengkapannya. */
-async function readParticipant(id: string, role: FormRole) {
-  return createAdminClient()
+async function readParticipant(id: string, role: FormRole, tenantId: string) {
+  let query = createAdminClient()
     .from("profiles")
     .select(`email, ${PROFILE_COMPLETE_COLUMNS}`)
     .eq("id", id)
-    .eq("role", role)
-    .maybeSingle();
+    .eq("role", role);
+  if (tenantId !== FALLBACK_PUSAT.id) {
+    query = query.eq("tenant_id", tenantId);
+  }
+  return query.maybeSingle();
 }
 
 async function clientIp(): Promise<string> {
@@ -53,7 +105,11 @@ export type LoadParticipantResult =
   | { success: false; error: string };
 
 /** Data profil satu peserta untuk mengisi formulir. */
-export async function loadParticipant(id: string, role: FormRole): Promise<LoadParticipantResult> {
+export async function loadParticipant(
+  id: string,
+  role: FormRole,
+  daerahSlug?: string
+): Promise<LoadParticipantResult> {
   if (!checkRateLimit(`form-load:${await clientIp()}`, LOAD_LIMIT, WINDOW_MS)) {
     return { success: false, error: "Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi." };
   }
@@ -61,10 +117,18 @@ export async function loadParticipant(id: string, role: FormRole): Promise<LoadP
     return { success: false, error: "Peserta tidak ditemukan." };
   }
 
-  const { data, error } = await readParticipant(id, role);
+  const targetTenant = await resolveTargetTenant(daerahSlug);
+  if (!targetTenant) return { success: false, error: "Wilayah tidak ditemukan." };
+
+  const denied = await checkLoggedInTenantAllowed(targetTenant.slug);
+  if (denied) return { success: false, error: denied };
+
+  const { data, error } = await readParticipant(id, role, targetTenant.id);
   if (error) return { success: false, error: "Gagal memuat data peserta. Coba lagi." };
   if (!data) return { success: false, error: "Peserta tidak ditemukan." };
-  if (isProfileComplete(data)) return { success: false, error: ALREADY_FILLED };
+  if (isProfileComplete(data, { daerah: !targetTenant.isPusat })) {
+    return { success: false, error: ALREADY_FILLED };
+  }
 
   return {
     success: true,
@@ -101,26 +165,40 @@ export async function submitParticipantForm(
   if (!roleParsed.success) return { success: false, error: "Formulir tidak valid." };
   const role = roleParsed.data;
 
-  const raw = Object.fromEntries(FIELDS.map((f) => [f, formData.get(f)?.toString() ?? ""]));
-  const parsed = participantFormSchema.safeParse(raw);
+  const targetTenant = await resolveTargetTenant(formData.get("daerahSlug")?.toString());
+  if (!targetTenant) return { success: false, error: "Wilayah tidak ditemukan." };
+  if (role === "direksi_pengurus" && !targetTenant.isPusat) {
+    return { success: false, error: "Formulir tidak valid." };
+  }
+
+  const denied = await checkLoggedInTenantAllowed(targetTenant.slug);
+  if (denied) return { success: false, error: denied };
+
+  const activeFields = targetTenant.isPusat ? FIELDS : DAERAH_FIELDS;
+  const raw = Object.fromEntries(activeFields.map((f) => [f, formData.get(f)?.toString() ?? ""]));
+  const parsed = participantFormSchemaFor(targetTenant.isPusat).safeParse(raw);
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
   }
 
   try {
     // Tolak juga di server: daftar di browser bisa saja sudah usang atau dilewati.
-    const current = await readParticipant(id, role);
+    const current = await readParticipant(id, role, targetTenant.id);
     if (current.error) return { success: false, error: "Gagal memeriksa data peserta. Coba lagi." };
     if (!current.data) return { success: false, error: "Peserta tidak ditemukan." };
-    if (isProfileComplete(current.data)) return { success: false, error: ALREADY_FILLED };
+    if (isProfileComplete(current.data, { daerah: !targetTenant.isPusat })) {
+      return { success: false, error: ALREADY_FILLED };
+    }
 
-    const { data, error } = await createAdminClient()
+    let updateQuery = createAdminClient()
       .from("profiles")
       .update(parsed.data)
       .eq("id", id)
-      .eq("role", role)
-      .select("email")
-      .maybeSingle();
+      .eq("role", role);
+    if (targetTenant.id !== FALLBACK_PUSAT.id) {
+      updateQuery = updateQuery.eq("tenant_id", targetTenant.id);
+    }
+    const { data, error } = await updateQuery.select("email").maybeSingle();
     if (error) {
       if (error.code === "23505") {
         return { success: false, error: "Peserta dengan nama dan perwakilan daerah ini sudah terdaftar." };

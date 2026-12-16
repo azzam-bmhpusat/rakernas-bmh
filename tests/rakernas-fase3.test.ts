@@ -166,8 +166,8 @@ describe("Fase 3 — Hitung Mundur & Rundown (PRD Rakernas BMH)", () => {
       expect(countdownContent).toContain("1000");
     });
 
-    it("menggunakan angka emas text-brand-gold-soft dan tabular-nums", () => {
-      expect(countdownContent).toContain("text-brand-gold-soft");
+    it("menggunakan angka emas text-brand-gold dan tabular-nums", () => {
+      expect(countdownContent).toContain("text-brand-gold");
       expect(countdownContent).toContain("tabular-nums");
     });
   });
@@ -195,9 +195,8 @@ describe("Fase 3 — Hitung Mundur & Rundown (PRD Rakernas BMH)", () => {
       expect(rundownContent).toContain("`Hari ${index + 1}`");
     });
 
-    it("menggunakan Badge variant='secondary' dengan tabular-nums untuk jam", () => {
-      expect(rundownContent).toContain("Badge");
-      expect(rundownContent).toContain('variant="secondary"');
+    it("menggunakan pil waktu dengan tabular-nums untuk jam", () => {
+      expect(rundownContent).toContain("timeBadgeColor");
       expect(rundownContent).toContain("tabular-nums");
     });
 
@@ -208,7 +207,7 @@ describe("Fase 3 — Hitung Mundur & Rundown (PRD Rakernas BMH)", () => {
 
     it("menampilkan pesan informatif jika rundown hari tersebut masih pending", () => {
       expect(rundownContent).toContain("isPending");
-      expect(rundownContent).toContain("Belum dirilis");
+      expect(rundownContent).toContain("akan segera diperbarui oleh panitia");
     });
 
     it("memisahkan '(keterangan)' hanya bila ada note eksplisit agar 'Tausiyah (1)' tampil utuh", () => {
@@ -219,8 +218,8 @@ describe("Fase 3 — Hitung Mundur & Rundown (PRD Rakernas BMH)", () => {
     });
 
     it("mendukung judul bagian, waktu rentang, dan sub-poin bernomor", () => {
-      expect(rundownContent).not.toContain("item.section");
-      expect(rundownContent).toContain("sm:w-28");
+      expect(rundownContent).toContain("groupBySection");
+      expect(rundownContent).toContain("md:w-[132px]");
       expect(rundownContent).toContain("<ol");
       expect(rundownContent).toContain("item.details");
       expect(rundownContent).toContain("agenda");
@@ -233,16 +232,16 @@ describe("Fase 3 — Hitung Mundur & Rundown (PRD Rakernas BMH)", () => {
       "utf-8"
     );
 
-    it("mengimpor dan merender CountdownSection di dalam wadah gelap S1 & S2", () => {
+    it("mengimpor dan merender CountdownSection di section #countdown", () => {
       expect(pageContent).toContain("CountdownSection");
       expect(pageContent).toMatch(
-        /display-theme display-bg[\s\S]*?<CountdownSection target={settings.startsAt} endsAt={settings.endsAt} \/>/
+        /id="countdown"[\s\S]*?<CountdownSection target={settings.startsAt} endsAt={settings.endsAt} \/>/
       );
     });
 
-    it("mengimpor dan merender RundownSection di bagian S3", () => {
-      expect(pageContent).toContain("RundownSection");
-      expect(pageContent).toMatch(/<RundownSection startsAt={settings.startsAt} \/>/);
+    it("mengimpor dan merender RundownSlot di bagian S3", () => {
+      expect(pageContent).toContain("RundownSlot");
+      expect(pageContent).toMatch(/<RundownSlot startsAt={settings.startsAt} \/>/);
     });
   });
 
@@ -261,12 +260,17 @@ describe("Fase 3 — Hitung Mundur & Rundown (PRD Rakernas BMH)", () => {
       });
     });
 
-    it("tidak memuat raw hex yang melanggar aturan token", () => {
-      const rawHexRegex = /#[0-9a-fA-F]{3,6}/g;
+    it("tidak memuat raw hex di luar palet resmi BMH", () => {
+      const allowedBrandHexes = new Set([
+        "#04362f", "#095046", "#0b6355", "#073b33", "#1e7f62", "#4f7a72",
+        "#f4f8f7", "#dce8e5", "#eef8f3", "#fff7e8", "#9a6a12", "#ede7fb", "#5b3fa8",
+      ]);
+      const rawHexRegex = /#[0-9a-fA-F]{3,6}\b/g;
       filesToAudit.forEach((filePath) => {
         const content = fs.readFileSync(filePath, "utf-8");
-        const matches = content.match(rawHexRegex) || [];
-        expect(matches).toEqual([]);
+        const matches = (content.match(rawHexRegex) || []).map((m) => m.toLowerCase());
+        const unknown = matches.filter((m) => !allowedBrandHexes.has(m));
+        expect(unknown).toEqual([]);
       });
     });
   });

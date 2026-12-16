@@ -40,9 +40,6 @@ const PAGE_META: Record<string, { group: string; label: string }> = {
   "/kelola-konten": { group: "Kelola Konten", label: "Kelola Konten" },
 };
 
-const menuItemClass =
-  "min-h-10 cursor-pointer gap-2.5 rounded-lg px-3 text-ink focus:bg-secondary focus:text-primary not-data-[variant=destructive]:focus:**:text-primary data-highlighted:bg-secondary data-highlighted:text-primary";
-
 interface AdminHeaderProps {
   /** Nama profil admin yang login. */
   adminName: string;
@@ -155,22 +152,22 @@ export function AdminHeader({
             <DropdownMenuContent
               align="end"
               sideOffset={8}
-              className="w-56 rounded-2xl border border-line bg-popover p-1.5 shadow-lg shadow-brand-green-deep/10 ring-0"
+              className="w-56 shadow-brand-green-deep/10"
             >
               <DropdownMenuGroup>
                 <DropdownMenuLabel className="px-3 py-2 text-[11px] font-semibold text-ink-muted">Panel Administrasi</DropdownMenuLabel>
-                <DropdownMenuItem className={menuItemClass} render={<Link href="/pengaturan" />}>
+                <DropdownMenuItem className="gap-2.5" render={<Link href="/pengaturan" />}>
                   <Settings aria-hidden="true" />
                   Pengaturan
                 </DropdownMenuItem>
-                <DropdownMenuItem className={menuItemClass} render={<Link href={siteHref} target="_blank" rel="noopener noreferrer" />}>
+                <DropdownMenuItem className="gap-2.5" render={<Link href={siteHref} target="_blank" rel="noopener noreferrer" />}>
                   <ArrowUpRight aria-hidden="true" />
                   Lihat situs
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="mx-1 my-1 bg-line" />
+                <DropdownMenuSeparator className="mx-1" />
                 <DropdownMenuItem
                   variant="destructive"
-                  className="min-h-10 cursor-pointer gap-2.5 rounded-lg px-3"
+                  className="gap-2.5"
                   disabled={isPending}
                   onClick={() => startTransition(async () => { await logoutAdmin(); })}
                 >

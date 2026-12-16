@@ -2,12 +2,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DEFAULT_EVENT_SETTINGS } from "@/lib/event-settings";
+import { DRESSCODE_DATA, JAKARTA_EXPLORE_GALLERY, LOCATION_DATA } from "@/content/rakernas";
 
 vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({ settings: vi.fn(), read: vi.fn(), getUser: vi.fn(), rpc: vi.fn(), redirect: vi.fn() }));
 const PUSAT = { id: "pusat-tenant", slug: "pusat", nama: "BMH Pusat (Nasional)", kota: "Jakarta", isPusat: true, isActive: true };
 vi.mock("@/lib/event-settings-server", () => ({ getEventSettings: mocks.settings, readEventSettings: mocks.read }));
+vi.mock("@/lib/content/server", () => ({
+  getDresscodeContent: async () => ({ items: DRESSCODE_DATA, note: "Songkok Nasional di setiap sesi" }),
+  getVenueShowcaseContent: async () => ({
+    facilityTitle: "Fasilitas Hotel",
+    facilities: LOCATION_DATA.gallery,
+    exploreTitle: "Jelajah Sekitar Blok M",
+    exploreSubtitle: "Blok M, Jakarta Selatan",
+    exploreItems: JAKARTA_EXPLORE_GALLERY,
+    showJamRamai: true,
+  }),
+}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc }) }));
 vi.mock("@/lib/auth/admin-context", () => ({
   getAdminContext: async () => {
@@ -22,6 +34,7 @@ vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), redirect: mocks.redirect }));
 vi.mock("@/app/(admin)/pengaturan/actions", () => ({ saveEventSettings: vi.fn() }));
 import HomePage, { generateMetadata } from "@/app/(site)/page";
+import { RundownSection } from "@/components/rakernas/rundown-tabs";
 import { PengaturanContent } from "@/app/(admin)/pengaturan/page";
 import { EventSettingsForm } from "@/components/admin/event-settings-form";
 
@@ -50,8 +63,9 @@ describe("event settings integration", () => {
     expect(html).toContain(`href="${settings.footerUrl}"`);
     expect(html.match(/Gedung Pertemuan Baru/g)!.length).toBeGreaterThanOrEqual(6);
     expect(html.match(/href="https:\/\/maps.google.com\//g)!.length).toBeGreaterThanOrEqual(2);
-    expect(html).toContain("01 Jan");
-    expect(html).toContain("02 Jan");
+    const rundownHtml = renderToStaticMarkup(createElement(RundownSection as React.FC<{ startsAt?: string }>, { startsAt: settings.startsAt }));
+    expect(rundownHtml).toContain("01 Jan");
+    expect(rundownHtml).toContain("02 Jan");
     expect(html.replace(/<[^>]+>/g, "")).toContain("Rapat Kerja Nasional BMH 2027");
     const metadata = await generateMetadata();
     expect(metadata.description).toContain("31 Desember 2026–02 Januari 2027 di Gedung Pertemuan Baru");

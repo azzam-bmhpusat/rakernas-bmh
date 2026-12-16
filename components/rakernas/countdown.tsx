@@ -83,14 +83,14 @@ export function CountdownSection({
         <h2 className="font-heading text-[28px]/[34px] font-bold text-primary lg:text-[40px]/[46px]">
           Hitung Mundur Acara
         </h2>
-        <p className="flex items-center gap-1.5 text-[13px] text-[#4F7A72] lg:gap-2 lg:pb-1 lg:text-[15px]">
-          <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-[#1E7F62] lg:size-[18px]" />
+        <p className="flex items-center gap-1.5 text-[13px] text-ink-muted lg:gap-2 lg:pb-1 lg:text-[15px]">
+          <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-brand-green-text lg:size-[18px]" />
           {formatEventOpening(target)}
         </p>
       </div>
 
       <div className="flex flex-col gap-2.5 lg:items-end lg:gap-4">
-        <p className="text-[10px] font-bold tracking-[1.4px] text-[#4F7A72] uppercase lg:text-[11px] lg:tracking-[1.6px]">
+        <p className="text-[10px] font-bold tracking-[1.4px] text-ink-muted uppercase lg:text-[11px] lg:tracking-[1.6px]">
           Waktu Tersisa
         </p>
         <RevealStagger
@@ -101,7 +101,7 @@ export function CountdownSection({
         >
           {COUNTDOWN_UNITS.map(({ key, label }) => (
             <RevealItem key={key} y={16}>
-              <div className="flex h-[88px] flex-col items-center justify-center gap-0.5 rounded-[14px] bg-linear-to-br from-[#095046] to-[#04362F] text-center shadow-[0_8px_20px_-12px_#04362F] sm:h-[120px] lg:h-[148px] lg:w-32 lg:gap-1 lg:rounded-[20px]">
+              <div className="flex h-[88px] flex-col items-center justify-center gap-0.5 rounded-[14px] bg-linear-to-br from-brand-green-deep to-brand-green-night text-center shadow-[0_8px_20px_-12px_#04362F] sm:h-[120px] lg:h-[148px] lg:w-32 lg:gap-1 lg:rounded-[20px]">
                 <div className="flex items-center justify-center">
                   {!isMounted ? (
                     <Skeleton className="h-8 w-10 rounded-md bg-white/10 lg:h-14 lg:w-16" />

@@ -1,7 +1,8 @@
 import { INVITED_GUESTS_CONTENT } from "@/content/rakernas";
 import { avatarPublicUrl } from "@/lib/avatar";
+import { checkAdminScope } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createPublicServerClient } from "@/lib/supabase/server";
+import * as supabaseServer from "@/lib/supabase/server";
 import { getTenantBySlug } from "@/lib/tenant-server";
 import {
   buildGuestSearchFilter,
@@ -11,6 +12,11 @@ import {
 } from "@/lib/guest-search";
 
 const headers = { "Cache-Control": "no-store" };
+
+function hasAuthCookie(request: Request): boolean {
+  const cookie = request.headers.get("cookie") ?? "";
+  return /(?:^|;\s*)sb-[^=]+-auth-token/.test(cookie);
+}
 
 async function getGuestAvatars(ids: string[], signal: AbortSignal) {
   const avatars = new Map<string, string | null>();
@@ -53,7 +59,18 @@ export async function GET(request: Request) {
       );
     }
 
-    const supabase = createPublicServerClient();
+    if (hasAuthCookie(request) && typeof supabaseServer.createClient === "function") {
+      const authClient = await supabaseServer.createClient();
+      const scope = await checkAdminScope(authClient);
+      if (scope.user && !scope.isSuperAdmin && scope.tenantSlug && scope.tenantSlug !== tenant.slug) {
+        return Response.json(
+          { message: "Akses ditolak. Anda hanya dapat melihat peserta di wilayah Anda sendiri." },
+          { status: 403, headers }
+        );
+      }
+    }
+
+    const supabase = supabaseServer.createPublicServerClient();
     const start = (params.page - 1) * GUEST_SEARCH_PAGE_SIZE;
     const { data, count, error } = await supabase
       .from("profiles")

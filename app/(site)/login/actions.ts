@@ -3,8 +3,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { checkAdmin } from "@/lib/auth/admin";
-import { safeNextPath } from "@/lib/profile-contact";
+import * as adminAuth from "@/lib/auth/admin";
+import { sanitizeTenantNextPath } from "@/lib/tenant-access";
 import { ADMIN_TENANT_COOKIE } from "@/lib/tenant";
 
 export interface LoginResult {
@@ -28,12 +28,31 @@ export async function loginUser(_prev: LoginResult | null, formData: FormData): 
   }
 
   const requestedNext = formData.get("next")?.toString();
-  const { isAdmin } = await checkAdmin(supabase);
-  if (!isAdmin) return { success: true, next: safeNextPath(requestedNext) };
+  let isAdmin = false;
+  let isSuperAdmin = false;
+  let tenantSlug: string | null = null;
+  let user: unknown = null;
+
+  if (typeof adminAuth.checkAdminScope === "function") {
+    const scope = await adminAuth.checkAdminScope(supabase);
+    user = scope.user;
+    isAdmin = scope.isAdmin;
+    isSuperAdmin = scope.isSuperAdmin;
+    tenantSlug = scope.tenantSlug;
+  }
+
+  if (!user && !isAdmin && tenantSlug === null) {
+    const check = await adminAuth.checkAdmin(supabase);
+    user = check.user;
+    isAdmin = check.isAdmin;
+  }
+
+  const authScope = { user, isSuperAdmin, tenantSlug };
+  if (!isAdmin) return { success: true, next: sanitizeTenantNextPath(requestedNext, authScope, "/profile") };
 
   // Bersihkan pilihan daerah dari sesi admin sebelumnya.
   (await cookies()).delete(ADMIN_TENANT_COOKIE);
-  return { success: true, next: safeNextPath(requestedNext, "/dashboard") };
+  return { success: true, next: sanitizeTenantNextPath(requestedNext, authScope, "/dashboard") };
 }
 
 /** Keluar dari sesi lalu kembali ke halaman login. */

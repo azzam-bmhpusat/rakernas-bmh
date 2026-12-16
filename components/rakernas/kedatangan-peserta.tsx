@@ -8,13 +8,16 @@ import { ProfileLodgingCard } from "@/components/profile/profile-layout";
 import { KedatanganList, type Peserta } from "@/components/rakernas/kedatangan-list";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkMemberAccess } from "@/lib/auth/member-access";
+import { tenantHomePath } from "@/lib/tenant";
 import { whatsappLink } from "@/lib/profile-contact";
 
-export function KedatanganHero({ title }: { title: string }) {
+export async function KedatanganHero({ title }: { title: string }) {
+  const access = await checkMemberAccess();
+  const homeHref = tenantHomePath(access.tenant?.slug);
   return (
     <header>
       <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-ink-muted">
-        <Link href="/" className="hover:text-brand-green-deep hover:underline">Beranda</Link>
+        <Link href={homeHref} className="hover:text-brand-green-deep hover:underline">Beranda</Link>
         <ChevronRight className="size-3.5 shrink-0" aria-hidden />
         <Link href="/profile" className="hover:text-brand-green-deep hover:underline">Profil</Link>
         <ChevronRight className="size-3.5 shrink-0" aria-hidden />

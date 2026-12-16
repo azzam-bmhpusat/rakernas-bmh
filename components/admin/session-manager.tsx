@@ -283,32 +283,34 @@ export function SessionManager({
               aria-label="Filter sesi berdasarkan hari"
               className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-white p-1"
             >
-              <button
+              <Button
                 type="button"
+                size="xs"
+                variant={selectedDay === "all" ? "default" : "ghost"}
+                aria-pressed={selectedDay === "all"}
                 onClick={() => setSelectedDay("all")}
                 className={cn(
-                  "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
-                  selectedDay === "all"
-                    ? "bg-primary text-white"
-                    : "text-ink-muted hover:text-primary"
+                  "px-2.5 text-xs font-semibold",
+                  selectedDay !== "all" && "text-ink-muted hover:text-primary"
                 )}
               >
                 Semua ({sessions.length})
-              </button>
+              </Button>
               {dayGroups.map(([dayNum, list]) => (
-                <button
+                <Button
                   key={dayNum}
                   type="button"
+                  size="xs"
+                  variant={selectedDay === dayNum ? "default" : "ghost"}
+                  aria-pressed={selectedDay === dayNum}
                   onClick={() => setSelectedDay(dayNum)}
                   className={cn(
-                    "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
-                    selectedDay === dayNum
-                      ? "bg-primary text-white"
-                      : "text-ink-muted hover:text-primary"
+                    "px-2.5 text-xs font-semibold",
+                    selectedDay !== dayNum && "text-ink-muted hover:text-primary"
                   )}
                 >
                   Hari {dayNum} ({list.length})
-                </button>
+                </Button>
               ))}
             </div>
           )}

@@ -2,6 +2,7 @@ import { CalendarDays, Mic, NotebookPen } from "lucide-react";
 import { PublikasiHero } from "@/components/rakernas/publikasi-ui";
 import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getKeputusanKunci, getNotulaRapat } from "@/lib/content/server";
+import { tenantHomePath } from "@/lib/tenant";
 import { NotulaRapatList } from "@/components/rakernas/notula-rapat-list";
 
 /** Notula rapat (dikelola di dashboard: Kelola Konten). */
@@ -17,10 +18,11 @@ export async function NotulaRapat() {
 
 export async function NotulaHero({ title }: { title: string }) {
   const access = await checkMemberAccess();
-  const notula = await getNotulaRapat(access.tenantId);
+  const notula = access.user ? await getNotulaRapat(access.tenantId) : [];
   return (
     <PublikasiHero
       title={title}
+      homeHref={tenantHomePath(access.tenant?.slug)}
       share={{ path: "/publikasi/notula-rapat" }}
       badge={{ icon: NotebookPen, label: "Hasil Rapat" }}
       description="Notula dan ringkasan keputusan rapat sebagai acuan tindak lanjut seluruh peserta."

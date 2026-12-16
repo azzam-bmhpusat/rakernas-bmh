@@ -11,11 +11,12 @@ export type NavKey =
 /** Batas scrollY (px) yang masih dianggap "paling atas" beranda. */
 export const TOP_THRESHOLD_PX = 48;
 
-/** Href menu ("/", "#rundown", "/publikasi/...") atau hash URL ("#top") → kunci menu. */
-export function keyForHref(href: string): NavKey | null {
-  if (href === "/" || href === "#top") return "beranda";
-  if (href === "#rundown" || href === "/#rundown") return "rundown";
-  if (href === "#dresscode") return "dresscode";
+/** Href menu ("/", "/<daerah>", "#rundown", "/publikasi/...") atau hash URL ("#top") → kunci menu. */
+export function keyForHref(href: string, homePath = "/"): NavKey | null {
+  if (!href) return null;
+  if (href === "/" || href === homePath || href === "#top" || href.endsWith("#top")) return "beranda";
+  if (href === "#rundown" || href === "/#rundown" || href.endsWith("#rundown")) return "rundown";
+  if (href === "#dresscode" || href.endsWith("#dresscode")) return "dresscode";
   if (href.startsWith("/informasi-kamar-hotel")) return "kamar-hotel";
   if (href.startsWith("/peraturan-acara")) return "peraturan-acara";
   if (href.startsWith("/publikasi")) return "publikasi";

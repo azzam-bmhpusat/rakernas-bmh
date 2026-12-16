@@ -14,6 +14,7 @@ import {
   toWibDateTime,
 } from "@/lib/event-settings";
 import { parseRundownTitle } from "@/lib/rakernas-helpers";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 interface DayTabConfig {
@@ -301,15 +302,16 @@ export function RundownSection({
                         </section>
                       ))}
                       {canCollapse && (
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
                           onClick={() => setExpanded((v) => !v)}
                           aria-expanded={expanded}
-                          className="mx-auto flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:gap-2 md:text-sm"
+                          className="mx-auto flex min-h-11 rounded-full px-4 text-[13px] font-semibold text-primary md:gap-2 md:text-sm"
                         >
                           {expanded ? `Ringkas agenda ${label}` : `Lihat seluruh agenda ${label}`}
                           <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform", expanded && "rotate-180")} />
-                        </button>
+                        </Button>
                       )}
                     </>
                   )}

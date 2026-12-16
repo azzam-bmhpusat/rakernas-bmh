@@ -44,14 +44,13 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
       expect(transportContent).toContain("AccordionContent");
     });
 
-    it("menerapkan konfigurasi single collapsible dengan default item pertama terbuka ('origin-0')", () => {
-      expect(transportContent).toMatch(/defaultValue=\{?\["origin-0"\]\}?/);
+    it("menerapkan konfigurasi collapsible dengan default item pertama terbuka ('origin-0')", () => {
+      expect(transportContent).toContain('useState<string[]>(["origin-0"])');
     });
 
-    it("menerapkan tata letak responsif dua kolom pada layar besar (lg:grid-cols-12)", () => {
-      expect(transportContent).toContain("lg:grid-cols-12");
-      expect(transportContent).toContain("lg:col-span-5");
-      expect(transportContent).toContain("lg:col-span-7");
+    it("menerapkan tata letak responsif dua kolom pada layar besar (lg:grid-cols-[420px_minmax(0,1fr)])", () => {
+      expect(transportContent).toContain("lg:grid-cols-[420px_minmax(0,1fr)]");
+      expect(transportContent).toContain("lg:col-start-2");
     });
 
     it("menampilkan tiga pemberhentian lokal, stasiun & terminal antarkota, lalu Halim dan Soekarno–Hatta", () => {
@@ -75,26 +74,24 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
       expect(transportContent).toContain("item.accessInfo");
     });
 
-    it("tautan peta memakai titik turun dan alamat Ambhara dengan moda jalan kaki", () => {
-      const html = renderToStaticMarkup(TransportSection());
+    it("tautan peta memakai titik turun dan alamat Ambhara sesuai moda tiap item", () => {
+      const html = renderToStaticMarkup(createElement(TransportSection));
       const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map(([, href]) => href.replaceAll("&amp;", "&"));
-      const walkingLinks = hrefs.filter((href) => href.startsWith("https://www.google.com/maps/dir/"));
-      expect(walkingLinks.length).toBeGreaterThan(0);
-      for (const href of walkingLinks) {
+      const mapLinks = hrefs.filter((href) => href.startsWith("https://www.google.com/maps/dir/"));
+      expect(mapLinks.length).toBeGreaterThan(0);
+      expect(mapLinks.some((href) => new URL(href).searchParams.get("travelmode") === "walking")).toBe(true);
+      for (const href of mapLinks) {
         const url = new URL(href);
         expect(url.searchParams.get("api")).toBe("1");
-        expect(url.searchParams.get("travelmode")).toBe("walking");
-        expect(TRANSPORT_DATA.items.map((item) => item.mapsQuery)).toContain(url.searchParams.get("origin"));
+        const matched = TRANSPORT_DATA.items.find((item) => item.mapsQuery === url.searchParams.get("origin"));
+        expect(matched).toBeDefined();
+        expect(["walking", "driving"]).toContain(url.searchParams.get("travelmode"));
         expect(url.searchParams.get("destination")).toBe("Ambhara Hotel Jakarta, Jl. Iskandarsyah I No.1, RT.5/RW.2, Melawai, Kec. Kby. Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12160");
       }
-      expect(html).toContain(TRANSPORT_DATA.travelNote);
+      expect(html).toContain("Waktu perjalanan dan harga merupakan perkiraan dan dapat berubah.");
       expect(html).not.toContain("Hotel Luminor");
-      expect(html).toContain(TRANSPORT_DATA.fareNote);
-      expect(html).toContain("Jarak ke hotel");
       expect(html).toContain(TRANSPORT_DATA.items[0].distanceInfo);
-      expect(html).toContain("Moda yang cocok");
       expect(html).toContain(TRANSPORT_DATA.items[0].transportMode);
-      expect(html).toContain("Estimasi harga");
       expect(html).toContain(TRANSPORT_DATA.items[0].estimatedFare);
     });
 
@@ -154,9 +151,8 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
       expect(html).toContain("Halte Hotel Ambhara Blok M");
     });
 
-    it("menampilkan ikon transportasi di dalam lingkaran hijau lembut (bg-green-100 text-primary)", () => {
-      expect(transportContent).toContain("bg-green-100");
-      expect(transportContent).toContain("text-primary");
+    it("menampilkan ikon transportasi di dalam lingkaran hijau lembut (bg-secondary text-primary)", () => {
+      expect(transportContent).toContain("bg-secondary text-primary");
       expect(transportContent).toContain("Footprints");
       expect(transportContent).toContain("Car");
       expect(transportContent).toContain("Plane");
@@ -164,8 +160,8 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
       expect(transportContent).toContain("Bus");
     });
 
-    it("memastikan target sentuh trigger minimal 44 px (min-h-[44px])", () => {
-      expect(transportContent).toContain("min-h-[44px]");
+    it("memastikan target sentuh trigger minimal 44 px (min-h-11)", () => {
+      expect(transportContent).toContain("min-h-11");
     });
   });
 
@@ -228,9 +224,8 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
 
     it("mengatur id anchor dan latar bagian sesuai Design System", () => {
       expect(pageContent).toContain('id="transportasi"');
-      expect(pageContent).toContain("bg-surface");
       expect(pageContent).toContain('id="tamu-undangan"');
-      expect(pageContent).toContain("display-theme display-bg");
+      expect(pageContent).toContain("bg-surface");
     });
   });
 });

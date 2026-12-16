@@ -1,6 +1,8 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { checkMemberAccess } from "@/lib/auth/member-access";
 import { createPublicServerClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { tenantDisplayPath } from "@/lib/tenant";
 import { getTenantBySlug } from "@/lib/tenant-server";
 import {
   resolveActiveSession,
@@ -24,8 +26,16 @@ export async function loadDisplayAnatomyData(
   querySesi?: string | string[],
   daerahSlug?: string | null
 ): Promise<DisplayAnatomyData> {
-  const tenant = await getTenantBySlug(daerahSlug);
+  const [tenant, access] = await Promise.all([getTenantBySlug(daerahSlug), checkMemberAccess()]);
   if (!tenant) notFound();
+  if (
+    access.user &&
+    !access.isSuperAdmin &&
+    access.tenant &&
+    (access.tenant.slug !== tenant.slug || !access.tenant.isPusat)
+  ) {
+    redirect(tenantDisplayPath(access.tenant.slug, "display"));
+  }
 
   const defaultEventName = tenant.isPusat
     ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja Nasional BMH 2027"

@@ -88,7 +88,7 @@ function getDayLabel(hari: number) {
   return HARI_LABELS[hari - 1] ?? `Hari ke-${hari}`;
 }
 
-const filterTriggerClassName = "w-full min-w-0 gap-2 rounded-xl border-line text-base lg:text-sm data-[size=default]:h-11 *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:block";
+const filterTriggerClassName = "w-full min-w-0 *:data-[slot=select-value]:block";
 
 const filterContentProps = {
   side: "bottom",
@@ -100,10 +100,10 @@ const filterContentProps = {
 
 // Gaya dropdown filter yang seragam (Hari, Sesi, Daerah)
 const filterContentClassName =
-  "w-(--anchor-width) min-w-0 rounded-xl border border-line bg-popover p-1.5 shadow-lg ring-0 [&_[data-slot=select-scroll-up-button]]:rounded-t-lg [&_[data-slot=select-scroll-down-button]]:rounded-b-lg";
+  "w-(--anchor-width) min-w-0 [&_[data-slot=select-scroll-up-button]]:rounded-t-lg [&_[data-slot=select-scroll-down-button]]:rounded-b-lg";
 const filterGroupClassName = "p-0";
 const filterItemClassName =
-  "min-h-10 rounded-lg py-2 pr-9 pl-3 text-sm text-ink focus:bg-secondary focus:text-primary data-highlighted:bg-secondary data-highlighted:text-primary data-[selected]:font-semibold data-[selected]:text-primary [&_svg]:text-brand-green-text *:[span]:first:min-w-0 *:[span]:first:truncate *:[span]:first:block";
+  "*:[span]:first:min-w-0 *:[span]:first:truncate *:[span]:first:block";
 const filterNestedItemClassName = `${filterItemClassName} pl-5`;
 const filterLabelClassName =
   "px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted";
@@ -377,14 +377,16 @@ export function AttendanceRekapTable({
                 { value: "hadir", label: "Sudah Hadir", count: filteredAttendances.length },
                 { value: "belum", label: "Peserta Belum Hadir", shortLabel: "Belum Hadir", count: absentParticipants.length },
               ] as const).map((tab) => (
-                <button
+                <Button
                   key={tab.value}
                   type="button"
+                  size="sm"
+                  variant={view === tab.value ? "default" : "ghost"}
                   aria-pressed={view === tab.value}
                   onClick={() => setView(tab.value)}
                   className={cn(
-                    "min-h-9 cursor-pointer rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm",
-                    view === tab.value ? "bg-primary text-white" : "text-ink-muted hover:bg-secondary hover:text-primary"
+                    "min-h-9 px-3 text-xs font-semibold sm:text-sm",
+                    view !== tab.value && "text-ink-muted hover:text-primary"
                   )}
                 >
                   {"shortLabel" in tab ? (
@@ -396,7 +398,7 @@ export function AttendanceRekapTable({
                     tab.label
                   )}{" "}
                   <span className="tabular-nums opacity-85">({tab.count})</span>
-                </button>
+                </Button>
               ))}
             </div>
 
@@ -424,7 +426,7 @@ export function AttendanceRekapTable({
                   setSelectedSessionId("all");
                 }}
               >
-                <SelectTrigger id="rekap-filter-hari" title={selectedDayLabel} className={filterTriggerClassName}>
+                <SelectTrigger id="rekap-filter-hari" size="lg" title={selectedDayLabel} className={filterTriggerClassName}>
                   <Calendar className="size-4 text-brand-green-text" aria-hidden="true" />
                   <SelectValue className="truncate" placeholder="Semua Hari" />
                 </SelectTrigger>
@@ -448,7 +450,7 @@ export function AttendanceRekapTable({
                 value={selectedSessionId}
                 onValueChange={(val) => setSelectedSessionId(val ?? "all")}
               >
-                <SelectTrigger id="rekap-filter-sesi" title={selectedSessionLabel} className={filterTriggerClassName}>
+                <SelectTrigger id="rekap-filter-sesi" size="lg" title={selectedSessionLabel} className={filterTriggerClassName}>
                   <Clock className="size-4 text-brand-gold-text" aria-hidden="true" />
                   <SelectValue className="truncate" placeholder="Semua Sesi" />
                 </SelectTrigger>
@@ -492,7 +494,7 @@ export function AttendanceRekapTable({
                 value={selectedDaerah}
                 onValueChange={(val) => setSelectedDaerah(val ?? "all")}
               >
-                <SelectTrigger id="rekap-filter-daerah" title={selectedDaerahLabel} className={filterTriggerClassName}>
+                <SelectTrigger id="rekap-filter-daerah" size="lg" title={selectedDaerahLabel} className={filterTriggerClassName}>
                   <MapPin className="size-4 text-brand-gold-text" aria-hidden="true" />
                   <SelectValue className="truncate" placeholder="Semua Daerah" />
                 </SelectTrigger>

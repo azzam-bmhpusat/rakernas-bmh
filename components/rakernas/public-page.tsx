@@ -1,11 +1,23 @@
 import { Suspense } from "react";
 import { SiteFooter } from "@/components/rakernas/site-footer";
 import { getEventSettings } from "@/lib/event-settings-server";
+import { tenantHomePath } from "@/lib/tenant";
+import { getMyActiveTenant } from "@/lib/tenant-session";
 
-/** Footer situs publik dengan data acara terkini (tanggal & venue dari event settings). */
+/** Footer situs publik dengan data acara terkini (mengikuti tenant akun yang login atau Pusat). */
 export async function PublicFooter({ showNav }: { showNav?: boolean } = {}) {
-  const settings = await getEventSettings();
-  return <SiteFooter className="bg-brand-green-night" settings={settings} showNav={showNav} />;
+  const tenant = await getMyActiveTenant();
+  const settings = await getEventSettings(tenant?.id);
+  const isDaerah = tenant?.isPusat === false;
+  return (
+    <SiteFooter
+      className="bg-brand-green-night"
+      settings={settings}
+      showNav={showNav}
+      homePath={tenantHomePath(tenant?.slug)}
+      isDaerah={isDaerah}
+    />
+  );
 }
 
 /**

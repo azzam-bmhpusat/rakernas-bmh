@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Building2, Check, ChevronDown, Globe, Search } from "lucide-react";
 import { cn } from "cn";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { switchAdminTenantAction } from "@/app/(admin)/kelola-daerah/actions";
 import { ALL_TENANTS_SCOPE, type TenantInfo } from "@/lib/tenant";
 
@@ -85,12 +86,13 @@ export function TenantSwitcher({
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
         render={
-          <button
+          <Button
             type="button"
+            variant="outline"
             disabled={isPending}
             aria-label="Pilih workspace wilayah"
             className={cn(
-              "flex cursor-pointer items-center border text-xs font-semibold text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+              "text-xs font-semibold text-primary",
               isAllScope
                 ? "border-brand-gold/50 bg-gold-50 hover:bg-gold-100/70"
                 : compact
@@ -116,27 +118,30 @@ export function TenantSwitcher({
       <DropdownMenuContent
         align="end"
         sideOffset={8}
-        className="w-72 rounded-2xl border border-line bg-popover p-2 shadow-lg ring-0"
+        className="w-72 p-2"
       >
-        <div className="relative mb-2">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-muted" />
-          <Input
+        <InputGroup className="mb-2 h-9 rounded-lg border-line">
+          <InputGroupAddon className="pl-2.5 text-ink-muted">
+            <Search className="size-3.5" aria-hidden="true" />
+          </InputGroupAddon>
+          <InputGroupInput
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari daerah..."
-            className="h-9 rounded-lg border-line pl-8 text-xs"
+            aria-label="Cari daerah"
+            className="text-xs"
             onKeyDown={(e) => e.stopPropagation()}
           />
-        </div>
+        </InputGroup>
         <div className="max-h-72 space-y-0.5 overflow-y-auto pr-0.5">
-          <button
+          <Button
             type="button"
+            variant={isAllScope ? "default" : "ghost"}
+            size="sm"
             onClick={() => handleSelect(ALL_TENANTS_SCOPE)}
             className={cn(
-              "flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors",
-              isAllScope
-                ? "bg-primary text-white"
-                : "text-primary hover:bg-secondary"
+              "w-full justify-between rounded-lg px-2.5 text-xs font-semibold",
+              !isAllScope && "text-primary"
             )}
           >
             <span className="flex items-center gap-2">
@@ -144,20 +149,20 @@ export function TenantSwitcher({
               Semua Daerah (Ringkasan)
             </span>
             {isAllScope && <Check className="size-3.5 shrink-0" />}
-          </button>
+          </Button>
 
           {filtered.map((t) => {
             const selected = !isAllScope && activeTenant?.id === t.id;
             return (
-              <button
+              <Button
                 key={t.id}
                 type="button"
+                variant={selected ? "default" : "ghost"}
+                size="sm"
                 onClick={() => handleSelect(t.slug)}
                 className={cn(
-                  "flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors",
-                  selected
-                    ? "bg-primary font-semibold text-white"
-                    : "text-ink hover:bg-secondary hover:text-primary"
+                  "w-full justify-between rounded-lg px-2.5 text-xs",
+                  selected ? "font-semibold" : "text-ink"
                 )}
               >
                 <span className="min-w-0 truncate">
@@ -165,7 +170,7 @@ export function TenantSwitcher({
                   {!t.isActive && " (Nonaktif)"}
                 </span>
                 {selected && <Check className="size-3.5 shrink-0" />}
-              </button>
+              </Button>
             );
           })}
           {filtered.length === 0 && (

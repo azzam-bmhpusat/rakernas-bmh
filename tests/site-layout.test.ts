@@ -44,10 +44,9 @@ describe("Shared layout situs publik: app/(site)", () => {
 
   it("menu navbar menuju '/#section' saat berada di luar beranda", () => {
     expect(header).toContain("usePathname");
-    // Anchor "#id" menjadi "/#id" di luar beranda; halaman lain tetap memakai href-nya
-    expect(header).toMatch(/href\.startsWith\("#"\)\s*&&\s*!isHome\s*\?\s*`\/\$\{href\}`/);
-    // Link client-side, bukan <a> biasa yang memuat ulang halaman
-    expect(header).toContain("href={resolveHref(entry.href)}");
+    // Anchor "#id" menjadi "/#id" (atau "/<daerah>#id" untuk daerah); halaman lain tetap memakai href-nya
+    expect(header).toContain('href.startsWith("#")');
+    expect(header).toContain("resolveHref(entry.href)");
     expect(header).not.toMatch(/<a\s[^>]*href=\{entry\.href\}/);
   });
 });

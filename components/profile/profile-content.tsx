@@ -15,7 +15,7 @@ import { avatarPublicUrl } from "@/lib/avatar";
 import { toUserRole } from "@/lib/user-schema";
 import { FOOTER_DATA } from "@/content/rakernas";
 import { logoutUser } from "@/app/(site)/login/actions";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/icons/whatsapp-icon";
 
 function SummaryRow({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string | null }) {
@@ -186,20 +186,18 @@ function ApplyParticipantCard() {
       </h2>
       <div className="flex flex-col gap-3 sm:flex-row">
         <form action={logoutUser}>
-          <button type="submit" className={cn(buttonVariants(), "h-11 w-full rounded-xl px-5")}>
+          <Button type="submit" size="lg" className="w-full">
             Masuk dengan Akun BMH
-          </button>
+          </Button>
         </form>
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Hubungi panitia via WhatsApp di ${phone} (tab baru)`}
-          className={cn(buttonVariants({ variant: "outline" }), "h-11 gap-2 rounded-xl px-5")}
+        <Button
+          variant="outline"
+          size="lg"
+          render={<a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Hubungi panitia via WhatsApp di ${phone} (tab baru)`} />}
         >
           <WhatsAppIcon className="size-[18px]" />
           Hubungi via WhatsApp
-        </a>
+        </Button>
       </div>
     </section>
   );

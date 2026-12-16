@@ -113,7 +113,7 @@ export function NationalMonitoringChart({
           value={selectedId ?? ""}
           onValueChange={(v) => setSelectedId(v || null)}
         >
-          <SelectTrigger className="h-10 min-w-[190px] rounded-xl border-line bg-white text-xs font-medium">
+          <SelectTrigger className="min-w-[190px] text-xs font-medium">
             <SelectValue placeholder="Pilih daerah">
               {(value: string | null) => data.find((r) => r.id === value)?.nama ?? "Pilih daerah"}
             </SelectValue>
@@ -131,15 +131,15 @@ export function NationalMonitoringChart({
       <CardContent className="space-y-3 pt-0">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink-muted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-[#095046]" aria-hidden="true" />
+            <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
             Lengkap 4/4
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-[#39BA87]" aria-hidden="true" />
+            <span className="size-2 rounded-full bg-brand-green" aria-hidden="true" />
             Sebagian 1–3/4
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-[#DDE7E2]" aria-hidden="true" />
+            <span className="size-2 rounded-full bg-line" aria-hidden="true" />
             Belum mulai
           </span>
         </div>

@@ -1,11 +1,13 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { CheckCircle2, ChevronDown, Clock, FileText, MapPin, Mic, Search, Sparkles, User, Users } from "lucide-react";
+import { CheckCircle2, ChevronDown, Clock, FileText, MapPin, Mic, Sparkles, User, Users } from "lucide-react";
 import { cn } from "cn";
 import type { KeputusanKunci, NotulaRapat } from "@/lib/content/schema";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
-  CatatanPublikasi, Chip, HariHeader, MaybeLink, groupByHari, searchInputClass, tanggalPendek,
+  CatatanPublikasi, Chip, HariHeader, MaybeLink, PublikasiSearchInput, groupByHari, tanggalPendek,
 } from "@/components/rakernas/publikasi-ui";
 
 type Status = "Semua" | NotulaRapat["status"];
@@ -13,14 +15,16 @@ type Status = "Semua" | NotulaRapat["status"];
 function StatusBadge({ status }: { status: NotulaRapat["status"] }) {
   const final = status === "Final";
   return (
-    <span className={cn(
-      "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
-      final ? "bg-green-100 text-brand-green-deep dark:bg-brand-green-deep/30 dark:text-white"
-        : "bg-gold-50 text-brand-gold-text ring-1 ring-brand-gold-soft/60 dark:bg-brand-gold-soft/10 dark:text-brand-gold-soft",
-    )}>
+    <Badge
+      variant={final ? "success" : "warning"}
+      className={cn(
+        "h-auto gap-1 px-2.5 py-1 text-xs font-semibold",
+        final ? "dark:bg-brand-green-deep/30 dark:text-white" : "dark:bg-brand-gold-soft/10 dark:text-brand-gold-soft",
+      )}
+    >
       {final ? <CheckCircle2 className="size-3.5" aria-hidden /> : <Clock className="size-3.5" aria-hidden />}
       {final ? "Final" : "Draf — menunggu pengesahan"}
-    </span>
+    </Badge>
   );
 }
 
@@ -35,16 +39,17 @@ function SesiIsi({ isi }: { isi: string }) {
         {isi}
       </p>
       {long && (
-        <button
+        <Button
           type="button"
+          variant="outline"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen((v) => !v)}
-          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-brand-green/30 bg-white/70 px-3 py-2 text-sm font-semibold text-brand-green-deep transition-colors hover:bg-white dark:border-white/15 dark:bg-white/5 dark:text-brand-gold-soft dark:hover:bg-white/10"
+          className="mt-3 h-11 w-full gap-1.5 rounded-xl border-brand-green/30 bg-white/70 px-3 text-sm font-semibold text-brand-green-deep hover:bg-white dark:border-white/15 dark:bg-white/5 dark:text-brand-gold-soft dark:hover:bg-white/10 sm:h-10"
         >
           {open ? "Tutup" : "Lihat selengkapnya"}
           <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -78,11 +83,13 @@ export function NotulaRapatList({ notula, kunci }: { notula: NotulaRapat[]; kunc
             </Chip>
           ))}
         </div>
-        <label className="relative w-full md:w-80">
-          <span className="sr-only">Cari rapat, notulis, tema</span>
-          <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari rapat, notulis, tema…" className={searchInputClass} />
-        </label>
+        <PublikasiSearchInput
+          value={q}
+          onChange={setQ}
+          placeholder="Cari rapat, notulis, tema…"
+          label="Cari rapat, notulis, tema"
+          className="md:w-80"
+        />
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start">

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Link2, MessageCircle, Share2 } from "lucide-react";
 import { cn } from "cn";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -17,9 +18,6 @@ const triggerClass = {
   dark: "border-white/25 bg-white/10 text-white hover:bg-white/20 focus-visible:ring-white/60 data-popup-open:bg-white/20",
   light: "border-line bg-white text-primary hover:bg-secondary focus-visible:ring-ring data-popup-open:bg-secondary dark:bg-card",
 } as const;
-
-const itemClass =
-  "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium text-ink focus:bg-secondary focus:text-primary";
 
 /** Tombol bagikan: share sheet bawaan perangkat bila ada, selain itu menu Salin tautan / WhatsApp. */
 export function ShareButton({
@@ -62,26 +60,26 @@ export function ShareButton({
       }
     };
     return (
-      <button type="button" onClick={share} aria-label={label} className={buttonClass}>
+      <Button type="button" variant="outline" onClick={share} aria-label={label} className={buttonClass}>
         <Share2 className="size-4" aria-hidden />
         Bagikan
-      </button>
+      </Button>
     );
   }
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<button type="button" aria-label={label} className={buttonClass} />}>
+      <DropdownMenuTrigger render={<Button type="button" variant="outline" aria-label={label} className={buttonClass} />}>
         <Share2 className="size-4" aria-hidden />
         Bagikan
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={6} className="w-56 rounded-xl border border-line bg-popover p-1.5 shadow-lg">
-        <DropdownMenuItem className={itemClass} onClick={copy}>
+      <DropdownMenuContent align="end" sideOffset={6} className="w-56">
+        <DropdownMenuItem className="min-h-11" onClick={copy}>
           <Link2 className="size-4" aria-hidden />
           Salin tautan
         </DropdownMenuItem>
         <DropdownMenuItem
-          className={itemClass}
+          className="min-h-11"
           onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url()}`)}`, "_blank", "noopener,noreferrer")}
         >
           <MessageCircle className="size-4" aria-hidden />

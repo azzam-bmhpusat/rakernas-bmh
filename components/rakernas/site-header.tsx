@@ -61,6 +61,8 @@ import {
 } from "@/content/rakernas";
 import { pickPanitiaUrl, type PanitiaUrlMap } from "@/lib/panitia-url";
 import { scrollToElementWhenReady } from "@/lib/scroll-to-element";
+import { PUSAT_SLUG } from "@/lib/tenant";
+import { extractPublicRouteTenant } from "@/lib/tenant-access";
 import { QrAbsenDialog } from "@/components/profile/qr-absen-dialog";
 import {
   keyForHref,
@@ -73,11 +75,7 @@ import styles from "./site-header.module.css";
 import { useSheetDrag } from "./use-sheet-drag";
 
 const HASH_PATTERN = /^#[\w-]+$/;
-const HOME_LINK = "/#top";
-const navHref = (href: string) => {
-  if (href === "/") return HOME_LINK;
-  return href.startsWith("#") ? `/${href}` : href;
-};
+const DEFAULT_NULL_TENANT = Promise.resolve<string | null>(null);
 
 const linkBase =
   "relative z-[1] inline-flex h-10 items-center gap-2 whitespace-nowrap isolate rounded-full px-3.5 text-sm font-medium text-[#073B33] xl:h-11 xl:px-4 xl:text-[15px] transition-colors duration-200 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -109,6 +107,7 @@ export function SiteHeader({
   sheetFooter,
   panitiaUrl,
   qrToken,
+  tenantSlug,
 }: {
   account?: React.ReactNode;
   sheetFooter?: React.ReactNode;
@@ -116,15 +115,32 @@ export function SiteHeader({
   panitiaUrl?: Promise<PanitiaUrlMap>;
   /** Token QR absensi akun yang login (null bila belum login), dimuat di server. */
   qrToken?: Promise<string | null>;
+  /** Slug daerah milik akun yang sedang login (null untuk Pusat/Super Admin/anonim). */
+  tenantSlug?: Promise<string | null>;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const hoverPill = useRef<HTMLSpanElement>(null);
   const lenis = useLenis();
   const pathname = usePathname();
+  const loggedInTenantSlug = use(tenantSlug ?? DEFAULT_NULL_TENANT);
+  const pathRoute = extractPublicRouteTenant(pathname);
+  const activeHomeSlug =
+    loggedInTenantSlug ??
+    (pathRoute?.kind === "home" && pathRoute.targetSlug !== PUSAT_SLUG ? pathRoute.targetSlug : null);
+  const homeBase = activeHomeSlug ? `/${activeHomeSlug}` : "/";
+  const homeLink = activeHomeSlug ? `/${activeHomeSlug}#top` : "/#top";
+  const resolveHref = (href: string) => {
+    if (href === "/") return homeLink;
+    if (href.startsWith("#")) return activeHomeSlug ? `/${activeHomeSlug}${href}` : `/${href}`;
+    return href;
+  };
+  const visibleNavMenu = activeHomeSlug
+    ? NAV_MENU.filter((entry) => entry.href !== "/peraturan-acara")
+    : NAV_MENU;
   const [loginNext, setLoginNext] = useState<string | null>(null);
   /** Path penentu menu aktif (di /login: halaman tujuan ?next=). */
   const navPath = navPathFor(pathname, loginNext);
-  const { activeKey, select } = useNavActiveKey(navPath, lenis);
+  const { activeKey, select } = useNavActiveKey(navPath, lenis, homeBase);
   const { containerRef: desktopNavRef, indicatorRef: desktopPillRef } =
     useSlidingIndicator<HTMLElement>(activeKey);
 
@@ -163,9 +179,9 @@ export function SiteHeader({
       <FloatingCapsuleNav
         actions={account}
         brand={
-          /* Logo kiri (tautan ke /); logo sudah memuat nama acara */
+          /* Logo kiri (tautan ke beranda tenant); logo sudah memuat nama acara */
           <Link
-            href={HOME_LINK}
+            href={homeLink}
             onNavigate={() => select("beranda")}
             className="flex min-h-11 min-w-11 shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={EVENT_INFO.name}
@@ -201,7 +217,7 @@ export function SiteHeader({
             aria-hidden="true"
             className={cn(indicatorBase, "h-10 rounded-full shadow-[0_4px_14px_#09504633,inset_0_1px_0_#FFFFFF33] xl:h-11")}
           />
-          {NAV_MENU.map((entry) => {
+          {visibleNavMenu.map((entry) => {
             if (entry.children) {
               return (
                 <DesktopGroup
@@ -210,15 +226,16 @@ export function SiteHeader({
                   active={activeKey === "publikasi"}
                   pathname={navPath}
                   onSelect={select}
+                  resolveHref={resolveHref}
                 />
               );
             }
-            const key = keyForHref(entry.href);
+            const key = keyForHref(entry.href, homeBase);
             const active = key !== null && activeKey === key;
             return (
               <Link
                 key={entry.href}
-                href={navHref(entry.href)}
+                href={resolveHref(entry.href)}
                 onNavigate={() => key && select(key)}
                 aria-current={active ? "page" : undefined}
                 data-nav-item=""
@@ -244,6 +261,9 @@ export function SiteHeader({
         sheetFooter={sheetFooter}
         panitiaUrl={panitiaUrl}
         qrToken={qrToken}
+        homeBase={homeBase}
+        fallbackSlug={loggedInTenantSlug}
+        resolveHref={resolveHref}
       />
 
       {/* ?next= hanya dibaca di /login, dalam Suspense agar header tetap diprerender. */}
@@ -291,8 +311,8 @@ const keyForHash = (hash: string) =>
  * sampai section tujuan tercapai, pengguna menggulir sendiri, atau batas waktu habis.
  * SiteHeader ada di layout bersama, jadi target tetap terjaga saat pindah halaman.
  */
-function useNavActiveKey(pathname: string, lenis: Lenis | undefined) {
-  const isHome = pathname === "/";
+function useNavActiveKey(pathname: string, lenis: Lenis | undefined, homeBase: string) {
+  const isHome = pathname === homeBase;
   const [spyKey, setSpyKey] = useState<NavKey>("beranda");
   const [pending, setPending] = useState<NavKey | null>(null);
   const pendingRef = useRef<NavKey | null>(null);
@@ -308,7 +328,7 @@ function useNavActiveKey(pathname: string, lenis: Lenis | undefined) {
     setPending(null);
   }, []);
 
-  // Saat tiba di "/" (refresh, URL ber-hash, atau dari halaman lain): kunci ke hash sebelum paint
+  // Saat tiba di beranda (refresh, URL ber-hash, atau dari halaman lain): kunci ke hash sebelum paint
   // agar indikator tidak singgah di Beranda, lalu gulir ke section-nya lewat Lenis.
   useLayoutEffect(() => {
     if (!isHome) return;
@@ -330,16 +350,16 @@ function useNavActiveKey(pathname: string, lenis: Lenis | undefined) {
     });
   }, [isHome, lenis, select, release]);
 
-  // Back/forward ke "/#section": kunci ke hash tujuan agar tidak berkedip saat scroll dipulihkan.
+  // Back/forward ke "/#section" atau "/<daerah>#section": kunci ke hash tujuan agar tidak berkedip saat scroll dipulihkan.
   useEffect(() => {
     const onPop = () => {
-      if (window.location.pathname !== "/") return;
+      if (window.location.pathname !== homeBase) return;
       const hashKey = keyForHash(window.location.hash);
       if (hashKey) select(hashKey);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [select]);
+  }, [homeBase, select]);
 
   // Kunci aktif: lepas saat batas waktu habis atau pengguna menggulir sendiri.
   useEffect(() => {
@@ -393,7 +413,7 @@ function useNavActiveKey(pathname: string, lenis: Lenis | undefined) {
 
   const activeKey: NavKey | null = isHome
     ? (pending ?? spyKey)
-    : keyForHref(pathname);
+    : keyForHref(pathname, homeBase);
   return { activeKey, select };
 }
 
@@ -519,6 +539,9 @@ function MobileTabBar({
   sheetFooter,
   panitiaUrl,
   qrToken,
+  homeBase,
+  fallbackSlug,
+  resolveHref,
 }: {
   activeKey: NavKey | null;
   pathname: string;
@@ -528,6 +551,9 @@ function MobileTabBar({
   sheetFooter?: React.ReactNode;
   panitiaUrl?: Promise<PanitiaUrlMap>;
   qrToken?: Promise<string | null>;
+  homeBase: string;
+  fallbackSlug: string | null;
+  resolveHref: (href: string) => string;
 }) {
   const reduceMotion = useReducedMotion() ?? false;
   const { sheetRef, handleProps, onOpenChangeComplete } = useSheetDrag(
@@ -537,12 +563,12 @@ function MobileTabBar({
   const { containerRef: tabsRef, indicatorRef: tabsPillRef } =
     useSlidingIndicator<HTMLUListElement>(activeKey);
   const renderTab = (item: NavItem) => {
-    const key = keyForHref(item.href);
+    const key = keyForHref(item.href, homeBase);
     const active = key !== null && activeKey === key;
     return (
       <li key={item.href} className="flex">
         <Link
-          href={navHref(item.href)}
+          href={resolveHref(item.href)}
           onNavigate={() => key && onSelect(key)}
           aria-label={item.label}
           aria-current={active ? "page" : undefined}
@@ -650,14 +676,14 @@ function MobileTabBar({
                     </Suspense>
                   ) : null}
                   {group.children.map((child) => {
-                    const key = keyForHref(child.href);
+                    const key = keyForHref(child.href, homeBase);
                     return (
                       <motion.li
                         key={child.href}
                         variants={reduceMotion ? undefined : sheetItemVariants}
                       >
                         <SheetRow
-                          href={navHref(child.href)}
+                          href={resolveHref(child.href)}
                           label={child.label}
                           icon={iconFor(child.href)}
                           active={pathname === child.href}
@@ -672,7 +698,7 @@ function MobileTabBar({
                   {group.label === PESERTA_GROUP.label && panitiaUrl ? (
                     <motion.li variants={reduceMotion ? undefined : sheetItemVariants}>
                       <Suspense fallback={null}>
-                        <PanitiaRow url={panitiaUrl} />
+                        <PanitiaRow url={panitiaUrl} fallbackSlug={fallbackSlug} />
                       </Suspense>
                     </motion.li>
                   ) : null}
@@ -794,11 +820,11 @@ function QrRow({ token, reduceMotion }: { token: Promise<string | null>; reduceM
 }
 
 /** Layanan panitia via WhatsApp: tautan footer_url dari event settings (dimuat di server). */
-function PanitiaRow({ url }: { url: Promise<PanitiaUrlMap> }) {
+function PanitiaRow({ url, fallbackSlug }: { url: Promise<PanitiaUrlMap>; fallbackSlug?: string | null }) {
   const pathname = usePathname();
   return (
     <SheetRow
-      href={pickPanitiaUrl(use(url), pathname)}
+      href={pickPanitiaUrl(use(url), pathname, fallbackSlug)}
       label="Layanan Panitia (WhatsApp)"
       icon={MessageCircle}
       external
@@ -813,11 +839,13 @@ function DesktopGroup({
   active,
   pathname,
   onSelect,
+  resolveHref,
 }: {
   group: NavMenuGroup;
   active: boolean;
   pathname: string;
   onSelect: (key: NavKey) => void;
+  resolveHref: (href: string) => string;
 }) {
   return (
     <DropdownMenu>
@@ -856,7 +884,7 @@ function DesktopGroup({
             key={child.href}
             render={
               <Link
-                href={navHref(child.href)}
+                href={resolveHref(child.href)}
                 onNavigate={() => onSelect("publikasi")}
                 aria-current={pathname === child.href ? "page" : undefined}
               />

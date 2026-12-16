@@ -6,6 +6,8 @@ import { GaleriSkeleton } from "@/components/rakernas/publikasi-skeleton";
 import { ProfileGate } from "@/components/rakernas/profile-gate";
 import { PublicPage } from "@/components/rakernas/public-page";
 import { PublikasiHero } from "@/components/rakernas/publikasi-ui";
+import { checkMemberAccess } from "@/lib/auth/member-access";
+import { tenantHomePath } from "@/lib/tenant";
 import { buildSocialMetadata } from "@/lib/og-metadata";
 
 export const instant = false;
@@ -17,20 +19,26 @@ export const metadata: Metadata = {
   ...buildSocialMetadata({ title: TITLE, path: KONTRIBUTOR_PATH }),
 };
 
+async function KontributorHero() {
+  const access = await checkMemberAccess();
+  return (
+    <PublikasiHero
+      title={TITLE}
+      homeHref={tenantHomePath(access.tenant?.slug)}
+      share={{ path: KONTRIBUTOR_PATH }}
+      badge={{ icon: Users, label: "Dari peserta" }}
+      description="Foto kegiatan Rakernas yang dikirim langsung oleh peserta. Klik foto untuk melihat lebih besar dan mengunduhnya."
+      image="/publikasi/galeri-kegiatan.jpg"
+      stats={[]}
+    />
+  );
+}
+
 export default function FotoKontributorPage() {
   return (
     <PublicPage
       title={TITLE}
-      hero={
-        <PublikasiHero
-          title={TITLE}
-          share={{ path: KONTRIBUTOR_PATH }}
-          badge={{ icon: Users, label: "Dari peserta" }}
-          description="Foto kegiatan Rakernas yang dikirim langsung oleh peserta. Klik foto untuk melihat lebih besar dan mengunduhnya."
-          image="/publikasi/galeri-kegiatan.jpg"
-          stats={[]}
-        />
-      }
+      hero={<KontributorHero />}
     >
       <Suspense fallback={<GaleriSkeleton />}>
         <ProfileGate path={KONTRIBUTOR_PATH}>

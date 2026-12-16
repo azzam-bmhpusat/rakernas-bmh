@@ -34,7 +34,25 @@ export function SiteFooter({
   contentClassName,
   settings = DEFAULT_EVENT_SETTINGS,
   showNav = true,
-}: { className?: string; contentClassName?: string; settings?: EventSettings; showNav?: boolean } = {}) {
+  homePath = "/",
+  isDaerah = false,
+}: {
+  className?: string;
+  contentClassName?: string;
+  settings?: EventSettings;
+  showNav?: boolean;
+  homePath?: string;
+  isDaerah?: boolean;
+} = {}) {
+  const footerLinks = FOOTER_LINKS.filter((item) => !(isDaerah && item.href === "/peraturan-acara")).map((item) => {
+    if (item.href === "/") return { ...item, href: homePath };
+    if (item.href.startsWith("/#") && homePath !== "/") {
+      return { ...item, href: `${homePath}${item.href.slice(1)}` };
+    }
+    return item;
+  });
+  const brandTitle = isDaerah ? (settings.eventName ?? EVENT_INFO.title) : EVENT_INFO.title;
+
   return (
     <footer
       id="footer"
@@ -60,8 +78,8 @@ export function SiteFooter({
           <div className="md:col-span-2 lg:col-span-5">
             {showNav ? (
               <Link
-                href="/"
-                aria-label={`${EVENT_INFO.name} — kembali ke beranda`}
+                href={homePath}
+                aria-label={`${brandTitle} — kembali ke beranda`}
                 className={cn("relative inline-flex h-[54px] w-36 rounded-md transition-opacity hover:opacity-90", focusRing)}
               >
                 {footerLogo}
@@ -70,7 +88,7 @@ export function SiteFooter({
               <span className="relative inline-flex h-[54px] w-36">{footerLogo}</span>
             )}
             <p className="mt-[18px] font-heading text-xl font-bold text-balance md:text-2xl">
-              {EVENT_INFO.title}
+              {brandTitle}
             </p>
             <p className="mt-2 max-w-[400px] text-sm/[22px] text-pretty text-white/70 md:text-[15px]/6">{EVENT_THEME}</p>
           </div>
@@ -80,7 +98,7 @@ export function SiteFooter({
             <nav aria-label="Navigasi footer" className="lg:col-span-3">
               <p className={headingLabel}>Navigasi</p>
               <ul className="mt-3.5 grid grid-cols-2 gap-x-4 md:grid-cols-1">
-                {FOOTER_LINKS.map((item) => (
+                {footerLinks.map((item) => (
                   <li key={item.href}>
                     <Link
                       href={item.href}

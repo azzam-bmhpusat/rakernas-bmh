@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getParticipantPassword } from "@/lib/participant-account";
+import { PUSAT_SLUG, tenantFormPath } from "@/lib/tenant";
 import { getPusatTenant } from "@/lib/tenant-server";
 import { PROFILE_COMPLETE_COLUMNS, isProfileComplete } from "@/lib/profile-contact";
 import { PublicFooter } from "@/components/rakernas/public-page";
@@ -15,7 +18,11 @@ export const metadata: Metadata = {
 
 async function FormContent() {
   await connection();
-  const pusat = await getPusatTenant();
+  const [access, pusat] = await Promise.all([checkMemberAccess(), getPusatTenant()]);
+  if (access.user && !access.isSuperAdmin && access.tenant && !access.tenant.isPusat) {
+    redirect(tenantFormPath(access.tenant.slug));
+  }
+
   const { data } = await createAdminClient()
     .from("profiles")
     .select(`id, ${PROFILE_COMPLETE_COLUMNS}`)
@@ -30,7 +37,14 @@ async function FormContent() {
     complete: isProfileComplete(p),
   }));
 
-  return <ParticipantForm participants={participants} loginPassword={getParticipantPassword()} role="peserta" />;
+  return (
+    <ParticipantForm
+      participants={participants}
+      loginPassword={getParticipantPassword()}
+      role="peserta"
+      daerahSlug={PUSAT_SLUG}
+    />
+  );
 }
 
 export default function FormPage() {

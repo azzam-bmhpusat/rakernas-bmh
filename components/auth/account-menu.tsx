@@ -12,14 +12,14 @@ export function LoginLink() {
   return (
     <Link
       href="/login"
-      className="group/login relative isolate inline-flex h-9 items-center gap-2.5 overflow-hidden rounded-full bg-linear-to-b from-[#0B6355] to-[#04362F] py-[5px] pr-[5px] pl-4 text-[13px] font-semibold text-white shadow-[0_4px_16px_#09504640,inset_0_1px_0_#FFFFFF33] transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:text-sm lg:h-11 lg:text-[15px]"
+      className="group/login relative isolate inline-flex h-9 items-center gap-2.5 overflow-hidden rounded-full bg-linear-to-b from-brand-green-deep to-brand-green-night py-[5px] pr-[5px] pl-4 text-[13px] font-semibold text-white shadow-[0_4px_16px_color-mix(in_srgb,var(--brand-green-deep)_25%,transparent),inset_0_1px_0_#FFFFFF33] transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:text-sm lg:h-11 lg:text-[15px]"
     >
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 rounded-full border border-transparent [background:linear-gradient(to_bottom,#FFFFFF59,#FFFFFF00)_border-box] [mask:linear-gradient(#000_0_0)_padding-box_exclude,linear-gradient(#000_0_0)_border-box]"
       />
       Masuk
-      <span className="flex size-[26px] items-center justify-center rounded-full bg-brand-gold text-[#04362F] transition-transform group-hover/login:translate-x-0.5 lg:size-7">
+      <span className="flex size-[26px] items-center justify-center rounded-full bg-brand-gold text-brand-green-night transition-transform group-hover/login:translate-x-0.5 lg:size-7">
         <LogIn aria-hidden="true" className="size-3.5" strokeWidth={2.25} />
       </span>
     </Link>

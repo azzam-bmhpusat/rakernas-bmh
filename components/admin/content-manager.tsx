@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -490,69 +491,18 @@ export function ContentManager({
               </div>
 
               <div className="flex flex-wrap gap-1.5">
-                {kind === "album" &&
-                  [
-                    ["all", `Semua (${rows.length})`],
-                    ["linked", `Drive Aktif (${albumStats?.linked ?? 0})`],
-                    ["missing", `Belum Ada (${albumStats?.missing ?? 0})`],
-                  ].map(([val, lbl]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setSubFilter(val)}
-                      className={cn(
-                        "cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
-                        subFilter === val
-                          ? "border-primary bg-primary text-white"
-                          : "border-line bg-white text-primary"
-                      )}
-                    >
-                      {lbl}
-                    </button>
-                  ))}
-
-                {kind === "materi" &&
-                  [
-                    ["all", `Semua (${rows.length})`],
-                    ["PDF", `PDF (${materiStats?.pdf ?? 0})`],
-                    ["PPT", `PPT / PPTX (${materiStats?.ppt ?? 0})`],
-                    ["LINK", `Link (${materiStats?.link ?? 0})`],
-                  ].map(([val, lbl]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setSubFilter(val)}
-                      className={cn(
-                        "cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
-                        subFilter === val
-                          ? "border-primary bg-primary text-white"
-                          : "border-line bg-white text-primary"
-                      )}
-                    >
-                      {lbl}
-                    </button>
-                  ))}
-
-                {kind === "notula" &&
-                  [
-                    ["all", `Semua (${rows.length})`],
-                    ["Final", `Final (${notulaStats?.finalCnt ?? 0})`],
-                    ["Draf", `Draf (${notulaStats?.draftCnt ?? 0})`],
-                  ].map(([val, lbl]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setSubFilter(val)}
-                      className={cn(
-                        "cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
-                        subFilter === val
-                          ? "border-primary bg-primary text-white"
-                          : "border-line bg-white text-primary"
-                      )}
-                    >
-                      {lbl}
-                    </button>
-                  ))}
+                {getSubFilterOptions(kind, rows.length, albumStats, materiStats, notulaStats).map(([val, lbl]) => (
+                  <Button
+                    key={val}
+                    type="button"
+                    size="sm"
+                    variant={subFilter === val ? "default" : "outline"}
+                    className="min-h-9 rounded-xl px-3 text-xs font-semibold"
+                    onClick={() => setSubFilter(val)}
+                  >
+                    {lbl}
+                  </Button>
+                ))}
               </div>
             </div>
           )}
@@ -747,75 +697,22 @@ export function ContentManager({
                     />
                   </div>
 
-                  {kind === "materi" && (
+                  {getSubFilterOptions(kind, rows.length, albumStats, materiStats, notulaStats, true).length > 0 && (
                     <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
-                      {[
-                        ["all", `Semua (${rows.length})`],
-                        ["PDF", `PDF (${materiStats?.pdf ?? 0})`],
-                        ["PPT", `PPT / PPTX (${materiStats?.ppt ?? 0})`],
-                        ["LINK", `Link (${materiStats?.link ?? 0})`],
-                      ].map(([val, lbl]) => (
-                        <button
+                      {getSubFilterOptions(kind, rows.length, albumStats, materiStats, notulaStats, true).map(([val, lbl]) => (
+                        <Button
                           key={val}
                           type="button"
+                          size="sm"
+                          variant={subFilter === val ? "default" : "ghost"}
                           onClick={() => setSubFilter(val)}
                           className={cn(
-                            "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                            subFilter === val
-                              ? "bg-primary text-white"
-                              : "text-ink-muted hover:text-primary"
+                            "rounded-lg px-3 text-xs font-semibold",
+                            subFilter !== val && "text-ink-muted hover:text-primary"
                           )}
                         >
                           {lbl}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {kind === "notula" && (
-                    <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
-                      {[
-                        ["all", `Semua (${rows.length})`],
-                        ["Final", `Final (${notulaStats?.finalCnt ?? 0})`],
-                        ["Draf", `Draf (${notulaStats?.draftCnt ?? 0})`],
-                      ].map(([val, lbl]) => (
-                        <button
-                          key={val}
-                          type="button"
-                          onClick={() => setSubFilter(val)}
-                          className={cn(
-                            "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                            subFilter === val
-                              ? "bg-primary text-white"
-                              : "text-ink-muted hover:text-primary"
-                          )}
-                        >
-                          {lbl}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {kind === "album" && (
-                    <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
-                      {[
-                        ["all", "Semua Status"],
-                        ["linked", "Terhubung"],
-                        ["missing", "Belum Ada"],
-                      ].map(([val, lbl]) => (
-                        <button
-                          key={val}
-                          type="button"
-                          onClick={() => setSubFilter(val)}
-                          className={cn(
-                            "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                            subFilter === val
-                              ? "bg-primary text-white"
-                              : "text-ink-muted hover:text-primary"
-                          )}
-                        >
-                          {lbl}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   )}
@@ -1303,8 +1200,44 @@ export function SesiEditor({ name, defaultValue, invalid, describedBy }: { name:
   );
 }
 
-const selectClass =
-  "h-11 w-full rounded-xl border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+function getSubFilterOptions(
+  kind: ContentKind,
+  total: number,
+  albumStats: { linked: number; missing: number } | null,
+  materiStats: { pdf: number; ppt: number; link: number } | null,
+  notulaStats: { finalCnt: number; draftCnt: number } | null,
+  compactAlbum = false,
+): [string, string][] {
+  if (kind === "materi") {
+    return [
+      ["all", `Semua (${total})`],
+      ["PDF", `PDF (${materiStats?.pdf ?? 0})`],
+      ["PPT", `PPT / PPTX (${materiStats?.ppt ?? 0})`],
+      ["LINK", `Link (${materiStats?.link ?? 0})`],
+    ];
+  }
+  if (kind === "notula") {
+    return [
+      ["all", `Semua (${total})`],
+      ["Final", `Final (${notulaStats?.finalCnt ?? 0})`],
+      ["Draf", `Draf (${notulaStats?.draftCnt ?? 0})`],
+    ];
+  }
+  if (kind === "album") {
+    return compactAlbum
+      ? [
+          ["all", "Semua Status"],
+          ["linked", "Terhubung"],
+          ["missing", "Belum Ada"],
+        ]
+      : [
+          ["all", `Semua (${total})`],
+          ["linked", `Drive Aktif (${albumStats?.linked ?? 0})`],
+          ["missing", `Belum Ada (${albumStats?.missing ?? 0})`],
+        ];
+  }
+  return [];
+}
 
 export function Field({ field: f, defaultValue, error, isEdit }: { field: FieldConfig; defaultValue: string; error?: string; isEdit: boolean }) {
   const id = `field-${f.name}`;
@@ -1315,13 +1248,28 @@ export function Field({ field: f, defaultValue, error, isEdit }: { field: FieldC
     case "lines":
       control = <Textarea {...common} defaultValue={defaultValue} rows={f.rows ?? (f.type === "lines" ? 5 : 3)} />;
       break;
-    case "select":
+    case "select": {
+      const options = (f.options ?? []).map((o) => ({ value: o, label: o }));
       control = (
-        <select {...common} defaultValue={defaultValue || f.options?.[0]} className={selectClass}>
-          {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
-        </select>
+        <Select name={f.name} items={options} defaultValue={defaultValue || f.options?.[0]}>
+          <SelectTrigger
+            id={id}
+            size="lg"
+            aria-invalid={Boolean(error) || undefined}
+            aria-describedby={common["aria-describedby"]}
+            className="w-full"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="w-(--anchor-width)">
+            {options.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       );
       break;
+    }
     case "image":
       control = <Input {...common} type="file" accept={IMAGE_ACCEPT} className="h-11 rounded-xl" />;
       break;

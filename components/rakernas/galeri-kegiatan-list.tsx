@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import { useMemo, useState } from "react";
-import { ArrowUpRight, CalendarDays, Images, MapPin, Search, Sparkles } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Images, MapPin, Sparkles } from "lucide-react";
 import type { AlbumKegiatan } from "@/lib/content/schema";
 import {
-  CatatanPublikasi, Chip, HariHeader, MaybeLink, groupByHari, searchInputClass, tanggalPendek,
+  CatatanPublikasi, Chip, HariHeader, MaybeLink, PublikasiSearchInput, groupByHari, tanggalPendek,
 } from "@/components/rakernas/publikasi-ui";
 
 export function GaleriKegiatanList({ albums }: { albums: AlbumKegiatan[] }) {
@@ -34,11 +34,13 @@ export function GaleriKegiatanList({ albums }: { albums: AlbumKegiatan[] }) {
             <Chip key={g.nomor} active={hari === g.nomor} onClick={() => setHari(g.nomor)}>Hari {g.nomor}</Chip>
           ))}
         </div>
-        <label className="relative w-full md:w-80">
-          <span className="sr-only">Cari album kegiatan</span>
-          <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari album kegiatan…" className={searchInputClass} />
-        </label>
+        <PublikasiSearchInput
+          value={q}
+          onChange={setQ}
+          placeholder="Cari album kegiatan…"
+          label="Cari album kegiatan"
+          className="md:w-80"
+        />
       </div>
 
       {hari === null && !needle && (

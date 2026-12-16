@@ -47,7 +47,7 @@ export default async function HomePage() {
         {/* S2 — Hitung Mundur dengan tema gelap */}
         <section
           id="countdown"
-          className="bg-[#F4F8F7] scroll-mt-20 py-11 lg:py-[88px]"
+          className="bg-surface scroll-mt-20 py-11 lg:py-[88px]"
           aria-label="Hitung Mundur Acara"
         >
           <Reveal><CountdownSection target={settings.startsAt} endsAt={settings.endsAt} /></Reveal>
@@ -69,7 +69,7 @@ export default async function HomePage() {
         {/* S3b — Tim Hadroh */}
         <section
           id="hadroh"
-          className="bg-[#F4F8F7] scroll-mt-20 py-14 lg:py-[88px]"
+          className="bg-surface scroll-mt-20 py-14 lg:py-[88px]"
           aria-label={HADROH_TEAM.title}
         >
           <Reveal>
@@ -84,12 +84,12 @@ export default async function HomePage() {
                 />
               </div>
               <div className="flex flex-1 flex-col gap-2 lg:gap-3.5">
-                <p className="text-[11px] font-semibold tracking-[2px] text-[#1E7F62] uppercase lg:text-xs lg:tracking-[2.4px]">
+                <p className="text-[11px] font-semibold tracking-[2px] text-brand-green-text uppercase lg:text-xs lg:tracking-[2.4px]">
                   Pengisi Acara
                 </p>
                 <h2 className="font-heading text-[28px] font-bold text-primary lg:text-[40px]">{HADROH_TEAM.title}</h2>
-                <p className="font-heading text-lg font-semibold text-[#9A6A12] lg:text-2xl">{HADROH_TEAM.name}</p>
-                <p className="text-[15px]/6 text-[#4F7A72] lg:text-[17px]/[27px]">{HADROH_TEAM.description}</p>
+                <p className="font-heading text-lg font-semibold text-brand-gold-text lg:text-2xl">{HADROH_TEAM.name}</p>
+                <p className="text-[15px]/6 text-ink-muted lg:text-[17px]/[27px]">{HADROH_TEAM.description}</p>
               </div>
             </div>
           </Reveal>
@@ -111,7 +111,7 @@ export default async function HomePage() {
         {/* S5 — Lokasi Rakernas */}
         <section
           id="lokasi"
-          className="bg-[#F4F8F7] scroll-mt-20 py-14 lg:py-[104px]"
+          className="bg-surface scroll-mt-20 py-14 lg:py-[104px]"
           aria-label="Lokasi Rakernas"
         >
           <Reveal>
@@ -130,7 +130,7 @@ export default async function HomePage() {
         {/* S6 — Info Transportasi */}
         <section
           id="transportasi"
-          className="relative overflow-hidden bg-[#F4F8F7] scroll-mt-20 py-14 lg:py-[104px]"
+          className="relative overflow-hidden bg-surface scroll-mt-20 py-14 lg:py-[104px]"
           aria-label="Info Transportasi"
         >
           <Reveal>
@@ -146,7 +146,7 @@ export default async function HomePage() {
         {/* S7 — Pencarian Tamu Undangan */}
         <section
           id="tamu-undangan"
-          className="bg-[#F4F8F7] scroll-mt-20 py-14 lg:py-[104px]"
+          className="bg-surface scroll-mt-20 py-14 lg:py-[104px]"
           aria-label={INVITED_GUESTS_CONTENT.title}
         >
           <Reveal><InvitedGuestsSection /></Reveal>

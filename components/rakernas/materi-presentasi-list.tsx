@@ -2,15 +2,23 @@
 
 import Image from "next/image";
 import { useMemo, useState } from "react";
-import { Download, ExternalLink, Eye, FileText, Link2, Presentation, Search, Sparkles } from "lucide-react";
+import { Download, ExternalLink, Eye, FileText, Link2, Presentation, Sparkles } from "lucide-react";
 import { cn } from "cn";
 import { linkHostLabel, type MateriPresentasi } from "@/lib/content/schema";
 import { inisial } from "@/lib/inisial";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  CatatanPublikasi, Chip, HariHeader, MaybeLink, groupByHari, searchInputClass, tanggalPendek,
+  CatatanPublikasi, Chip, HariHeader, MaybeLink, PublikasiSearchInput, groupByHari, tanggalPendek,
 } from "@/components/rakernas/publikasi-ui";
 
 type FormatFilter = "Semua" | "PDF" | "PPT" | "LINK";
+
+const FORMAT_OPTIONS: { value: FormatFilter; label: string }[] = [
+  { value: "Semua", label: "Semua format" },
+  { value: "PDF", label: "PDF" },
+  { value: "PPT", label: "PPT / PPTX" },
+  { value: "LINK", label: "Tautan / Link" },
+];
 
 function FormatIcon({ format }: { format: MateriPresentasi["format"] }) {
   const isPdf = format === "PDF";
@@ -68,20 +76,28 @@ export function MateriPresentasiList({ materi }: { materi: MateriPresentasi[] })
           ))}
         </div>
         <div className="flex flex-col gap-3 sm:flex-row lg:w-[480px]">
-          <label className="relative flex-1">
-            <span className="sr-only">Cari judul atau pemateri</span>
-            <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari judul atau pemateri…" className={searchInputClass} />
-          </label>
-          <label className="sm:w-44">
-            <span className="sr-only">Filter format</span>
-            <select value={format} onChange={(e) => setFormat(e.target.value as FormatFilter)} className={cn(searchInputClass, "pl-4")}>
-              <option value="Semua">Semua format</option>
-              <option value="PDF">PDF</option>
-              <option value="PPT">PPT / PPTX</option>
-              <option value="LINK">Tautan / Link</option>
-            </select>
-          </label>
+          <PublikasiSearchInput
+            value={q}
+            onChange={setQ}
+            placeholder="Cari judul atau pemateri…"
+            label="Cari judul atau pemateri"
+            className="sm:flex-1"
+          />
+          <Select items={FORMAT_OPTIONS} value={format} onValueChange={(v) => v && setFormat(v as FormatFilter)}>
+            <SelectTrigger
+              aria-label="Filter format"
+              className="h-11 w-full rounded-full border-line bg-white px-4 text-sm text-ink dark:bg-card sm:h-10 sm:w-44"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="w-(--anchor-width) min-w-44">
+              {FORMAT_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 

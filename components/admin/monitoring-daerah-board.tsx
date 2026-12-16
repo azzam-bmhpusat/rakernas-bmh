@@ -404,8 +404,11 @@ export function MonitoringDaerahBoard({
             aria-label="Cakupan wilayah monitoring"
             className="inline-flex items-center rounded-xl border border-line bg-white p-1 shadow-2xs"
           >
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant={!includePusat ? "default" : "ghost"}
+              aria-pressed={!includePusat}
               onClick={() => {
                 setIncludePusat(false);
                 setGaleriTenant("all");
@@ -413,35 +416,35 @@ export function MonitoringDaerahBoard({
                 setNotulaTenant("all");
               }}
               className={cn(
-                "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                !includePusat
-                  ? "bg-primary text-white"
-                  : "text-ink-muted hover:text-primary"
+                "px-3 text-xs font-semibold",
+                includePusat && "text-ink-muted hover:text-primary"
               )}
             >
               Hanya Daerah ({daerahOnlyCount})
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              size="sm"
+              variant={includePusat ? "default" : "ghost"}
+              aria-pressed={includePusat}
               onClick={() => setIncludePusat(true)}
               className={cn(
-                "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                includePusat
-                  ? "bg-primary text-white"
-                  : "text-ink-muted hover:text-primary"
+                "px-3 text-xs font-semibold",
+                !includePusat && "text-ink-muted hover:text-primary"
               )}
             >
               Semua (+ Pusat)
-            </button>
+            </Button>
           </div>
 
-          <Link
-            href="/kelola-daerah"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 text-xs font-semibold text-primary shadow-2xs transition-colors hover:border-ring hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          <Button
+            variant="outline"
+            render={<Link href="/kelola-daerah" />}
+            className="text-xs font-semibold shadow-2xs"
           >
             <Building2 className="size-4 text-brand-green-text" aria-hidden="true" />
             <span>Kelola Daerah</span>
-          </Link>
+          </Button>
         </div>
       </div>
 
@@ -950,30 +953,26 @@ export function MonitoringDaerahBoard({
                 aria-label="Jenis galeri"
                 className="inline-flex rounded-xl border border-line bg-surface p-1"
               >
-                <button
+                <Button
                   type="button"
+                  size="sm"
+                  variant={galeriKind === "album" ? "default" : "ghost"}
+                  aria-pressed={galeriKind === "album"}
                   onClick={() => setGaleriKind("album")}
-                  className={cn(
-                    "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                    galeriKind === "album"
-                      ? "bg-primary text-white"
-                      : "text-ink-muted hover:text-primary"
-                  )}
+                  className={cn("px-3 text-xs font-semibold", galeriKind !== "album" && "text-ink-muted hover:text-primary")}
                 >
                   Album Resmi ({filteredAlbums.length})
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  size="sm"
+                  variant={galeriKind === "kontribusi" ? "default" : "ghost"}
+                  aria-pressed={galeriKind === "kontribusi"}
                   onClick={() => setGaleriKind("kontribusi")}
-                  className={cn(
-                    "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                    galeriKind === "kontribusi"
-                      ? "bg-primary text-white"
-                      : "text-ink-muted hover:text-primary"
-                  )}
+                  className={cn("px-3 text-xs font-semibold", galeriKind !== "kontribusi" && "text-ink-muted hover:text-primary")}
                 >
                   Foto Kontributor ({filteredContributions.length})
-                </button>
+                </Button>
               </div>
 
               <Select
@@ -1158,19 +1157,20 @@ export function MonitoringDaerahBoard({
                 className="inline-flex rounded-xl border border-line bg-surface p-1"
               >
                 {(["all", "PDF", "PPT", "LINK"] as const).map((fmt) => (
-                  <button
+                  <Button
                     key={fmt}
                     type="button"
+                    size="sm"
+                    variant={materiFormat === fmt ? "default" : "ghost"}
+                    aria-pressed={materiFormat === fmt}
                     onClick={() => setMateriFormat(fmt)}
                     className={cn(
-                      "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                      materiFormat === fmt
-                        ? "bg-primary text-white"
-                        : "text-ink-muted hover:text-primary"
+                      "px-3 text-xs font-semibold",
+                      materiFormat !== fmt && "text-ink-muted hover:text-primary"
                     )}
                   >
                     {fmt === "all" ? "Semua Format" : fmt === "PPT" ? "PPT/PPTX" : fmt === "LINK" ? "Link" : fmt}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -1311,19 +1311,20 @@ export function MonitoringDaerahBoard({
                 className="inline-flex rounded-xl border border-line bg-surface p-1"
               >
                 {(["all", "Final", "Draf"] as const).map((st) => (
-                  <button
+                  <Button
                     key={st}
                     type="button"
+                    size="sm"
+                    variant={notulaStatus === st ? "default" : "ghost"}
+                    aria-pressed={notulaStatus === st}
                     onClick={() => setNotulaStatus(st)}
                     className={cn(
-                      "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                      notulaStatus === st
-                        ? "bg-primary text-white"
-                        : "text-ink-muted hover:text-primary"
+                      "px-3 text-xs font-semibold",
+                      notulaStatus !== st && "text-ink-muted hover:text-primary"
                     )}
                   >
                     {st === "all" ? "Semua Status" : st}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>

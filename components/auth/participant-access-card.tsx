@@ -1,4 +1,5 @@
 import { LockKeyhole, LogIn, MessageCircle, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { logoutUser } from "@/app/(site)/login/actions";
 
 export interface ParticipantAccessAccount {
@@ -62,10 +63,10 @@ export function ParticipantAccessCard({ account, contactUrl }: ParticipantAccess
         ))}
       </ol>
       <form action={logoutUser} className="w-full">
-        <button type="submit" className="flex min-h-[50px] w-full cursor-pointer items-center justify-between gap-3 rounded-full border border-white/35 bg-linear-to-b from-brand-green-deep to-brand-green-night py-1.5 pr-1.5 pl-6 text-left text-[15px] font-semibold text-white shadow-[0_6px_16px_color-mix(in_srgb,var(--brand-green-deep)_25%,transparent),inset_0_1px_0_#fff3] transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-gold">
+        <Button type="submit" variant="brand" size="xl" className="w-full justify-between gap-3 py-1.5 pr-1.5 pl-6 text-left">
           <span>Masuk dengan Akun BMH</span>
           <span aria-hidden="true" className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-brand-gold text-brand-green-night"><LogIn className="size-[18px]" /></span>
-        </button>
+        </Button>
       </form>
       <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center justify-center gap-1.5 rounded-sm text-center text-[13px]/[1.5] text-ink-muted underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
         <MessageCircle aria-hidden="true" className="size-3.5 shrink-0" />

@@ -1,4 +1,5 @@
 import { Briefcase, CalendarClock, Camera, LockKeyhole, Mail, MapPinned, Phone, Save, Shirt, User, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProfileBody, ProfileHero, ProfileParticipantLayout, ProfileSection, ProfileSummaryCard } from "@/components/profile/profile-layout";
 import { UKURAN_BAJU } from "@/lib/participant-options";
@@ -112,10 +113,10 @@ export function ProfileSkeleton() {
               <div className="rounded-b-3xl border-t border-line bg-surface px-5 py-4 sm:px-7">
                 <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                   <p className="text-sm text-ink-muted">Pastikan data sudah benar sebelum disimpan.</p>
-                  <button type="button" disabled className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-[15px] font-semibold whitespace-nowrap text-white opacity-50 md:w-auto">
+                  <Button type="button" size="lg" disabled className="w-full text-[15px] font-semibold md:w-auto">
                     <Save className="size-4" aria-hidden="true" />
                     Simpan Perubahan
-                  </button>
+                  </Button>
                 </div>
               </div>
             </>

@@ -18,57 +18,31 @@ describe("Fase 4 — Dress Code & Lokasi (PRD Rakernas BMH)", () => {
   const locationContent = fs.readFileSync(locationFile, "utf-8");
   const pageContent = fs.readFileSync(pageFile, "utf-8");
 
-  describe("S4 — Dress Code Carousel (FR-06 & B.6)", () => {
-    it("dideklarasikan sebagai Client Component ('use client')", () => {
-      expect(dresscodeContent).toMatch(/^"use client"/);
+  describe("S4 — Dress Code Section", () => {
+    it("menggunakan komponen Image dan RevealStagger untuk kartu busana", () => {
+      expect(dresscodeContent).toContain("Image");
+      expect(dresscodeContent).toContain("RevealStagger");
+      expect(dresscodeContent).toContain("RevealItem");
     });
 
-    it("memakai komponen shadcn Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext", () => {
-      expect(dresscodeContent).toContain("Carousel");
-      expect(dresscodeContent).toContain("CarouselContent");
-      expect(dresscodeContent).toContain("CarouselItem");
-      expect(dresscodeContent).toContain("CarouselPrevious");
-      expect(dresscodeContent).toContain("CarouselNext");
+    it("menerapkan tata letak grid 3 kolom di desktop (md:grid-cols-3)", () => {
+      expect(dresscodeContent).toContain("md:grid-cols-3");
     });
 
-    it("menerapkan konfigurasi align: 'start' pada Carousel", () => {
-      expect(dresscodeContent).toContain('align: "start"');
-    });
-
-    it("menerapkan responsive item basis mobile first: basis-4/5, sm:basis-1/2, lg:basis-1/3", () => {
-      expect(dresscodeContent).toContain("basis-4/5");
-      expect(dresscodeContent).toContain("sm:basis-1/2");
-      expect(dresscodeContent).toContain("lg:basis-1/3");
-    });
-
-    it("merender 3 item dress code dari DRESSCODE_DATA", () => {
+    it("merender item dress code dari props/DRESSCODE_DATA", () => {
       expect(DRESSCODE_DATA).toHaveLength(3);
-      expect(dresscodeContent).toContain("DRESSCODE_DATA.map");
+      expect(dresscodeContent).toContain("items = DRESSCODE_DATA");
+      expect(dresscodeContent).toContain("items.map");
       DRESSCODE_DATA.forEach((item) => {
-        expect(item.src).toMatch(/^\/dresscode\/hari-(pertama|kedua|ketiga)\.png$/);
+        expect(item.src).toMatch(/^\/dresscode\/[123]\.png$/);
         expect(item.alt).toMatch(/^Dress code hari /);
       });
     });
 
-    it("menyembunyikan tombol panah navigasi di mobile dan menampilkannya mulai md (hidden md:inline-flex)", () => {
-      expect(dresscodeContent).toMatch(/CarouselPrevious[^>]*hidden md:inline-flex/);
-      expect(dresscodeContent).toMatch(/CarouselNext[^>]*hidden md:inline-flex/);
-    });
-
-    it("menyediakan titik indikator pagination dengan target sentuh minimal 44 px (min-h-11 min-w-11)", () => {
-      expect(dresscodeContent).toContain("min-h-11 min-w-11");
-      expect(dresscodeContent).toContain('role="tablist"');
-      expect(dresscodeContent).toContain('role="tab"');
-      expect(dresscodeContent).toContain("api?.scrollTo");
-      expect(dresscodeContent).toContain("selectedScrollSnap");
-    });
-
     it("mengatur image sizes responsif pada gambar dress code", () => {
       expect(dresscodeContent).toContain("sizes=");
-      expect(dresscodeContent).toContain("80vw");
-      expect(dresscodeContent).toContain("50vw");
       expect(dresscodeContent).toContain("33vw");
-      expect(dresscodeContent).toContain("25vw");
+      expect(dresscodeContent).toContain("100vw");
     });
   });
 
@@ -81,7 +55,7 @@ describe("Fase 4 — Dress Code & Lokasi (PRD Rakernas BMH)", () => {
       expect(locationContent).toContain("<LocationMap location={settings} />");
       expect(locationContent).not.toContain("LOCATION_DATA.banner.src");
       expect(LOCATION_DATA.map.coordinates).toEqual([106.823191, -6.148531]);
-      expect(LOCATION_DATA.map.zoom).toBe(15);
+      expect(LOCATION_DATA.map.zoom).toBe(6);
       expect(LOCATION_DATA.map.styleUrl).toBe("https://tiles.openfreemap.org/styles/positron");
     });
 
@@ -105,13 +79,12 @@ describe("Fase 4 — Dress Code & Lokasi (PRD Rakernas BMH)", () => {
       expect(LOCATION_DATA.gallery).toHaveLength(5);
       const expectedCaptions = ["Gedung", "Ruang Acara", "Ruang Makan", "Kamar", "Belakang Gedung"];
       expect(LOCATION_DATA.gallery.map((g) => g.caption)).toEqual(expectedCaptions);
-      expect(locationContent).toContain("items={LOCATION_DATA.gallery}");
+      expect(locationContent).toContain("facilities = LOCATION_DATA.gallery");
+      expect(locationContent).toContain("items={facilities}");
     });
 
-    it("menerapkan galeri Carousel potret 3:4 dengan basis-[70%] sm:basis-1/3 lg:basis-1/5", () => {
-      expect(locationContent).toContain("basis-[70%]");
-      expect(locationContent).toContain("sm:basis-1/3");
-      expect(locationContent).toContain("lg:basis-1/5");
+    it("menerapkan galeri potret 3:4 dengan grid 5 kolom di desktop (lg:grid lg:grid-cols-5)", () => {
+      expect(locationContent).toContain("lg:grid lg:grid-cols-5");
       expect(locationContent).toContain("aspect-[3/4]");
     });
 
@@ -125,23 +98,23 @@ describe("Fase 4 — Dress Code & Lokasi (PRD Rakernas BMH)", () => {
     });
 
     it("mengatur image sizes responsif pada galeri dan dialog foto", () => {
-      expect(locationContent).toContain("(max-width: 640px) 70vw, (max-width: 1024px) 33vw, 20vw");
+      expect(locationContent).toContain("(min-width: 1024px) 20vw, 150px");
       expect(locationContent).toContain("(max-width: 640px) 90vw, 384px");
     });
   });
 
   describe("Integrasi Halaman Beranda (app/(site)/page.tsx)", () => {
-    it("merender DresscodeSection di dalam section #dresscode dengan background bg-secondary", () => {
+    it("merender DresscodeSection di dalam section #dresscode", () => {
       expect(pageContent).toContain('import { DresscodeSection }');
       expect(pageContent).toMatch(
-        /<section[^>]*id="dresscode"[^>]*className="[^"]*bg-secondary[^"]*"[^>]*>[\s\S]*?<DresscodeSection \/>[\s\S]*?<\/section>/
+        /<section[^>]*id="dresscode"[^>]*>[\s\S]*?<DresscodeSection[\s\S]*?<\/section>/
       );
     });
 
-    it("merender LocationSection di dalam section #lokasi dengan background bg-background", () => {
+    it("merender LocationSection di dalam section #lokasi", () => {
       expect(pageContent).toContain('import { LocationSection }');
       expect(pageContent).toMatch(
-        /<section[^>]*id="lokasi"[^>]*className="[^"]*bg-background[^"]*"[^>]*>[\s\S]*?<LocationSection settings={settings} \/>[\s\S]*?<\/section>/
+        /<section[^>]*id="lokasi"[^>]*>[\s\S]*?<LocationSection[\s\S]*?settings={settings}[\s\S]*?<\/section>/
       );
     });
   });
@@ -173,8 +146,8 @@ describe("Fase 4 — Dress Code & Lokasi (PRD Rakernas BMH)", () => {
       });
     });
 
-    it("hanya memakai warna hijau lembut bermerek 'bg-green-100' untuk aksen ikon", () => {
-      expect(locationContent).toContain("bg-green-100");
+    it("memakai aksen warna hijau resmi untuk ikon lokasi", () => {
+      expect(locationContent).toContain("text-brand-green-text");
     });
 
     it("tidak merubah app/globals.css", () => {

@@ -270,14 +270,15 @@ export function QrScanner({ sessions }: { sessions: Session[] }) {
           >
             <SelectTrigger
               id={`scan-session${idSuffix}`}
+              size="lg"
               aria-describedby={`scan-session-help${idSuffix}`}
-              className="w-full min-w-0 rounded-xl border-line bg-surface px-3 data-[size=default]:h-11"
+              className="w-full min-w-0 bg-surface"
             >
               <SelectValue className="min-w-0 truncate" placeholder={sessions.length ? "Pilih sesi" : "Belum ada sesi"} />
             </SelectTrigger>
-            <SelectContent align="start" alignItemWithTrigger={false} className="max-h-[min(20rem,var(--available-height))] p-1">
+            <SelectContent className="max-h-[min(20rem,var(--available-height))]">
               {sessions.map((s) => (
-                <SelectItem key={s.id} value={s.id} className="min-h-11 cursor-pointer py-2 pr-8 pl-3 [&>div]:min-w-0 [&>div]:shrink [&>div]:whitespace-normal">
+                <SelectItem key={s.id} value={s.id} className="min-h-11 [&>div]:min-w-0 [&>div]:shrink [&>div]:whitespace-normal">
                   {s.nama}{s.aktif ? "" : " (ditutup)"}
                 </SelectItem>
               ))}

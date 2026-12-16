@@ -3,8 +3,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getParticipantPassword } from "@/lib/participant-account";
-import { PUSAT_SLUG } from "@/lib/tenant";
+import { PUSAT_SLUG, tenantFormPath } from "@/lib/tenant";
 import { getTenantBySlug } from "@/lib/tenant-server";
 import { PROFILE_COMPLETE_COLUMNS, isProfileComplete } from "@/lib/profile-contact";
 import { PublicFooter } from "@/components/rakernas/public-page";
@@ -17,9 +18,13 @@ export const metadata: Metadata = {
 
 async function RegionalFormContent({ params }: { params: Promise<{ daerah: string }> }) {
   await connection();
-  const { daerah } = await params;
+  const [{ daerah }, access] = await Promise.all([params, checkMemberAccess()]);
   const slug = daerah.trim().toLowerCase();
   if (slug === PUSAT_SLUG) redirect("/form");
+
+  if (access.user && !access.isSuperAdmin && access.tenant && access.tenant.slug !== slug) {
+    redirect(tenantFormPath(access.tenant.slug));
+  }
 
   const tenant = await getTenantBySlug(slug);
   if (!tenant) notFound();
@@ -36,7 +41,7 @@ async function RegionalFormContent({ params }: { params: Promise<{ daerah: strin
     id: p.id,
     nama: p.nama,
     perwakilan_daerah: p.perwakilan_daerah,
-    complete: isProfileComplete(p),
+    complete: isProfileComplete(p, { daerah: true }),
   }));
 
   return (
@@ -52,7 +57,13 @@ async function RegionalFormContent({ params }: { params: Promise<{ daerah: strin
           Pilih nama Anda, lengkapi seluruh data, lalu kirim.
         </p>
       </header>
-      <ParticipantForm participants={participants} loginPassword={getParticipantPassword()} role="peserta" />
+      <ParticipantForm
+        participants={participants}
+        loginPassword={getParticipantPassword()}
+        role="peserta"
+        daerahSlug={tenant.slug}
+        isDaerah
+      />
     </>
   );
 }

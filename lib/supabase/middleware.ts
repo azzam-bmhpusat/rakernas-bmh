@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { checkAdmin, checkAdminScope } from "@/lib/auth/admin";
 import { isLinkPreviewBot, isOgImagePath } from "@/lib/link-preview";
+import { extractPublicRouteTenant, resolveTenantPublicRedirect } from "@/lib/tenant-access";
 
 /** Halaman yang hanya untuk admin / peserta (wajib login). */
 const MEMBER_PATHS = [
@@ -49,14 +50,28 @@ export async function updateSession(request: NextRequest) {
   // dianggap dipakai ulang oleh Supabase dan sesi dicabut (user ter-logout sendiri).
   // Pengunjung tanpa cookie sesi dilewati tanpa panggilan jaringan.
   if (!hasSessionCookie(request)) {
-    return guard(request, response, pathname, { user: null, isAdmin: false, isSuperAdmin: false });
+    return guard(request, response, pathname, {
+      user: null,
+      isAdmin: false,
+      isSuperAdmin: false,
+      tenantSlug: null,
+    });
   }
 
-  // getUser() membaca & menyegarkan token; scope admin hanya dicek di rute admin.
-  const needsAdminCheck = isAdminPath(pathname) || pathname === "/login" || pathname === "/login/";
-  const auth = needsAdminCheck
+  // getUser() membaca & menyegarkan token; scope tenant & admin dicek di rute admin, login, serta halaman publik ber-tenant.
+  const needsScopeCheck =
+    isAdminPath(pathname) ||
+    pathname === "/login" ||
+    pathname === "/login/" ||
+    extractPublicRouteTenant(pathname, request.nextUrl.searchParams) !== null;
+  const auth = needsScopeCheck
     ? await resolveAdminAuth(supabase)
-    : { user: (await supabase.auth.getUser()).data.user, isAdmin: false, isSuperAdmin: false };
+    : {
+        user: (await supabase.auth.getUser()).data.user,
+        isAdmin: false,
+        isSuperAdmin: false,
+        tenantSlug: null as string | null,
+      };
 
   return guard(request, response, pathname, auth);
 }
@@ -65,10 +80,15 @@ export async function updateSession(request: NextRequest) {
 async function resolveAdminAuth(supabase: Parameters<typeof checkAdmin>[0]) {
   const scope = await checkAdminScope(supabase);
   if (scope.isAdmin || scope.tenantSlug !== null) {
-    return { user: scope.user, isAdmin: scope.isAdmin, isSuperAdmin: scope.isSuperAdmin };
+    return {
+      user: scope.user,
+      isAdmin: scope.isAdmin,
+      isSuperAdmin: scope.isSuperAdmin,
+      tenantSlug: scope.tenantSlug,
+    };
   }
   const fallback = await checkAdmin(supabase);
-  return { ...fallback, isSuperAdmin: false };
+  return { ...fallback, isSuperAdmin: false, tenantSlug: null as string | null };
 }
 
 /** Cookie sesi Supabase: sb-<ref>-auth-token (bisa terpecah jadi .0, .1, ...). */
@@ -107,7 +127,12 @@ function guard(
   request: NextRequest,
   response: NextResponse,
   pathname: string,
-  { user, isAdmin, isSuperAdmin }: { user: unknown; isAdmin: boolean; isSuperAdmin: boolean }
+  {
+    user,
+    isAdmin,
+    isSuperAdmin,
+    tenantSlug,
+  }: { user: unknown; isAdmin: boolean; isSuperAdmin: boolean; tenantSlug: string | null }
 ) {
 
   const isProtectedPath = isAdminPath(pathname);
@@ -184,6 +209,20 @@ function guard(
       dashboardUrl.search = "";
       return NextResponse.redirect(dashboardUrl);
     }
+  }
+
+  const tenantRedirect = resolveTenantPublicRedirect(pathname, request.nextUrl.searchParams, {
+    user,
+    isSuperAdmin,
+    tenantSlug,
+  });
+  if (tenantRedirect) {
+    const targetUrl = new URL(tenantRedirect, request.url);
+    const redirectRes = NextResponse.redirect(targetUrl);
+    for (const cookie of response.cookies.getAll()) {
+      redirectRes.cookies.set(cookie);
+    }
+    return redirectRes;
   }
 
   return response;

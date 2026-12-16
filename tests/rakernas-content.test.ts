@@ -39,9 +39,9 @@ describe("Fase 1 — Konten Bertipe (PRD Rakernas BMH)", () => {
     it("memiliki tepat 3 item dress code (hari pertama sampai ketiga)", () => {
       expect(DRESSCODE_DATA).toHaveLength(3);
       expect(DRESSCODE_DATA.map((i) => i.src)).toEqual([
-        "/dresscode/hari-pertama.png",
-        "/dresscode/hari-kedua.png",
-        "/dresscode/hari-ketiga.png",
+        "/dresscode/1.png",
+        "/dresscode/2.png",
+        "/dresscode/3.png",
       ]);
       expect(DRESSCODE_DATA.map((i) => i.day)).toEqual([
         "Hari Pertama",

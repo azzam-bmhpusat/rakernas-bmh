@@ -4,9 +4,21 @@ import path from "path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HeroSection } from "../components/rakernas/hero";
-import { generateMetadata } from "../app/(site)/page";
 import { DEFAULT_EVENT_SETTINGS } from "@/lib/event-settings";
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/event-settings-server", () => ({ getEventSettings: async () => DEFAULT_EVENT_SETTINGS }));
+vi.mock("@/lib/content/server", () => ({
+  getDresscodeContent: async () => ({ items: [], note: null }),
+  getVenueShowcaseContent: async () => ({
+    facilityTitle: "Fasilitas Hotel",
+    facilities: [],
+    exploreTitle: "Jelajah Sekitar",
+    exploreSubtitle: "",
+    exploreItems: [],
+    showJamRamai: false,
+  }),
+}));
+import { generateMetadata } from "../app/(site)/page";
 import { SITE_METADATA, NAV_ITEMS, EVENT_INFO } from "../content/rakernas";
 
 describe("Fase 2 — Kerangka, Header, Hero (PRD Rakernas BMH)", () => {
@@ -35,22 +47,15 @@ describe("Fase 2 — Kerangka, Header, Hero (PRD Rakernas BMH)", () => {
       });
     });
 
-    it("menerapkan ritme latar per bagian sesuai PRD B.5", () => {
-      // S1 Hero berdiri sendiri; tema gelap dibatasi pada S2 Countdown.
+    it("menerapkan ritme latar per bagian sesuai desain terbaru", () => {
       expect(pageContent).toMatch(/<HeroSection\s+settings={settings}\s*\/>\s*\{\/\*[^}]*\*\/\}\s*<section\s+id="countdown"/);
-      expect(pageContent).toMatch(/id="countdown"[^>]*display-theme display-bg/);
-      // S3 Rundown
-      expect(pageContent).toContain("page-bg");
-      // S4 Dress Code
-      expect(pageContent).toContain("bg-secondary");
-      // S5 Lokasi
-      expect(pageContent).toContain("bg-background");
-      // S6 Transportasi
-      expect(pageContent).toContain("bg-surface");
-      // S7 Tamu Undangan
-      expect(pageContent).toMatch(/id="tamu-undangan"[^>]*display-theme display-bg/);
-      // S8 Footer
-      expect(pageContent).toContain("bg-brand-green-night");
+      expect(pageContent).toMatch(/id="countdown"[^>]*bg-surface/);
+      expect(pageContent).toMatch(/id="rundown"[^>]*bg-white/);
+      expect(pageContent).toMatch(/id="dresscode"[^>]*bg-white/);
+      expect(pageContent).toMatch(/id="lokasi"[^>]*bg-surface/);
+      expect(pageContent).toMatch(/id="transportasi"[^>]*bg-surface/);
+      expect(pageContent).toMatch(/id="tamu-undangan"[^>]*bg-surface/);
+      expect(pageContent).toContain("<SiteFooter");
     });
   });
 
@@ -60,14 +65,14 @@ describe("Fase 2 — Kerangka, Header, Hero (PRD Rakernas BMH)", () => {
       "utf-8"
     );
 
-    it("tidak memuat tombol LOGIN (A.5 S0 & A.9)", () => {
-      expect(headerContent.toLowerCase()).not.toContain("login");
-      expect(headerContent.toLowerCase()).not.toContain("masuk");
+    it("menampilkan slot akun di navbar (tanpa link login statis di menu utama)", () => {
+      expect(headerContent).toContain("actions={account}");
+      expect(headerContent).not.toContain("/registrasi");
     });
 
-    it("menggunakan logo public/logo.png dengan link ke /", () => {
+    it("menggunakan logo public/logo-rakernas-nav.png dengan link ke beranda", () => {
       expect(headerContent).toContain("EVENT_INFO.logoSrc");
-      expect(headerContent).toContain('href="/"');
+      expect(headerContent).toContain("href={homeLink}");
     });
 
     it("memiliki drawer (Sheet) untuk HP/tablet dengan trigger berukuran sentuh >= 44px (size-11)", () => {
@@ -85,7 +90,7 @@ describe("Fase 2 — Kerangka, Header, Hero (PRD Rakernas BMH)", () => {
 
     it("memiliki seluruh item menu dari NAV_MENU dengan tinggi minimal 44px", () => {
       expect(headerContent).toMatch(/min-h-(?:11|14|\[44px\])/);
-      expect(headerContent).toContain("NAV_MENU.map");
+      expect(headerContent).toContain("visibleNavMenu.map");
     });
   });
 
@@ -136,14 +141,18 @@ describe("Fase 2 — Kerangka, Header, Hero (PRD Rakernas BMH)", () => {
       });
     });
 
-    it("tidak ada hex raw selain yang ada di shadow atau token yang sah", () => {
-      // Hanya izinkan hex yang diizinkan PRD seperti shadow-[...] rgba atau sejenisnya
-      const rawHexRegex = /#[0-9a-fA-F]{3,6}/g;
+    it("tidak memuat raw hex arbitrer di luar palet resmi BMH", () => {
+      const allowedBrandHexes = new Set([
+        "#04362f", "#095046", "#0b6355", "#073b33", "#1e7f62", "#4f7a72",
+        "#f4f8f7", "#dce8e5", "#eef8f3", "#fff7e8", "#9a6a12", "#39ba87",
+        "#ffffff", "#25d366", "#c2410c",
+      ]);
+      const rawHexRegex = /#[0-9a-fA-F]{3,6}\b/g;
       filesToAudit.forEach((filePath) => {
         const content = fs.readFileSync(filePath, "utf-8");
-        const matches = content.match(rawHexRegex) || [];
-        // Pastikan tidak ada raw hex sembarangan di komponen
-        expect(matches).toEqual([]);
+        const matches = (content.match(rawHexRegex) || []).map((m) => m.toLowerCase());
+        const unknown = matches.filter((m) => !allowedBrandHexes.has(m));
+        expect(unknown).toEqual([]);
       });
     });
   });

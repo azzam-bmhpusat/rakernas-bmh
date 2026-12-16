@@ -85,7 +85,8 @@ describe("Guardrail: Rute Beranda (/) Bebas dari Redirect ke /absen", () => {
     const headerContent = fs.readFileSync(headerPath, "utf-8");
     const footerContent = fs.readFileSync(footerPath, "utf-8");
 
-    expect(headerContent).toMatch(/<Link[^>]*href="\/"/);
-    expect(footerContent).toMatch(/<Link[^>]*href="\/"/);
+    expect(headerContent).toContain("href={homeLink}");
+    expect(headerContent).toContain('"/#top"');
+    expect(footerContent).toContain("href={homePath}");
   });
 });

@@ -55,6 +55,7 @@ describe("Navbar halaman publik", () => {
 
   it("header: slot akun di bar atas, Publikasi hover di desktop, tab bar bawah di HP/tablet", () => {
     const header = read("components", "rakernas", "site-header.tsx");
+    const capsule = read("components", "floating-capsule-nav.tsx");
     expect(header).not.toContain("/registrasi");
     expect(header).toContain("{account}");
     expect(header).toContain("openOnHover");
@@ -62,8 +63,8 @@ describe("Navbar halaman publik", () => {
     expect(header).toContain("data-bottom-nav");
     expect(header).toContain('side="bottom"');
     expect(header).toContain("lg:hidden");
-    expect(header).toContain("hidden min-w-0 flex-1 items-center justify-center");
-    expect(header).toContain("lg:flex");
+    expect(capsule).toContain("hidden lg:block");
+    expect(capsule).toContain("lg:grid");
   });
 
   it("elemen yang menempel di bawah layar memberi ruang untuk tab bar", () => {

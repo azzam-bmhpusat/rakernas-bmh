@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight, Info, type LucideIcon } from "lucide-react";
+import { ChevronRight, Info, Search, X, type LucideIcon } from "lucide-react";
 import { cn } from "cn";
+import { Button } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { ShareButton } from "@/components/rakernas/share-button";
 
 export type HeroStat = { icon: LucideIcon; value: number; label: string };
@@ -14,6 +16,7 @@ export function PublikasiHero({
   image,
   stats,
   share,
+  homeHref = "/",
 }: {
   title: string;
   badge: { icon: LucideIcon; label: string };
@@ -22,6 +25,7 @@ export function PublikasiHero({
   stats?: HeroStat[];
   /** Tampilkan tombol Bagikan untuk path ini. */
   share?: { path: string };
+  homeHref?: string;
 }) {
   const BadgeIcon = badge.icon;
   return (
@@ -31,7 +35,7 @@ export function PublikasiHero({
       <div className="flex flex-col p-6 sm:p-8 md:p-12">
         <div className="flex items-center justify-between gap-3">
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs text-white/70 sm:text-sm">
-            <Link href="/" className="shrink-0 hover:text-white hover:underline">Beranda</Link>
+            <Link href={homeHref} className="shrink-0 hover:text-white hover:underline">Beranda</Link>
             <ChevronRight className="size-3.5 shrink-0" aria-hidden />
             <span aria-current="page" className="truncate font-medium text-brand-gold-soft">{title}</span>
           </nav>
@@ -91,19 +95,20 @@ export function CatatanPublikasi({ children }: { children: React.ReactNode }) {
 
 export function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="chip"
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition",
+        "h-11 shrink-0 gap-1.5 rounded-full px-4 text-sm font-medium sm:h-10",
         active
-          ? "bg-brand-green-deep text-white shadow-sm"
-          : "border border-line bg-white text-ink hover:border-brand-green-deep/40 dark:bg-card dark:text-foreground",
+          ? "border-brand-green-deep bg-brand-green-deep text-white shadow-sm hover:bg-brand-green-deep/95"
+          : "border-line bg-white text-ink hover:border-brand-green-deep/40 dark:bg-card dark:text-foreground",
       )}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -123,7 +128,50 @@ export function tanggalPendek(iso: string, withDay = true): string {
 }
 
 export const searchInputClass =
-  "h-10 w-full rounded-full border border-line bg-white pr-4 pl-10 text-sm outline-none placeholder:text-ink-muted focus-visible:border-brand-green-deep focus-visible:ring-2 focus-visible:ring-brand-green-deep/20 dark:bg-card";
+  "h-11 sm:h-10 w-full rounded-full border border-line bg-white pr-4 pl-10 text-base md:text-sm outline-none placeholder:text-ink-muted focus-visible:border-brand-green-deep focus-visible:ring-2 focus-visible:ring-brand-green-deep/20 dark:bg-card";
+
+/** Kolom pencarian standar publikasi memakai shadcn InputGroup + tombol hapus opsional. */
+export function PublikasiSearchInput({
+  value,
+  onChange,
+  placeholder,
+  label,
+  className,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <InputGroup className={cn("h-11 w-full rounded-full border-line bg-white dark:bg-card sm:h-10", className)}>
+      <InputGroupAddon className="pl-3.5 text-ink-muted">
+        <Search className="size-4" aria-hidden="true" />
+      </InputGroupAddon>
+      <InputGroupInput
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={label}
+        className="h-full text-base text-ink placeholder:text-ink-muted md:text-sm"
+      />
+      {value && (
+        <InputGroupAddon align="inline-end" className="pr-1.5">
+          <InputGroupButton
+            size="icon-xs"
+            aria-label="Hapus pencarian"
+            onClick={() => onChange("")}
+            className="size-7 rounded-full text-ink-muted hover:text-primary"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </InputGroupButton>
+        </InputGroupAddon>
+      )}
+    </InputGroup>
+  );
+}
 
 export const linkBtn =
   "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
@@ -134,13 +182,13 @@ export function MaybeLink({ href, label, className, children }: {
 }) {
   if (!href) {
     return (
-      <button type="button" disabled className={cn(linkBtn, className)} aria-label={`${label} (belum tersedia)`}>
+      <Button type="button" disabled variant="ghost" className={cn(linkBtn, "min-h-11 sm:min-h-10", className)} aria-label={`${label} (belum tersedia)`}>
         {children}
-      </button>
+      </Button>
     );
   }
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={cn(linkBtn, className)} aria-label={`${label} (tab baru)`}>
+    <a href={href} target="_blank" rel="noopener noreferrer" className={cn(linkBtn, "min-h-11 sm:min-h-10", className)} aria-label={`${label} (tab baru)`}>
       {children}
     </a>
   );

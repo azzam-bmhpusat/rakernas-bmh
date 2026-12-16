@@ -27,7 +27,7 @@ import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getEventSettings } from "@/lib/event-settings-server";
 import { getDresscodeContent, getRundownDays, getVenueShowcaseContent } from "@/lib/content/server";
 import { formatEventDateRange } from "@/lib/event-settings";
-import { PUSAT_SLUG, tenantDisplayPath, tenantFormPath } from "@/lib/tenant";
+import { PUSAT_SLUG, tenantDisplayPath, tenantFormPath, tenantHomePath } from "@/lib/tenant";
 import { getTenantBySlug } from "@/lib/tenant-server";
 import { buildSocialMetadata } from "@/lib/og-metadata";
 
@@ -82,6 +82,10 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
     getVenueShowcaseContent(tenant.id),
   ]);
 
+  if (access.user && !access.isSuperAdmin && access.tenant && access.tenant.slug !== tenant.slug) {
+    redirect(tenantHomePath(access.tenant.slug));
+  }
+
   let rundownBlock: ReactNode = null;
   if (!access.user) {
     const pageRundownDays = await getRundownDays(tenant.id).catch(() => []);
@@ -93,25 +97,7 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
         />
       );
     }
-  } else if (access.tenant && !access.tenant.isPusat) {
-    if (access.tenant.isActive) {
-      const [ownSettings, ownRundownDays] = await Promise.all([
-        access.tenant.id === tenant.id ? Promise.resolve(settings) : getEventSettings(access.tenant.id),
-        getRundownDays(access.tenant.id).catch(() => []),
-      ]);
-      if (ownRundownDays.length > 0) {
-        const ownEventTitle = ownSettings.eventName ?? `Rapat Kerja ${access.tenant.nama}`;
-        rundownBlock = (
-          <RundownSection
-            startsAt={ownSettings.startsAt}
-            days={ownRundownDays}
-            eyebrow={`Jadwal Kegiatan · ${access.tenant.nama}`}
-            subtitle={`Jadwal lengkap ${ownRundownDays.length} hari kegiatan ${ownEventTitle}`}
-          />
-        );
-      }
-    }
-  } else {
+  } else if (tenant.isActive) {
     const pageRundownDays = await getRundownDays(tenant.id).catch(() => []);
     if (pageRundownDays.length > 0) {
       const pageEventTitle = settings.eventName ?? `Rapat Kerja ${tenant.nama}`;
@@ -119,6 +105,7 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
         <RundownSection
           startsAt={settings.startsAt}
           days={pageRundownDays}
+          eyebrow={`Jadwal Kegiatan · ${tenant.nama}`}
           subtitle={`Jadwal lengkap ${pageRundownDays.length} hari kegiatan ${pageEventTitle}`}
         />
       );
@@ -130,12 +117,19 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
     : `Portal Resmi Kehadiran & Informasi Rapat · ${tenant.nama}`;
 
   const quickLinks = [
-    {
-      href: "/login",
-      title: "Login Peserta & Admin",
-      desc: "Masuk ke akun Anda untuk melihat QR absen pribadi dan profil.",
-      icon: LogIn,
-    },
+    access.user
+      ? {
+          href: "/profile",
+          title: "Profil & QR Saya",
+          desc: "Lihat profil peserta, QR absen pribadi, dan riwayat kehadiran.",
+          icon: UserCheck,
+        }
+      : {
+          href: "/login",
+          title: "Login Peserta & Admin",
+          desc: "Masuk ke akun Anda untuk melihat QR absen pribadi dan profil.",
+          icon: LogIn,
+        },
     {
       href: tenantFormPath(tenant.slug),
       title: "Formulir Data Peserta",
@@ -193,7 +187,7 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
 
         <section
           id="countdown"
-          className="scroll-mt-20 bg-[#F4F8F7] py-11 lg:py-[88px]"
+          className="scroll-mt-20 bg-surface py-11 lg:py-[88px]"
           aria-label="Hitung Mundur Acara"
         >
           <Reveal>
@@ -219,13 +213,13 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
           <Reveal>
             <div className="site-container space-y-8">
               <div className="mx-auto max-w-2xl space-y-2 text-center">
-                <p className="text-[11px] font-semibold tracking-[2px] text-[#1E7F62] uppercase md:text-xs md:tracking-[2.4px]">
+                <p className="text-[11px] font-semibold tracking-[2px] text-brand-green-text uppercase md:text-xs md:tracking-[2.4px]">
                   {tenant.nama}
                 </p>
                 <h2 className="font-heading text-[28px] font-bold text-primary md:text-[38px]">
                   Informasi &amp; Layanan Rapat
                 </h2>
-                <p className="text-sm text-[#4F7A72] md:text-base">
+                <p className="text-sm text-ink-muted md:text-base">
                   Akses cepat seluruh fitur peserta, publikasi, dan monitor kehadiran untuk {tenant.nama}.
                 </p>
               </div>
@@ -239,7 +233,7 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
                       href={item.href}
                       target={item.external ? "_blank" : undefined}
                       rel={item.external ? "noopener noreferrer" : undefined}
-                      className="group flex flex-col gap-3 rounded-2xl border border-line bg-[#F4F8F7]/60 p-5 transition-all hover:-translate-y-0.5 hover:border-brand-green/40 hover:bg-white hover:shadow-md"
+                      className="group flex flex-col gap-3 rounded-2xl border border-line bg-surface/60 p-5 transition-all hover:-translate-y-0.5 hover:border-brand-green/40 hover:bg-white hover:shadow-md"
                     >
                       <span className="flex size-11 items-center justify-center rounded-xl bg-green-100 text-brand-green-deep transition-colors group-hover:bg-primary group-hover:text-white">
                         <Icon className="size-5" aria-hidden="true" />
@@ -270,7 +264,7 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
 
         <section
           id="lokasi"
-          className="scroll-mt-20 bg-[#F4F8F7] py-14 lg:py-[104px]"
+          className="scroll-mt-20 bg-surface py-14 lg:py-[104px]"
           aria-label="Lokasi Acara"
         >
           <Reveal>
@@ -288,7 +282,7 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
 
         <section
           id="tamu-undangan"
-          className="scroll-mt-20 bg-[#F4F8F7] py-14 lg:py-[104px]"
+          className="scroll-mt-20 bg-surface py-14 lg:py-[104px]"
           aria-label="Pencarian Peserta Terdaftar"
         >
           <Reveal>

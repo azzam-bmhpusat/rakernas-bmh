@@ -2,6 +2,7 @@ import { CalendarDays, Camera, Images } from "lucide-react";
 import { PublikasiHero } from "@/components/rakernas/publikasi-ui";
 import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getAlbumKegiatan } from "@/lib/content/server";
+import { tenantHomePath } from "@/lib/tenant";
 import { GaleriKegiatanList } from "@/components/rakernas/galeri-kegiatan-list";
 
 /** Album foto kegiatan (dikelola di dashboard: Kelola Konten). */
@@ -14,10 +15,11 @@ export async function GaleriKegiatan() {
 
 export async function GaleriHero({ title }: { title: string }) {
   const access = await checkMemberAccess();
-  const albums = await getAlbumKegiatan(access.tenantId);
+  const albums = access.user ? await getAlbumKegiatan(access.tenantId) : [];
   return (
     <PublikasiHero
       title={title}
+      homeHref={tenantHomePath(access.tenant?.slug)}
       share={{ path: "/publikasi/foto-galeri-kegiatan" }}
       badge={{ icon: Images, label: "Dokumentasi" }}
       description="Kumpulan foto dokumentasi kegiatan BMH dari setiap sesi dan agenda — dari pembukaan hingga penutupan."

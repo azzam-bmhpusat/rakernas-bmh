@@ -23,7 +23,7 @@ export default async function TestingJamRamaiPage() {
       <main className="min-w-0 flex-1 bg-surface">
         <div className="site-container flex flex-col gap-6 pt-[calc(96px+env(safe-area-inset-top))] pb-12 lg:gap-8 lg:pt-[calc(130px+env(safe-area-inset-top))] lg:pb-[104px]">
           <header className="flex flex-col gap-2">
-            <p className="text-[11px] font-semibold tracking-[2px] text-[#1E7F62] uppercase lg:text-xs">Halaman testing</p>
+            <p className="text-[11px] font-semibold tracking-[2px] text-brand-green-text uppercase lg:text-xs">Halaman testing</p>
             <h1 className="font-heading text-[28px] font-bold text-primary lg:text-[40px]/[46px]">Jam Ramai — Jelajah Sekitar Blok M</h1>
             <p className="max-w-[620px] text-sm/[1.6] text-ink-muted lg:text-base">
               Buka salah satu tempat. Grafik jam ramai tampil di bawah bagian &ldquo;Ada apa di sini&rdquo;.

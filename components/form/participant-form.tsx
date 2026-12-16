@@ -11,7 +11,7 @@ import {
   type SubmitParticipantResult,
 } from "@/app/(site)/form/actions";
 import { ProfileFields, SubmitBar, useMissingFields, type ProfileInitial } from "@/components/profile/profile-form";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { savePrefillPassword } from "@/components/auth/login-form";
 
 export interface ParticipantOption {
@@ -78,15 +78,17 @@ function ParticipantPicker({
               {selected.perwakilan_daerah}
             </span>
           </span>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={onClear}
             disabled={disabled}
-            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-primary hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-9 shrink-0 rounded-lg px-3 text-xs font-semibold hover:border-primary/40 hover:bg-white"
           >
             <RefreshCw className="size-3.5" aria-hidden="true" />
             Ganti
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -119,14 +121,14 @@ function ParticipantPicker({
           />
           {search && (
             <InputGroupAddon align="inline-end" className="pr-2">
-              <button
-                type="button"
+              <InputGroupButton
+                size="icon-sm"
                 onClick={() => setSearch("")}
                 aria-label="Hapus pencarian"
-                className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-secondary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="size-9 rounded-lg text-ink-muted hover:bg-secondary hover:text-primary"
               >
                 <X className="size-4" aria-hidden="true" />
-              </button>
+              </InputGroupButton>
             </InputGroupAddon>
           )}
         </InputGroup>
@@ -281,10 +283,14 @@ export function ParticipantForm({
   participants,
   loginPassword,
   role,
+  daerahSlug,
+  isDaerah = false,
 }: {
   participants: ParticipantOption[];
   loginPassword: string;
   role: FormRole;
+  daerahSlug?: string;
+  isDaerah?: boolean;
 }) {
   const browse = role === "direksi_pengurus";
   const [readyEmail, setReadyEmail] = useState<string | null>(null);
@@ -308,7 +314,7 @@ export function ParticipantForm({
     setInitial(null);
     setLoadError(null);
     startLoading(async () => {
-      const res = await loadParticipant(p.id, role);
+      const res = await loadParticipant(p.id, role, daerahSlug);
       if (res.success) setInitial(res.initial);
       else setLoadError(res.error);
     });
@@ -373,6 +379,7 @@ export function ParticipantForm({
         <form action={formAction} key={selected.id} {...formProps}>
           <input type="hidden" name="id" value={selected.id} />
           <input type="hidden" name="role" value={role} />
+          {daerahSlug && <input type="hidden" name="daerahSlug" value={daerahSlug} />}
           <ProfileFields
             initial={initial}
             isPending={isPending}
@@ -380,6 +387,7 @@ export function ParticipantForm({
             jabatanEditable
             lockedEmail={initial.email}
             missing={missing}
+            isDaerah={isDaerah}
           />
           <SubmitBar
             error={state?.success ? undefined : state?.error}

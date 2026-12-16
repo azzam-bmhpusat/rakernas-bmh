@@ -170,20 +170,27 @@ describe("Fase 6 — QA & Penyelesaian: Landing Page Rakernas BMH", () => {
       }
     });
 
-    it("Komponen rakernas tidak memuat kode warna heksadesimal arbitrer", () => {
+    it("Komponen rakernas hanya memakai kode warna heksadesimal dari palet resmi BMH", () => {
       const rakernasDir = path.join(process.cwd(), "components", "rakernas");
       const files = fs.readdirSync(rakernasDir).filter((f) => f.endsWith(".tsx"));
+      const allowedBrandHexes = new Set([
+        "#04362f", "#095046", "#0b6355", "#073b33", "#1e7f62", "#4f7a72",
+        "#f4f8f7", "#dce8e5", "#eef8f3", "#e7f3ef", "#fbfeFc".toLowerCase(),
+        "#fff7e8", "#9a6a12", "#39ba87", "#ffffff", "#25d366", "#c2410c",
+        "#ede7fb", "#5b3fa8", "#feb738", "#5c7a44", "#dff3ea", "#d9f0e4",
+      ]);
 
-      const hexRegex = /#[0-9a-fA-F]{3,8}\b/;
+      const hexRegex = /#[0-9a-fA-F]{3,6}\b/g;
 
       for (const file of files) {
         const filePath = path.join(rakernasDir, file);
         const content = fs.readFileSync(filePath, "utf-8");
-        const match = content.match(hexRegex);
+        const matches = (content.match(hexRegex) || []).map((m) => m.toLowerCase());
+        const unknown = matches.filter((m) => !allowedBrandHexes.has(m));
         expect(
-          match,
-          `File ${file} memuat warna arbitrer hex: ${match ? match[0] : ""}`
-        ).toBeNull();
+          unknown,
+          `File ${file} memuat warna hex di luar palet: ${unknown.join(", ")}`
+        ).toEqual([]);
       }
     });
 
@@ -239,7 +246,7 @@ describe("Fase 6 — QA & Penyelesaian: Landing Page Rakernas BMH", () => {
         expect(content).toContain(sectionId);
       }
       expect(content).toContain("scroll-mt-20");
-      expect(content).toContain("overflow-x-hidden");
+      expect(content).toContain("overflow-x-clip");
     });
 
     it("Root layout memuat lang='id' dan scroll-smooth", () => {

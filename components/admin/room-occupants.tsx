@@ -248,12 +248,12 @@ export function RoomManager({
 
             {floorOptions.length > 0 && (
               <Select value={floorFilter} onValueChange={(v) => setFloorFilter(v ?? "all")}>
-                <SelectTrigger className="h-10 w-full rounded-xl border-line bg-white text-sm sm:w-44">
+                <SelectTrigger className="w-full sm:w-44">
                   <SelectValue placeholder="Semua Lantai">
                     {(v: string | null) => (v && v !== "all" ? `Lantai ${v}` : "Semua Lantai")}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent className="rounded-xl">
+                <SelectContent>
                   <SelectItem value="all">Semua Lantai</SelectItem>
                   {floorOptions.map((f) => (
                     <SelectItem key={f} value={f}>

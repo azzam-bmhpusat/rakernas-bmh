@@ -57,7 +57,7 @@ export function LocationSection({
       )}
     >
       Buka di Google Maps
-      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-gold text-[#04362f]">
+      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-gold text-brand-green-night">
         <ArrowUpRight className="size-[18px]" />
       </span>
     </a>
@@ -67,17 +67,17 @@ export function LocationSection({
     <div className="site-container flex flex-col gap-5 lg:gap-12">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-12">
         <div className="flex flex-col gap-3 lg:w-[460px] lg:shrink-0 lg:gap-5">
-          <p className="text-[11px] font-semibold tracking-[2px] text-[#1E7F62] uppercase lg:text-xs lg:tracking-[2.4px]">
+          <p className="text-[11px] font-semibold tracking-[2px] text-brand-green-text uppercase lg:text-xs lg:tracking-[2.4px]">
             {LOCATION_DATA.title}
           </p>
           <h2 className="font-heading text-[28px] font-bold text-primary lg:text-[40px]/[46px]">{settings.venueName}</h2>
-          <p className="flex gap-2.5 text-sm/[22px] text-[#4F7A72] lg:gap-3 lg:text-base/[26px]">
-            <MapPin aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-[#1E7F62]" />
+          <p className="flex gap-2.5 text-sm/[22px] text-ink-muted lg:gap-3 lg:text-base/[26px]">
+            <MapPin aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-green-text" />
             {settings.venueAddress}
           </p>
           {mapsButton("hidden w-fit lg:inline-flex")}
         </div>
-        <div className="min-w-0 flex-1 [&>div]:h-[220px] [&>div]:rounded-[20px] [&>div]:border-[#DCE8E5] md:[&>div]:h-[320px] lg:[&>div]:h-[400px] lg:[&>div]:rounded-3xl">
+        <div className="min-w-0 flex-1 [&>div]:h-[220px] [&>div]:rounded-[20px] [&>div]:border-line md:[&>div]:h-[320px] lg:[&>div]:h-[400px] lg:[&>div]:rounded-3xl">
           <LocationMap location={settings} />
         </div>
         {mapsButton("w-full lg:hidden")}
@@ -206,7 +206,7 @@ export function PhotoGallery({
   };
 
   const arrowButton =
-    "grid size-9 place-items-center rounded-full border border-line bg-card text-primary transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-40 disabled:hover:bg-card motion-reduce:transition-none lg:size-10";
+    "size-11 rounded-full border-line bg-card text-primary hover:bg-muted disabled:opacity-40 disabled:hover:bg-card motion-reduce:transition-none lg:size-10";
 
   return (
     <>
@@ -216,8 +216,10 @@ export function PhotoGallery({
           {/* Panah hanya tampil bila kartu meluap (mis. galeri hotel di laptop berupa grid, jadi tersembunyi). */}
           {(scrollState.canPrev || scrollState.canNext) && (
             <div className="flex shrink-0 gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="icon-lg"
                 onClick={() => scrollByCard(-1)}
                 disabled={!scrollState.canPrev}
                 aria-label="Geser ke kiri"
@@ -225,9 +227,11 @@ export function PhotoGallery({
                 className={arrowButton}
               >
                 <ChevronLeft aria-hidden="true" className="size-[18px]" />
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="outline"
+                size="icon-lg"
                 onClick={() => scrollByCard(1)}
                 disabled={!scrollState.canNext}
                 aria-label="Geser ke kanan"
@@ -235,7 +239,7 @@ export function PhotoGallery({
                 className={arrowButton}
               >
                 <ChevronRight aria-hidden="true" className="size-[18px]" />
-              </button>
+              </Button>
             </div>
           )}
         </div>

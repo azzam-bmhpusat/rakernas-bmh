@@ -139,20 +139,18 @@ export function RundownManager({
           {days.map((day) => {
             const active = activeDay?.id === day.id;
             return (
-              <button
+              <Button
                 key={day.id}
                 type="button"
+                size="sm"
+                variant={active ? "default" : "outline"}
+                aria-pressed={active}
                 onClick={() => setSelectedDayId(day.id)}
-                className={cn(
-                  "inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors",
-                  active
-                    ? "border-primary bg-primary text-white"
-                    : "border-line bg-white text-primary"
-                )}
+                className="h-9 shrink-0 rounded-xl px-3 text-xs font-semibold"
               >
                 <span>{day.label}</span>
                 <span className="tabular-nums opacity-80">({day.items.length})</span>
-              </button>
+              </Button>
             );
           })}
           <Button
@@ -173,20 +171,24 @@ export function RundownManager({
               {activeDay.tanggal || `Hari ke-${activeDay.dayNumber}`} &bull; {activeDay.items.length} agenda
             </span>
             <div className="flex items-center gap-2">
-              <button
+              <Button
                 type="button"
+                variant="link"
+                size="xs"
                 onClick={() => setDayModal(activeDay)}
-                className="font-semibold text-primary hover:underline"
+                className="px-1 font-semibold"
               >
                 Edit Hari
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="link"
+                size="xs"
                 onClick={() => setDayToDelete(activeDay)}
-                className="font-semibold text-danger hover:underline"
+                className="px-1 font-semibold text-danger"
               >
                 Hapus
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -213,15 +215,16 @@ export function RundownManager({
                 {days.map((day) => {
                   const active = activeDay.id === day.id;
                   return (
-                    <button
+                    <Button
                       key={day.id}
                       type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      aria-pressed={active}
                       onClick={() => setSelectedDayId(day.id)}
                       className={cn(
-                        "inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors",
-                        active
-                          ? "border-primary bg-primary text-white shadow-2xs"
-                          : "border-line bg-surface text-primary hover:bg-secondary"
+                        "h-9 rounded-xl px-3 text-xs font-semibold",
+                        active ? "shadow-2xs" : "bg-surface"
                       )}
                     >
                       <span>{day.label}</span>
@@ -233,7 +236,7 @@ export function RundownManager({
                       >
                         {day.items.length}
                       </span>
-                    </button>
+                    </Button>
                   );
                 })}
                 <Button

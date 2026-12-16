@@ -176,6 +176,19 @@ export const participantFormSchema = withOfflineRules(
   profileFields.omit({ email: true, nama: true, perwakilan_daerah: true })
 );
 
+/** Data yang diisi lewat halaman publik /<daerah>/form: tanpa ukuran_baju & rencana_kedatangan. */
+export const daerahParticipantFormSchema = profileFields.omit({
+  email: true,
+  nama: true,
+  perwakilan_daerah: true,
+  ukuran_baju: true,
+  rencana_kedatangan: true,
+});
+
+export function participantFormSchemaFor(isPusat: boolean) {
+  return isPusat ? participantFormSchema : daerahParticipantFormSchema;
+}
+
 /** Teks opsional: kosong -> null; selain itu dinormalkan dan dibatasi panjangnya. */
 function optionalText(label: string, min: number, max: number) {
   return z
