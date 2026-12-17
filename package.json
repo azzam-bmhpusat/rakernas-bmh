@@ -25,7 +25,8 @@
     "test:uat": "tsx scripts/run-uat-simulation.ts",
     "cleanup:test-data": "tsx scripts/cleanup-test-data.ts",
     "reset:peserta-passwords": "tsx scripts/reset-peserta-passwords.ts",
-    "seed:guests": "tsx scripts/seed-guest-accounts.ts"
+    "seed:guests": "tsx scripts/seed-guest-accounts.ts",
+    "postinstall": "patch-package --error-on-fail"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -66,6 +67,7 @@
     "@types/react-dom": "^19",
     "eslint": "10.16.0",
     "eslint-config-next": "16.4.6",
+    "patch-package": "^8.0.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",

@@ -239,6 +239,13 @@ describe("Guardrail source code rundown auth gate & design system", () => {
     expect(daerahPage).toContain("RundownLockedCard");
   });
 
+  it("app/(site)/[daerah]/page.tsx selalu merender #rundown, juga saat daerah belum punya rundown", () => {
+    const daerahPage = fs.readFileSync(path.join(root, "app", "(site)", "[daerah]", "page.tsx"), "utf-8");
+    // Data jadwal hanya dimuat TenantRundown (sudah login); section tidak boleh bergantung padanya.
+    expect(daerahPage).not.toContain("getRundownDays");
+    expect(daerahPage).toContain("<TenantRundown");
+  });
+
   it("components/rakernas/rundown-slot.tsx mematuhi aturan token warna (tanpa raw hex & kelas terlarang)", () => {
     const slotSrc = fs.readFileSync(path.join(root, "components", "rakernas", "rundown-slot.tsx"), "utf-8");
     expect(slotSrc.match(/#[0-9a-fA-F]{3,8}\b/)).toBeNull();

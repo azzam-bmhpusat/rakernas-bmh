@@ -111,6 +111,41 @@ export function RundownSkeleton() {
   );
 }
 
+/** Rundown satu daerah untuk pengunjung yang sudah login: jadwal, belum tersedia, atau nonaktif. */
+export async function TenantRundown({
+  tenant,
+}: {
+  tenant: { id: string; nama: string; isActive: boolean };
+}) {
+  if (!tenant.isActive) {
+    return (
+      <RundownEmptyCard
+        tenantName={tenant.nama}
+        message={`Akses rundown untuk ${tenant.nama} sedang tidak aktif.`}
+      />
+    );
+  }
+
+  const [settings, rundownDays] = await Promise.all([
+    getEventSettings(tenant.id),
+    getRundownDays(tenant.id).catch(() => []),
+  ]);
+
+  if (rundownDays.length === 0) {
+    return <RundownEmptyCard tenantName={tenant.nama} />;
+  }
+
+  const eventTitle = settings.eventName ?? `Rapat Kerja ${tenant.nama}`;
+  return (
+    <RundownSection
+      startsAt={settings.startsAt}
+      days={rundownDays}
+      eyebrow={`Jadwal Kegiatan · ${tenant.nama}`}
+      subtitle={`Jadwal lengkap ${rundownDays.length} hari kegiatan ${eventTitle}`}
+    />
+  );
+}
+
 /**
  * Server component pembatas akses Rundown Acara:
  * - Belum login -> tampilkan RundownLockedCard tanpa memuat data jadwal.
@@ -132,33 +167,7 @@ export async function RundownSlot({
   }
 
   if (access.tenant && !access.tenant.isPusat) {
-    if (!access.tenant.isActive) {
-      return (
-        <RundownEmptyCard
-          tenantName={access.tenant.nama}
-          message={`Akses rundown untuk ${access.tenant.nama} sedang tidak aktif.`}
-        />
-      );
-    }
-
-    const [tenantSettings, rundownDays] = await Promise.all([
-      getEventSettings(access.tenant.id),
-      getRundownDays(access.tenant.id).catch(() => []),
-    ]);
-
-    if (rundownDays.length === 0) {
-      return <RundownEmptyCard tenantName={access.tenant.nama} />;
-    }
-
-    const eventTitle = tenantSettings.eventName ?? `Rapat Kerja ${access.tenant.nama}`;
-    return (
-      <RundownSection
-        startsAt={tenantSettings.startsAt}
-        days={rundownDays}
-        eyebrow={`Jadwal Kegiatan · ${access.tenant.nama}`}
-        subtitle={`Jadwal lengkap ${rundownDays.length} hari kegiatan ${eventTitle}`}
-      />
-    );
+    return TenantRundown({ tenant: access.tenant });
   }
 
   const rundownDays = await getRundownDays(access.tenantId).catch(() => []);

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { dashboardMenu } from "@/lib/dashboard-menu";
 
 vi.mock("server-only", () => ({}));
 
@@ -465,13 +466,10 @@ describe("Rundown dinamis, halaman notula baru, dan pembatasan dashboard/QR", ()
     expect(notulaPage).not.toContain("editHref={");
   });
 
-  it("dashboard menghapus tombol Cetak QR Absen & Videotron Aula dan middleware memblokir /admin/qr untuk Admin Daerah", () => {
-    const dashSrc = fs.readFileSync(
-      path.join(process.cwd(), "app", "(admin)", "dashboard", "page.tsx"),
-      "utf-8"
-    );
-    expect(dashSrc).not.toContain("Cetak QR Absen");
-    expect(dashSrc).not.toContain("Videotron Aula");
+  it("dashboard Admin Daerah tanpa Cetak QR Absen & Videotron Aula dan middleware memblokir /admin/qr", () => {
+    const labels = dashboardMenu({ isSuperAdmin: false, tenantSlug: "surabaya" }).map((i) => i.label);
+    expect(labels).not.toContain("Cetak QR Absen");
+    expect(labels).not.toContain("Videotron Aula");
 
     const mwSrc = fs.readFileSync(
       path.join(process.cwd(), "lib", "supabase", "middleware.ts"),
