@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -15,8 +15,7 @@ import {
 } from "lucide-react";
 import { HeroSection } from "@/components/rakernas/hero";
 import { CountdownSection } from "@/components/rakernas/countdown";
-import { RundownSection } from "@/components/rakernas/rundown-tabs";
-import { RundownLockedCard } from "@/components/rakernas/rundown-slot";
+import { RundownLockedCard, TenantRundown } from "@/components/rakernas/rundown-slot";
 import { DresscodeSection } from "@/components/rakernas/dresscode-carousel";
 import { LocationSection } from "@/components/rakernas/location-section";
 import { InvitedGuestsSection } from "@/components/rakernas/invited-guests-section";
@@ -25,7 +24,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getEventSettings } from "@/lib/event-settings-server";
-import { getDresscodeContent, getRundownDays, getVenueShowcaseContent } from "@/lib/content/server";
+import { getDresscodeContent, getVenueShowcaseContent } from "@/lib/content/server";
 import { formatEventDateRange } from "@/lib/event-settings";
 import { PUSAT_SLUG, tenantDisplayPath, tenantFormPath, tenantHomePath } from "@/lib/tenant";
 import { getTenantBySlug } from "@/lib/tenant-server";
@@ -86,31 +85,6 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
     redirect(tenantHomePath(access.tenant.slug));
   }
 
-  let rundownBlock: ReactNode = null;
-  if (!access.user) {
-    const pageRundownDays = await getRundownDays(tenant.id).catch(() => []);
-    if (pageRundownDays.length > 0) {
-      rundownBlock = (
-        <RundownLockedCard
-          nextPath={`/${tenant.slug}#rundown`}
-          eyebrow={`Jadwal Kegiatan · ${tenant.nama}`}
-        />
-      );
-    }
-  } else if (tenant.isActive) {
-    const pageRundownDays = await getRundownDays(tenant.id).catch(() => []);
-    if (pageRundownDays.length > 0) {
-      const pageEventTitle = settings.eventName ?? `Rapat Kerja ${tenant.nama}`;
-      rundownBlock = (
-        <RundownSection
-          startsAt={settings.startsAt}
-          days={pageRundownDays}
-          eyebrow={`Jadwal Kegiatan · ${tenant.nama}`}
-          subtitle={`Jadwal lengkap ${pageRundownDays.length} hari kegiatan ${pageEventTitle}`}
-        />
-      );
-    }
-  }
   const eventTitle = settings.eventName ?? `Rapat Kerja ${tenant.nama}`;
   const themeText = tenant.kota
     ? `Portal Resmi Kehadiran & Informasi Rapat · ${tenant.nama} (${tenant.kota})`
@@ -195,15 +169,22 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
           </Reveal>
         </section>
 
-        {rundownBlock && (
-          <section
-            id="rundown"
-            className="scroll-mt-20 bg-white py-14 lg:py-[104px]"
-            aria-label="Rundown Acara"
-          >
-            <Reveal>{rundownBlock}</Reveal>
-          </section>
-        )}
+        <section
+          id="rundown"
+          className="scroll-mt-20 bg-white py-14 lg:py-[104px]"
+          aria-label="Rundown Acara"
+        >
+          <Reveal>
+            {access.user ? (
+              <TenantRundown tenant={tenant} />
+            ) : (
+              <RundownLockedCard
+                nextPath={`/${tenant.slug}#rundown`}
+                eyebrow={`Jadwal Kegiatan · ${tenant.nama}`}
+              />
+            )}
+          </Reveal>
+        </section>
 
         <section
           id="akses-cepat"
