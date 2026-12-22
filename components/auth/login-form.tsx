@@ -14,9 +14,10 @@ import { Label } from "@/components/ui/label";
 const PREFILL_KEY = "login-prefill-password";
 
 /** Dipanggil setelah kirim /form: kata sandi awal diisikan otomatis di halaman login (sekali pakai, tidak lewat URL). */
-export function savePrefillPassword(password: string) {
+export function savePrefillPassword(password?: string) {
   try {
-    sessionStorage.setItem(PREFILL_KEY, password);
+    if (password) sessionStorage.setItem(PREFILL_KEY, password);
+    else sessionStorage.removeItem(PREFILL_KEY);
   } catch {}
 }
 

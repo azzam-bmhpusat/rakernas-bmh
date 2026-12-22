@@ -105,6 +105,19 @@ Untuk memastikan hak akses Row Level Security (RLS) berjalan aman:
 npm run verify:rls
 ```
 
+#### Akun peserta Rakerwil
+
+Terapkan [migrasi status kata sandi Rakerwil](supabase/migrations/20261222171747_rakerwil_password_status.sql) sebelum mengaktifkan formulir daerah. Saat membuat atau mengimpor peserta daerah, kosongkan kolom Password untuk memakai kata sandi bawaan Rakerwil. Nilai bawaan Rakernas pada template lama otomatis diganti untuk peserta daerah. Kata sandi khusus tetap berlaku.
+
+Untuk akun lama, admin perlu mengonfirmasi peserta yang masih memakai kata sandi bawaan lama. Simpan hasil verifikasi dalam berkas JSON di luar repositori tanpa mencantumkan kata sandi. Gunakan ID pengguna, ID wilayah, dan nilai `updated_at` dari Supabase Auth pada saat verifikasi. Contoh format ada di [skrip migrasi](scripts/migrate-rakerwil-passwords.ts).
+
+Jalankan simulasi terlebih dahulu. Tambahkan `--apply` untuk memperbarui akun yang lolos pemeriksaan. Skrip melewati akun yang sudah berubah atau telah diproses. Hindari `reset:peserta-passwords` untuk migrasi ini karena cakupannya meliputi semua peserta.
+
+```bash
+npm run migrate:rakerwil -- ../terverifikasi.json
+npm run migrate:rakerwil -- ../terverifikasi.json --apply
+```
+
 ### 4. Buat Akun Panitia Admin Pertama
 Jalankan skrip otomatis berikut untuk membuat akun admin di Supabase Auth (email langsung terverifikasi):
 ```bash

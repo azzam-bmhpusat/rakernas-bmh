@@ -117,7 +117,7 @@ describe("event settings integration", () => {
   });
 
   it("shows an editable finish date bounded by the start date and an optional finish time", () => {
-    const html = renderToStaticMarkup(createElement(EventSettingsForm, { initialSettings: settings }));
+    const html = renderToStaticMarkup(createElement(EventSettingsForm, { initialSettings: settings, tenantId: PUSAT.id }));
     for (const field of ["venueName", "venueAddress", "mapsUrl", "latitude", "longitude", "footerUrl", "startsAtLocal", "endDate", "endTime"]) {
       expect(html).toContain(`for="${field}"`);
       expect(html).toContain(`id="${field}"`);
@@ -135,8 +135,25 @@ describe("event settings integration", () => {
     expect(html).toContain("Simpan Pengaturan");
   });
 
+  it("offers one logo to regions, only a WhatsApp photo to Pusat, and neither for all regions", () => {
+    const render = (isPusat: boolean, isAllScope = false) => renderToStaticMarkup(
+      createElement(EventSettingsForm, { initialSettings: settings, tenantId: isPusat ? PUSAT.id : "bali", isPusat, isAllScope }),
+    );
+    const region = render(false);
+    expect(region.match(/type="file"/g)).toHaveLength(2);
+    expect(region).toContain("File logo acara");
+    expect(region).toContain("File foto popup WhatsApp");
+    expect(region).toContain("Pratinjau logo di Navbar");
+    expect(region).toContain("Pratinjau logo di Footer");
+    expect(region).not.toMatch(/sidebar admin/i);
+    const pusat = render(true);
+    expect(pusat).not.toContain("File logo acara");
+    expect(pusat).toContain("File foto popup WhatsApp");
+    expect(render(true, true)).not.toContain('type="file"');
+  });
+
   it("blocks save and shows an explicit load error when migration/read fails", () => {
-    const html = renderToStaticMarkup(createElement(EventSettingsForm, { initialSettings: settings, loadError: "Database belum tersedia" }));
+    const html = renderToStaticMarkup(createElement(EventSettingsForm, { initialSettings: settings, tenantId: PUSAT.id, loadError: "Database belum tersedia" }));
     expect(html).toContain('role="alert"');
     expect(html).toContain("Database belum tersedia");
     expect(html).toMatch(/<fieldset[^>]*disabled=""/);

@@ -11,16 +11,19 @@ export const instant = false;
 
 export async function PengaturanContent() {
   await connection();
-  const ctx = await getAdminContext();
+  const ctx = await getAdminContext({ allowAllScope: true });
   if (!ctx) redirect("/login");
   const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
   const { settings, error } = await readEventSettings(activeTenant.id);
   return (
     <EventSettingsForm
-      key={`${activeTenant.id}:${error ?? "loaded"}:${JSON.stringify(settings)}`}
+      key={`${ctx.isAllScope ? "all" : activeTenant.id}:${error ?? "loaded"}:${JSON.stringify(settings)}`}
       initialSettings={settings}
       loadError={error}
       tenantName={activeTenant.nama}
+      tenantId={activeTenant.id}
+      isPusat={activeTenant.isPusat}
+      isAllScope={ctx.isAllScope}
       homeHref={tenantHomePath(activeTenant.slug)}
     />
   );

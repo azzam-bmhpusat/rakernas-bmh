@@ -13,6 +13,15 @@ const renderSidebar = (props = {}) => renderToStaticMarkup(
 );
 
 describe("Sidebar administrasi", () => {
+  it("tetap memakai logo bawaan saat daerah memiliki logo acara sendiri", () => {
+    const html = renderSidebar({ activeTenantSlug: "bali", activeTenantName: "BMH Bali", logoUrl: "/bali.webp" });
+    expect(html).toContain("BMH Bali");
+    expect(html).toContain("no-bg-white-logo.png");
+    expect(html).not.toContain("bali.webp");
+    expect(renderSidebar({ activeTenantSlug: "pusat" })).toContain("no-bg-white-logo.png");
+    expect(renderSidebar({ isAllScope: true })).toContain("no-bg-white-logo.png");
+  });
+
   it("Super Admin melihat seluruh menu termasuk QR Pusat, Videotron Aula, dan Buka Halaman Absen", () => {
     const html = renderSidebar({ isSuperAdmin: true });
     for (const href of [

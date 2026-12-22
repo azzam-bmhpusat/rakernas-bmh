@@ -8,6 +8,7 @@ const ME = "11111111-1111-4111-8111-111111111111";
 const OTHER_ADMIN = "22222222-2222-4222-8222-222222222222";
 const TARGET = "33333333-3333-4333-8333-333333333333";
 const TENANT_PUSAT_ID = "44444444-4444-4444-8444-444444444444";
+const REGION = { id: "55555555-5555-4555-8555-555555555555", slug: "jawa-timur", nama: "BMH Jawa Timur", kota: "Surabaya", isPusat: false, isActive: true };
 const PUSAT_TENANT = { id: TENANT_PUSAT_ID, slug: "pusat", nama: "BMH Pusat (Nasional)", kota: "Jakarta", isPusat: true, isActive: true };
 
 interface Profile {
@@ -18,7 +19,7 @@ interface Profile {
 
 const state = vi.hoisted(() => ({
   isAdmin: true,
-  profiles: [] as { id: string; role: "admin" | "peserta" | "user" }[],
+  profiles: [] as Profile[],
   banned: {} as Record<string, string | null>,
   profileUpdateError: null as null | { code: string; message: string },
   createError: null as null | { code?: string; message: string },
@@ -54,7 +55,7 @@ vi.mock("@/lib/auth/admin-context", () => ({
       activeTenant: PUSAT_TENANT,
       activeTenantId: PUSAT_TENANT.id,
       isAllScope: false,
-      allTenants: [PUSAT_TENANT],
+      allTenants: [PUSAT_TENANT, REGION],
     };
   },
 }));
@@ -63,10 +64,12 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
 import {
   createUserAction,
+  importUsersAction,
   deleteUserAction,
   setUserActiveAction,
   updateUserAction,
 } from "@/app/(admin)/manajemen-user/actions";
+import { buildUserImportTemplate } from "@/lib/user-import";
 
 /** Query builder palsu untuk tabel profiles. */
 function profilesTable() {
@@ -163,6 +166,53 @@ describe("otorisasi", () => {
 });
 
 describe("createUserAction", () => {
+  it.each([
+    ["", "rakerwil2027", "default-2027"],
+    ["rakernas2027", "rakerwil2027", "default-2027"],
+    ["rakerwil2027", "rakerwil2027", "default-2027"],
+    ["sandi-khusus", "sandi-khusus", "custom"],
+  ])("membuat akun daerah dengan status sandi %s", async (input, password, status) => {
+    const result = await createUserAction({ email: "a@b.co", role: "peserta", tenantId: REGION.id, password: input });
+    expect(result.success).toBe(true);
+    expect(mocks.createUser).toHaveBeenCalledWith(expect.objectContaining({
+      password, app_metadata: { tenant_id: REGION.id, rakerwil_password: status },
+    }));
+  });
+
+  it("tidak memakai sandi bawaan daerah untuk admin atau peserta pusat", async () => {
+    const input = { email: "a@b.co", password: "" };
+    expect((await createUserAction({ ...input, role: "admin", tenantId: REGION.id })).success).toBe(false);
+    expect((await createUserAction({ ...input, role: "peserta" })).success).toBe(false);
+    expect(mocks.createUser).not.toHaveBeenCalled();
+  });
+
+  it("memakai sandi Rakerwil saat kolom sandi peserta daerah pada Excel kosong", async () => {
+    const file = new File([Uint8Array.from(await buildUserImportTemplate(false))], "daerah.xlsx");
+    const form = new FormData();
+    form.set("file", file);
+    expect(await importUsersAction(form, REGION.id)).toMatchObject({ created: 1, failed: [] });
+    expect(mocks.createUser).toHaveBeenCalledWith(expect.objectContaining({
+      password: "rakerwil2027", app_metadata: { tenant_id: REGION.id, rakerwil_password: "default-2027" },
+    }));
+  });
+
+  it("menonaktifkan isian otomatis saat admin mengganti kata sandi peserta", async () => {
+    state.profiles = [{ id: TARGET, role: "peserta", tenant_id: REGION.id }];
+    expect((await updateUserAction(TARGET, { password: "sandi-khusus" })).success).toBe(true);
+    expect(mocks.updateUserById).toHaveBeenCalledWith(TARGET, {
+      password: "sandi-khusus", app_metadata: { tenant_id: REGION.id, rakerwil_password: "custom" },
+    });
+  });
+
+  it("tidak mempromosikan peserta yang masih memakai sandi bersama ke admin", async () => {
+    state.profiles = [{ id: TARGET, role: "peserta", tenant_id: REGION.id }];
+    mocks.getUserById.mockResolvedValueOnce({ data: { user: {
+      id: TARGET, app_metadata: { tenant_id: REGION.id, rakerwil_password: "default-2027" },
+    } } });
+    expect((await updateUserAction(TARGET, { role: "admin" })).success).toBe(false);
+    expect(mocks.profileUpdates).toHaveLength(0);
+  });
+
   it("membuat peserta: peran profil ditetapkan sesuai pilihan", async () => {
     const res = await createUserAction({ email: "  Baru@BMH.or.id ", password: "rahasia123", role: "peserta" });
     expect(res).toMatchObject({ success: true, message: expect.stringContaining("Peserta") });

@@ -199,7 +199,8 @@ function ParticipantPicker({
   );
 }
 
-function SuccessDialog({ email, password }: { email: string; password: string }) {
+function SuccessDialog({ email, password, isDaerah }: { email: string; password?: string; isDaerah: boolean }) {
+  const event = isDaerah ? "Rakerwil" : "Rakernas";
   return (
     <Dialog open onOpenChange={() => {}} disablePointerDismissal>
       <DialogContent showCloseButton={false} className="gap-5 p-6 sm:max-w-md">
@@ -209,7 +210,9 @@ function SuccessDialog({ email, password }: { email: string; password: string })
           </span>
           <DialogTitle className="font-heading text-lg font-bold text-primary">Data Berhasil Terkirim</DialogTitle>
           <DialogDescription>
-            Terima kasih. Gunakan akun berikut untuk masuk dan mengakses informasi Rakernas.
+            {password
+              ? `Terima kasih. Gunakan akun berikut untuk masuk dan mengakses informasi ${event}.`
+              : `Terima kasih. Gunakan kata sandi Anda saat ini untuk mengakses informasi ${event}.`}
           </DialogDescription>
         </DialogHeader>
         <dl className="space-y-3 rounded-2xl border border-line bg-surface p-4 text-sm">
@@ -218,19 +221,23 @@ function SuccessDialog({ email, password }: { email: string; password: string })
             <dt className="w-24 shrink-0 text-ink-muted">Email</dt>
             <dd className="min-w-0 wrap-anywhere font-semibold text-ink">{email}</dd>
           </div>
-          <div className="flex items-center gap-3">
-            <KeyRound className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <dt className="w-24 shrink-0 text-ink-muted">Kata sandi</dt>
-            <dd className="font-mono font-semibold text-ink">{password}</dd>
-          </div>
+          {password && (
+            <div className="flex items-center gap-3">
+              <KeyRound className="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <dt className="w-24 shrink-0 text-ink-muted">Kata sandi</dt>
+              <dd className="font-mono font-semibold text-ink">{password}</dd>
+            </div>
+          )}
         </dl>
-        <div role="alert" className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
-          <p>
-            <span className="font-semibold">Penting: simpan kata sandi ini.</span> Catat atau screenshot email dan kata sandi di
-            atas. Kata sandi ini diperlukan untuk masuk kembali dan tidak akan ditampilkan lagi setelah dialog ditutup.
-          </p>
-        </div>
+        {password && (
+          <div role="alert" className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
+            <p>
+              <span className="font-semibold">Penting: simpan kata sandi ini.</span> Catat atau screenshot email dan kata sandi di
+              atas. Kata sandi ini diperlukan untuk masuk kembali dan tidak akan ditampilkan lagi setelah dialog ditutup.
+            </p>
+          </div>
+        )}
         <DialogFooter className="-mx-6 -mb-6 px-6">
           <Link
             href={`/login?email=${encodeURIComponent(email)}`}
@@ -238,7 +245,7 @@ function SuccessDialog({ email, password }: { email: string; password: string })
             className={cn(buttonVariants(), "h-11 w-full rounded-xl bg-primary font-semibold text-white hover:bg-brand-green-deep")}
           >
             <LogIn className="size-4" aria-hidden="true" />
-            Masuk untuk Akses Informasi Rakernas
+            Masuk untuk Akses Informasi {event}
           </Link>
         </DialogFooter>
       </DialogContent>
@@ -281,13 +288,13 @@ function ReadyDialog({ email, password }: { email: string; password: string }) {
 
 export function ParticipantForm({
   participants,
-  loginPassword,
+  loginPassword = "",
   role,
   daerahSlug,
   isDaerah = false,
 }: {
   participants: ParticipantOption[];
-  loginPassword: string;
+  loginPassword?: string;
   role: FormRole;
   daerahSlug?: string;
   isDaerah?: boolean;
@@ -405,7 +412,13 @@ export function ParticipantForm({
         (role === "direksi_pengurus" ? (
           <ReadyDialog email={state.email ?? ""} password={loginPassword} />
         ) : (
-          state.email && <SuccessDialog email={state.email} password={loginPassword} />
+          state.email && (
+            <SuccessDialog
+              email={state.email}
+              password={isDaerah ? state.regionalPassword : loginPassword}
+              isDaerah={isDaerah}
+            />
+          )
         ))}
     </div>
   );

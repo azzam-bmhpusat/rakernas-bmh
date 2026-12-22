@@ -4,6 +4,8 @@ import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { checkAdminScope } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { RAKERWIL_PASSWORD, usesRakerwilDefault } from "@/lib/participant-account";
+import { isBanned } from "@/lib/user-row";
 import * as supabaseServer from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { PUSAT_SLUG, type TenantInfo } from "@/lib/tenant";
@@ -148,6 +150,7 @@ export interface SubmitParticipantResult {
   success: boolean;
   error?: string;
   email?: string;
+  regionalPassword?: string;
 }
 
 /** Menyimpan data profil peserta dari /form. Semua field wajib. */
@@ -190,7 +193,8 @@ export async function submitParticipantForm(
       return { success: false, error: ALREADY_FILLED };
     }
 
-    let updateQuery = createAdminClient()
+    const db = createAdminClient();
+    let updateQuery = db
       .from("profiles")
       .update(parsed.data)
       .eq("id", id)
@@ -206,6 +210,23 @@ export async function submitParticipantForm(
       return { success: false, error: "Gagal menyimpan: " + error.message };
     }
     if (!data?.email) return { success: false, error: "Peserta tidak ditemukan." };
+    if (!targetTenant.isPusat && role === "peserta") {
+      try {
+        const { data: auth, error: authError } = await db.auth.admin.getUserById(id);
+        const user = auth?.user;
+        if (
+          !authError &&
+          user?.id === id &&
+          user.email === data.email &&
+          !isBanned(user.banned_until) &&
+          usesRakerwilDefault(user, targetTenant.id)
+        ) {
+          return { success: true, email: data.email, regionalPassword: RAKERWIL_PASSWORD };
+        }
+      } catch {
+        // Profil sudah tersimpan. Jika Auth tidak tersedia, cukup tampilkan email.
+      }
+    }
     return { success: true, email: data.email };
   } catch (err) {
     console.error("Error submitParticipantForm:", err);

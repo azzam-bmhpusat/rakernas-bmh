@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { assertTenantAccess, getAdminContext, type AdminContext } from "@/lib/auth/admin-context";
 import type { TenantInfo } from "@/lib/tenant";
 import { isBanned } from "@/lib/user-row";
+import { resolveInitialPassword, regionalPasswordMetadata, RAKERWIL_PASSWORD, usesRakerwilDefault } from "@/lib/participant-account";
 import { IMPORT_MAX_BYTES, parseUserImportWorkbook } from "@/lib/user-import";
 import { adminProfileSchema, type AdminProfileInput } from "@/lib/profile-contact";
 import {
@@ -114,13 +115,10 @@ export async function createUserAction(
   const ctx = await getAdminContext({ allowAllScope: true });
   if (!ctx) return DENIED;
 
-  const parsed = createUserSchema.safeParse(input);
-  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
-
-  const targetTenant = resolveTargetTenant(ctx, parsed.data.tenantId);
+  const targetTenant = resolveTargetTenant(ctx, input?.tenantId);
   if (!targetTenant) return { success: false, error: "Wilayah tujuan tidak ditemukan." };
 
-  const res = await createOne(createAdminClient(), parsed.data, targetTenant, profile);
+  const res = await createOne(createAdminClient(), input, targetTenant, profile);
   return res.success ? done(res.message!) : res;
 }
 
@@ -181,7 +179,10 @@ async function createOne(
   targetTenant: TenantInfo,
   profile?: Partial<AdminProfileInput>
 ): Promise<UserActionResult> {
-  const parsed = createUserSchema.safeParse(input);
+  const parsed = createUserSchema.safeParse({
+    ...input,
+    password: resolveInitialPassword(input?.password, input?.role, targetTenant.isPusat),
+  });
   if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
   const { email, password, role } = parsed.data;
 
@@ -199,7 +200,10 @@ async function createOne(
     email,
     password,
     email_confirm: true,
-    app_metadata: { tenant_id: targetTenant.id },
+    app_metadata: {
+      tenant_id: targetTenant.id,
+      ...(!targetTenant.isPusat && role === "peserta" ? regionalPasswordMetadata(password) : {}),
+    },
   });
   if (error || !data?.user) {
     console.error("createUserAction gagal:", error?.code, error?.message);
@@ -282,11 +286,25 @@ export async function updateUserAction(
     }
   }
 
+  const regionalParticipant = !targetTenant.isPusat && (role ?? current.role) === "peserta";
+  if (
+    !targetTenant.isPusat &&
+    role === "admin" &&
+    current.role === "peserta" &&
+    (password === RAKERWIL_PASSWORD || (!password && usesRakerwilDefault(found.user, targetTenant.id)))
+  ) {
+    return { success: false, error: "Tetapkan kata sandi pribadi sebelum mengangkat peserta menjadi admin." };
+  }
+  if (regionalParticipant && current.role === "admin" && password === RAKERWIL_PASSWORD) {
+    return { success: false, error: "Simpan perubahan peran sebelum memakai kata sandi bawaan peserta." };
+  }
+
   if (email !== undefined || password !== undefined) {
     const attrs: {
       email?: string;
       password?: string;
       email_confirm?: boolean;
+      app_metadata?: Record<string, unknown>;
     } = {};
     if (email !== undefined) {
       attrs.email = email;
@@ -294,6 +312,11 @@ export async function updateUserAction(
     }
     if (password !== undefined) {
       attrs.password = password;
+      if (regionalParticipant) {
+        attrs.app_metadata = { tenant_id: targetTenant.id, ...regionalPasswordMetadata(password) };
+      } else if (found.user.app_metadata?.rakerwil_password) {
+        attrs.app_metadata = { rakerwil_password: null };
+      }
     }
     const { error } = await db.auth.admin.updateUserById(idParsed.data, attrs);
     if (error) {

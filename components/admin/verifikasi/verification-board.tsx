@@ -31,20 +31,22 @@ const LINK_TEXT: Record<VerifyStatus, string> = {
 /** Layar Verifikasi QR Code: identitas + foto peserta muncul setiap admin men-scan QR. */
 export function VerificationBoard({
   eventName,
+  logoUrl,
   channelName,
 }: {
   eventName: string;
+  logoUrl?: string;
   channelName?: string;
 }) {
   const { status, current, history, volume, soundReady, enableSound } = useQrVerification(channelName);
 
   return (
     <main data-theme="dark" className="flex h-dvh flex-col overflow-hidden bg-[#0f1211] text-[#eceeea]">
-      <BoardHeader eventName={eventName} status={status} volume={volume} soundReady={soundReady} enableSound={enableSound} />
+      <BoardHeader eventName={eventName} logoUrl={logoUrl} status={status} volume={volume} soundReady={soundReady} enableSound={enableSound} />
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 p-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:p-8">
         <section aria-live="polite" aria-label="Hasil scan terbaru" className="flex min-h-0 items-center justify-center">
-          {current ? <DelegateBadge key={current.id} item={current} eventName={eventName} /> : <IdleState />}
+          {current ? <DelegateBadge key={current.id} item={current} eventName={eventName} logoUrl={logoUrl} /> : <IdleState />}
         </section>
         <HistoryPanel history={history} />
       </div>
@@ -54,12 +56,14 @@ export function VerificationBoard({
 
 function BoardHeader({
   eventName,
+  logoUrl,
   status,
   volume,
   soundReady,
   enableSound,
 }: {
   eventName: string;
+  logoUrl?: string;
   status: VerifyStatus;
   volume: number;
   soundReady: boolean;
@@ -94,7 +98,7 @@ function BoardHeader({
   return (
     <header className="flex h-18 shrink-0 items-center justify-between gap-4 border-b border-white/8 px-6 lg:px-8">
       <div className="flex min-w-0 items-center gap-3">
-        <Image src="/no-bg-white-logo.png" alt="Logo Rakernas BMH" width={578} height={432} className="h-10 w-auto shrink-0" preload />
+        <Image src={logoUrl ?? "/no-bg-white-logo.png"} alt={logoUrl ? `Logo ${eventName}` : "Logo Rakernas BMH"} width={578} height={432} className="h-10 w-auto max-w-32 shrink-0 object-contain" preload />
         <div className="min-w-0">
           <h1 className="font-heading text-lg leading-6 font-semibold">Verifikasi QR Code</h1>
           <p className="truncate text-[13px] leading-5 text-[#a5aca8]">{eventName}</p>
@@ -163,7 +167,7 @@ function IdleState() {
 }
 
 /** Kartu tanda peserta: momen utama layar. */
-function DelegateBadge({ item, eventName }: { item: QrVerification; eventName: string }) {
+function DelegateBadge({ item, eventName, logoUrl }: { item: QrVerification; eventName: string; logoUrl?: string }) {
   const ui = STATUS[item.status];
   const rejected = item.status === "error";
   const nama = rejected ? "QR tidak dikenali" : (item.nama ?? "Tanpa nama");
@@ -177,7 +181,7 @@ function DelegateBadge({ item, eventName }: { item: QrVerification; eventName: s
       {/* Strip atas: lubang lanyard + identitas acara */}
       <div className="relative flex h-20 items-end justify-between gap-4 bg-brand-green-deep px-8 pb-4 text-white">
         <div className="flex min-w-0 items-center gap-3">
-          <Image src="/no-bg-white-logo.png" alt="" width={578} height={432} className="h-8 w-auto shrink-0" />
+          <Image src={logoUrl ?? "/no-bg-white-logo.png"} alt="" width={578} height={432} className="h-8 w-auto max-w-24 shrink-0 object-contain" />
           <p className="truncate text-sm font-medium">{eventName}</p>
         </div>
         <span aria-hidden="true" className="absolute top-3 left-1/2 h-3 w-16 -translate-x-1/2 rounded-full bg-[#0f1211]/70" />

@@ -4,15 +4,17 @@ import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkMemberAccess } from "@/lib/auth/member-access";
-import { getParticipantPassword } from "@/lib/participant-account";
 import { PUSAT_SLUG, tenantFormPath } from "@/lib/tenant";
 import { getTenantBySlug } from "@/lib/tenant-server";
 import { PROFILE_COMPLETE_COLUMNS, isProfileComplete } from "@/lib/profile-contact";
-import { PublicFooter } from "@/components/rakernas/public-page";
+import { getEventSettings } from "@/lib/event-settings-server";
+import { SiteFooter } from "@/components/rakernas/site-footer";
 import { ParticipantForm, type ParticipantOption } from "@/components/form/participant-form";
 
 export const metadata: Metadata = {
-  title: "Formulir Data Peserta Daerah",
+  title: { absolute: "Formulir Data Peserta | Rakerwil BMH 2027" },
+  applicationName: "Rakerwil BMH",
+  appleWebApp: { capable: true, title: "Rakerwil BMH", statusBarStyle: "default" },
   robots: { index: false, follow: false },
 };
 
@@ -27,7 +29,7 @@ async function RegionalFormContent({ params }: { params: Promise<{ daerah: strin
   }
 
   const tenant = await getTenantBySlug(slug);
-  if (!tenant) notFound();
+  if (!tenant || tenant.isPusat) notFound();
 
   const { data } = await createAdminClient()
     .from("profiles")
@@ -46,43 +48,52 @@ async function RegionalFormContent({ params }: { params: Promise<{ daerah: strin
 
   return (
     <>
-      <header className="text-center">
-        <p className="text-xs font-semibold tracking-[0.16em] text-brand-gold-text uppercase">
-          {tenant.nama}
-        </p>
-        <h1 className="mt-1 font-heading text-2xl font-bold text-primary sm:text-3xl">
-          Formulir Data Peserta
-        </h1>
-        <p className="mt-2 text-sm text-ink-muted sm:text-base">
-          Pilih nama Anda, lengkapi seluruh data, lalu kirim.
-        </p>
-      </header>
-      <ParticipantForm
-        participants={participants}
-        loginPassword={getParticipantPassword()}
-        role="peserta"
-        daerahSlug={tenant.slug}
-        isDaerah
-      />
+      <main className="page-bg flex-1 py-8 md:py-12">
+        <div className="site-container">
+          <div className="mx-auto w-full max-w-3xl space-y-6">
+            <header className="text-center">
+              <p className="text-xs font-semibold tracking-[0.16em] text-brand-gold-text uppercase">
+                Rakerwil · {tenant.nama}
+              </p>
+              <h1 className="mt-1 font-heading text-2xl font-bold text-primary sm:text-3xl">
+                Formulir Data Peserta
+              </h1>
+              <p className="mt-2 text-sm text-ink-muted sm:text-base">
+                Pilih nama Anda, lengkapi seluruh data, lalu kirim.
+              </p>
+            </header>
+            <ParticipantForm
+              participants={participants}
+              role="peserta"
+              daerahSlug={tenant.slug}
+              isDaerah
+            />
+          </div>
+        </div>
+      </main>
+      <Suspense fallback={null}>
+        <RegionalFormFooter tenantId={tenant.id} />
+      </Suspense>
     </>
+  );
+}
+
+async function RegionalFormFooter({ tenantId }: { tenantId: string }) {
+  return (
+    <SiteFooter
+      className="bg-brand-green-night"
+      settings={await getEventSettings(tenantId)}
+      showNav={false}
+      isDaerah
+      rakerwilForm
+    />
   );
 }
 
 export default function RegionalFormPage({ params }: { params: Promise<{ daerah: string }> }) {
   return (
-    <>
-      <main className="page-bg flex-1 py-8 md:py-12">
-        <div className="site-container">
-          <div className="mx-auto w-full max-w-3xl space-y-6">
-            <Suspense fallback={null}>
-              <RegionalFormContent params={params} />
-            </Suspense>
-          </div>
-        </div>
-      </main>
-      <Suspense fallback={null}>
-        <PublicFooter showNav={false} />
-      </Suspense>
-    </>
+    <Suspense fallback={<main className="page-bg flex-1" />}>
+      <RegionalFormContent params={params} />
+    </Suspense>
   );
 }

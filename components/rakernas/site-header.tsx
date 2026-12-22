@@ -59,7 +59,7 @@ import {
   type NavItem,
   type NavMenuGroup,
 } from "@/content/rakernas";
-import { pickPanitiaUrl, type PanitiaUrlMap } from "@/lib/panitia-url";
+import { pickPanitia, type PanitiaUrlMap } from "@/lib/panitia-url";
 import { scrollToElementWhenReady } from "@/lib/scroll-to-element";
 import { PUSAT_SLUG } from "@/lib/tenant";
 import { extractPublicRouteTenant } from "@/lib/tenant-access";
@@ -111,7 +111,7 @@ export function SiteHeader({
 }: {
   account?: React.ReactNode;
   sheetFooter?: React.ReactNode;
-  /** footer_url event settings (WhatsApp panitia), dimuat di server tanpa menahan navbar. */
+  /** Logo dan kontak panitia per tenant aktif. */
   panitiaUrl?: Promise<PanitiaUrlMap>;
   /** Token QR absensi akun yang login (null bila belum login), dimuat di server. */
   qrToken?: Promise<string | null>;
@@ -123,6 +123,7 @@ export function SiteHeader({
   const lenis = useLenis();
   const pathname = usePathname();
   const loggedInTenantSlug = use(tenantSlug ?? DEFAULT_NULL_TENANT);
+  const logoUrl = panitiaUrl ? pickPanitia(use(panitiaUrl), pathname, loggedInTenantSlug).logoUrl : undefined;
   const pathRoute = extractPublicRouteTenant(pathname);
   const activeHomeSlug =
     loggedInTenantSlug ??
@@ -184,15 +185,15 @@ export function SiteHeader({
             href={homeLink}
             onNavigate={() => select("beranda")}
             className="flex min-h-11 min-w-11 shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={EVENT_INFO.name}
+            aria-label={logoUrl ? "Beranda daerah" : EVENT_INFO.name}
           >
             <Image
-              src={EVENT_INFO.logoSrc}
-              alt={EVENT_INFO.logoAlt}
+              src={logoUrl ?? EVENT_INFO.logoSrc}
+              alt={logoUrl ? "Logo acara daerah" : EVENT_INFO.logoAlt}
               width={600}
               height={223}
-              priority
-              className="h-[30px] w-auto object-contain sm:h-9 lg:h-10"
+              preload
+              className="h-[30px] w-auto max-w-36 object-contain object-left sm:h-9 lg:h-10"
             />
           </Link>
         }
@@ -824,7 +825,7 @@ function PanitiaRow({ url, fallbackSlug }: { url: Promise<PanitiaUrlMap>; fallba
   const pathname = usePathname();
   return (
     <SheetRow
-      href={pickPanitiaUrl(use(url), pathname, fallbackSlug)}
+      href={pickPanitia(use(url), pathname, fallbackSlug).href}
       label="Layanan Panitia (WhatsApp)"
       icon={MessageCircle}
       external

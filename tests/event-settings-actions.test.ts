@@ -80,7 +80,7 @@ describe("saveEventSettings authorization and persistence", () => {
     expect(mocks.from).toHaveBeenCalledExactlyOnceWith("event_settings");
     expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ end_date: "2026-12-05", ends_at: null }));
     expect(mocks.eq).toHaveBeenCalledExactlyOnceWith("tenant_id", "bali-tenant");
-    expect(mocks.updateTag).toHaveBeenCalledExactlyOnceWith("event-settings:bali-tenant");
+    expect(mocks.updateTag.mock.calls).toEqual([["event-settings:bali-tenant"], ["event-panitia"]]);
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/bali");
     expect(mocks.revalidatePath).not.toHaveBeenCalledWith("/");
   });

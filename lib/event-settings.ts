@@ -12,6 +12,8 @@ export interface EventSettings {
   endDate: string;
   endsAt: string | null;
   footerUrl: string;
+  logoUrl?: string;
+  whatsappPhotoUrl?: string;
 }
 
 export const DEFAULT_EVENT_SETTINGS: EventSettings = {
@@ -28,6 +30,7 @@ export const DEFAULT_EVENT_SETTINGS: EventSettings = {
 };
 
 export const EVENT_SETTINGS_CACHE_TAG = "event-settings";
+export const PANITIA_CACHE_TAG = "event-panitia";
 export function eventSettingsTag(tenantId: string): string {
   return `${EVENT_SETTINGS_CACHE_TAG}:${tenantId}`;
 }

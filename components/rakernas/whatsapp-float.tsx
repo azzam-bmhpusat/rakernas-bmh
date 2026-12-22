@@ -3,13 +3,35 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { pickPanitiaUrl, type PanitiaUrlMap } from "@/lib/panitia-url";
+import { pickPanitia, type PanitiaUrlMap } from "@/lib/panitia-url";
 import { WhatsAppIcon } from "@/components/icons/whatsapp-icon";
 import { cn } from "cn";
 
 const LOGO_MS = 2000;
 const IMAGE_MS = 1000;
 const POPUP_SRC = "/whatsapp-popup.jpeg";
+
+/** Pratinjau di Pengaturan memakai potongan lingkaran yang sama dengan tombol publik. */
+export function WhatsAppPhoto({ src }: { src?: string }) {
+  return (
+    <>
+      <span className="absolute inset-0 overflow-hidden rounded-full ring-2 ring-white">
+        <Image
+          src={src ?? POPUP_SRC}
+          alt=""
+          fill
+          sizes="64px"
+          loading="eager"
+          unoptimized={src?.startsWith("blob:")}
+          className={cn("object-cover", !src && "origin-[45%_37%] scale-[1.8] object-[45%_30%]")}
+        />
+      </span>
+      <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-brand-green text-white ring-2 ring-white">
+        <WhatsAppIcon className="size-3" />
+      </span>
+    </>
+  );
+}
 
 /** Pesan pembuka untuk penanggung jawab acara; bagian "..." diisi sendiri oleh pengunjung. */
 export const WHATSAPP_TEMPLATE = [
@@ -56,7 +78,11 @@ export function WhatsAppFloat({
   hrefs: PanitiaUrlMap;
   fallbackSlug?: string | null;
 }) {
-  const href = pickPanitiaUrl(hrefs, usePathname(), fallbackSlug);
+  const pathname = usePathname();
+  const { href, whatsappPhotoUrl } = pickPanitia(hrefs, pathname, fallbackSlug);
+  const template = /^\/[^/]+\/form\/?$/.test(pathname)
+    ? WHATSAPP_TEMPLATE.replace("Rakernas", "Rakerwil")
+    : WHATSAPP_TEMPLATE;
   const [showImage, setShowImage] = useState(false);
 
   useEffect(() => {
@@ -69,7 +95,7 @@ export function WhatsAppFloat({
 
   return (
     <a
-      href={withWhatsAppTemplate(href)}
+      href={withWhatsAppTemplate(href, template)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Hubungi panitia via WhatsApp"
@@ -93,20 +119,7 @@ export function WhatsAppFloat({
           showImage ? "scale-100 opacity-100" : "scale-90 opacity-0 motion-reduce:scale-100",
         )}
       >
-        <span className="absolute inset-0 overflow-hidden rounded-full ring-2 ring-white">
-          <Image
-            src={POPUP_SRC}
-            alt=""
-            fill
-            sizes="64px"
-            loading="eager"
-            className="origin-[45%_37%] scale-[1.8] object-cover object-[45%_30%]"
-          />
-        </span>
-        {/* Badge WhatsApp mini di pojok kanan bawah */}
-        <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-brand-green text-white ring-2 ring-white">
-          <WhatsAppIcon className="size-3" />
-        </span>
+        <WhatsAppPhoto src={whatsappPhotoUrl} />
       </span>
     </a>
   );

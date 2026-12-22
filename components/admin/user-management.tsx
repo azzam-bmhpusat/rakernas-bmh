@@ -1111,11 +1111,13 @@ function PasswordField({
   value,
   onChange,
   optional,
+  regionalDefault = false,
 }: {
   id: string;
   value: string;
   onChange: (v: string) => void;
   optional?: boolean;
+  regionalDefault?: boolean;
 }) {
   const [shown, setShown] = useState(false);
   const copy = async () => {
@@ -1129,7 +1131,7 @@ function PasswordField({
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id} className="text-xs font-semibold text-primary">
-        {optional ? "Kata sandi baru (opsional)" : "Kata sandi"}
+        {regionalDefault ? "Kata sandi khusus (opsional)" : optional ? "Kata sandi baru (opsional)" : "Kata sandi"}
       </Label>
       <div className="flex gap-2">
         <Input
@@ -1138,7 +1140,7 @@ function PasswordField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           autoComplete="new-password"
-          placeholder={optional ? "Kosongkan bila tidak diubah" : "Minimal 8 karakter"}
+          placeholder={regionalDefault ? "Kosongkan untuk memakai kata sandi Rakerwil" : optional ? "Kosongkan bila tidak diubah" : "Minimal 8 karakter"}
           className="h-11 rounded-xl border-line font-mono text-sm focus-visible:ring-ring"
         />
         <Button type="button" variant="outline" size="icon" className="size-11 shrink-0 rounded-xl" onClick={() => setShown((s) => !s)} aria-label={shown ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}>
@@ -1390,7 +1392,12 @@ function CreateUserDialog({
               <RoleChoice value={roles.includes(role) ? role : DEFAULT_ROLE} onChange={setRole} roles={roles} />
             </div>
           </div>
-          <PasswordField id="new-user-password" value={password} onChange={setPassword} />
+          <PasswordField
+            id="new-user-password"
+            value={password}
+            onChange={setPassword}
+            regionalDefault={targetTenant?.isPusat === false && role === "peserta"}
+          />
           <SectionTitle>Data Profil</SectionTitle>
           <ProfileFields idPrefix="new-user" value={profile} onChange={setProfile} disabled={isPending} isDaerah={targetTenant?.isPusat === false} />
           <DialogFooter className={dialogFooterClassName}>
@@ -1684,8 +1691,11 @@ function ImportUsersDialog({
               Import User dari Excel {resolvedTenant ? `(${resolvedTenant.nama})` : ""}
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-ink-muted">
-              Unduh template, isi satu user per baris (Email dan Password wajib), lalu unggah file .xlsx. Baris yang gagal
-              tidak membatalkan baris lain.
+              Unduh template, isi satu pengguna per baris, lalu unggah file .xlsx.{" "}
+              {resolvedTenant?.isPusat === false
+                ? "Email wajib. Kosongkan Password peserta untuk memakai kata sandi bawaan Rakerwil. Password admin wajib diisi."
+                : "Email dan Password wajib diisi."}{" "}
+              Baris yang gagal tidak membatalkan baris lain.
             </DialogDescription>
           </DialogHeader>
           {isSuperAdmin && isAllScope && tenants.length > 0 && (

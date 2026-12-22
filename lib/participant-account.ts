@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { nextParticipantEmail } from "./participant-email";
 import type { UserRole } from "./user-schema";
 
@@ -88,4 +88,70 @@ export async function createParticipantAccount(
       : { ok: false, error: profileError.message, code: "profile" };
   }
   return { ok: true, id: created.id, email };
+}
+
+// Hanya dipakai di server. Metadata Auth menyimpan status saja.
+export const RAKERWIL_PASSWORD = "rakerwil2027";
+const RAKERWIL_DEFAULT = "default-2027";
+
+export function regionalPasswordMetadata(password: string) {
+  return { rakerwil_password: password === RAKERWIL_PASSWORD ? RAKERWIL_DEFAULT : "custom" };
+}
+
+export function resolveInitialPassword(password: string, role: UserRole, isPusat: boolean) {
+  if (isPusat || role !== "peserta") return password;
+  // Berkas impor lama bisa masih mencantumkan kata sandi bawaan Rakernas.
+  return password === "" || password === DEFAULT_PARTICIPANT_PASSWORD ? RAKERWIL_PASSWORD : password;
+}
+
+/** Profil dan tenant sudah disaring pada saat penyimpanan. Jangan percaya user_metadata atau data dari browser. */
+export function usesRakerwilDefault(user: User, tenantId: string) {
+  return user.app_metadata?.tenant_id === tenantId &&
+    user.app_metadata?.rakerwil_password === RAKERWIL_DEFAULT;
+}
+
+/** Data hasil verifikasi admin. Waktu Auth harus masih sama saat pembaruan dijalankan. */
+export interface VerifiedRegionalAccount {
+  id: string;
+  tenantId: string;
+  authUpdatedAt: string;
+  verifiedOldDefault: true;
+}
+
+export async function migrateVerifiedRegionalAccount(
+  db: SupabaseClient,
+  verified: VerifiedRegionalAccount,
+  apply: boolean
+): Promise<"skipped" | "eligible" | "updated" | "failed"> {
+  if (verified.verifiedOldDefault !== true || !verified.authUpdatedAt) return "skipped";
+  const { id, tenantId } = verified;
+  const { data: profile, error } = await db
+    .from("profiles")
+    .select("id, tenants!inner(is_pusat)")
+    .eq("id", id)
+    .eq("role", "peserta")
+    .eq("tenant_id", tenantId)
+    .eq("tenants.is_pusat", false)
+    .eq("tenants.is_active", true)
+    .maybeSingle();
+  if (error) return "failed";
+  if (!profile) return "skipped";
+
+  const { data, error: lookupError } = await db.auth.admin.getUserById(id);
+  if (lookupError || !data.user) return "failed";
+  const user = data.user;
+  if (
+    user.id !== id || user.updated_at !== verified.authUpdatedAt ||
+    user.app_metadata.tenant_id !== tenantId || user.app_metadata.rakerwil_password != null ||
+    (user.banned_until && Date.parse(user.banned_until) > Date.now())
+  ) return "skipped";
+  if (!apply) return "eligible";
+
+  const result = await db.auth.admin.updateUserById(id, {
+    password: RAKERWIL_PASSWORD,
+    app_metadata: regionalPasswordMetadata(RAKERWIL_PASSWORD),
+  });
+  return !result.error && result.data.user && usesRakerwilDefault(result.data.user, tenantId)
+    ? "updated"
+    : "failed";
 }

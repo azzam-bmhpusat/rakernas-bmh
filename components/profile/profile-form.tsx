@@ -248,7 +248,13 @@ export function ProfileFields({
 
   return (
     <>
-      <Section step={firstStep} title="Data Peserta" description="Ditampilkan pada daftar peserta Rakernas.">
+      <Section
+        step={firstStep}
+        title="Data Peserta"
+        description={isDaerah && lockedEmail !== undefined
+          ? "Ditampilkan pada daftar peserta Rakerwil."
+          : "Ditampilkan pada daftar peserta Rakernas."}
+      >
         <div className="grid gap-4 md:grid-cols-2">
           {(profileEmail !== undefined || lockedEmail !== undefined) && (
             <div className="md:col-span-2">

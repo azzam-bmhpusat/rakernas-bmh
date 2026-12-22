@@ -1,16 +1,16 @@
 import { PUSAT_SLUG } from "@/lib/tenant";
+import { extractPublicRouteTenant } from "@/lib/tenant-access";
 
-/** Peta slug daerah -> tautan WhatsApp panitia (footer_url event settings daerah itu). */
-export type PanitiaUrlMap = Record<string, string>;
+type Panitia = { href: string; logoUrl?: string; whatsappPhotoUrl?: string };
+export type PanitiaUrlMap = Record<string, Panitia>;
 
-/** Tautan panitia untuk halaman saat ini: segmen pertama path = slug daerah; jika tidak ada, gunakan tenant user yang login, lalu BMH Pusat. */
-export function pickPanitiaUrl(
+/** Rute eksplisit menentukan tenant. Hanya halaman bersama yang mengikuti akun. */
+export function pickPanitia(
   map: PanitiaUrlMap,
   pathname: string | null | undefined,
   fallbackSlug?: string | null
-): string {
-  const slug = (pathname ?? "/").split("/")[1]?.toLowerCase() ?? "";
-  if (slug && map[slug]) return map[slug];
-  if (fallbackSlug && map[fallbackSlug]) return map[fallbackSlug];
-  return map[PUSAT_SLUG] ?? "";
+): Panitia {
+  const slug = extractPublicRouteTenant(pathname ?? "/")?.targetSlug ?? fallbackSlug ?? PUSAT_SLUG;
+  // Jangan mewariskan foto atau logo Pusat jika data daerah tidak tersedia.
+  return Object.hasOwn(map, slug) ? map[slug] : { href: map[PUSAT_SLUG]?.href ?? "" };
 }

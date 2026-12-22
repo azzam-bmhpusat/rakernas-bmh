@@ -3,7 +3,7 @@
 import { AdminPage } from "@/components/motion/admin-motion";
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, ExternalLink, Link2, LoaderCircle, MapPin, Save } from "lucide-react";
+import { CalendarClock, ExternalLink, ImageIcon, Link2, LoaderCircle, MapPin, Save } from "lucide-react";
 import { toast } from "sonner";
 import { saveEventSettings } from "@/app/(admin)/pengaturan/actions";
 import type { EventSettings } from "@/lib/event-settings";
@@ -16,11 +16,15 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { EventImageField, type ImageDraft } from "./event-image-field";
 
 interface Props {
   initialSettings: EventSettings;
   loadError?: string | null;
   tenantName?: string;
+  tenantId: string;
+  isPusat?: boolean;
+  isAllScope?: boolean;
   homeHref?: string;
 }
 
@@ -28,9 +32,14 @@ export function EventSettingsForm({
   initialSettings,
   loadError,
   tenantName = "BMH Pusat",
+  tenantId,
+  isPusat = true,
+  isAllScope = false,
   homeHref = "/",
 }: Props) {
   const [values, setValues] = useState(() => toEventSettingsForm(initialSettings));
+  const [logo, setLogo] = useState<ImageDraft>();
+  const [photo, setPhoto] = useState<ImageDraft>();
   const [errors, setErrors] = useState<EventSettingsFieldErrors>({});
   const [feedback, setFeedback] = useState<{ success: boolean; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -98,7 +107,15 @@ export function EventSettingsForm({
     setFeedback(null);
     startTransition(async () => {
       try {
-        const result = await saveEventSettings(values);
+        const images = new FormData();
+        images.set("tenantId", tenantId);
+        if (logo !== undefined) images.set("logo", logo?.file ?? "reset");
+        if (photo !== undefined) images.set("whatsapp", photo?.file ?? "reset");
+        const initial = toEventSettingsForm(initialSettings);
+        if (Object.entries(initial).every(([key, value]) => values[key as keyof EventSettingsFormValues] === value)) {
+          images.set("imagesOnly", "1");
+        }
+        const result = await saveEventSettings(values, images);
         if (!result.success) {
           setErrors(result.fieldErrors ?? {});
           setFeedback({ success: false, text: result.error });
@@ -106,6 +123,8 @@ export function EventSettingsForm({
           return;
         }
         setValues(toEventSettingsForm(result.settings));
+        setLogo(undefined);
+        setPhoto(undefined);
         const text = "Pengaturan berhasil disimpan. Muat ulang beranda untuk melihat perubahan.";
         setFeedback({ success: true, text });
         toast.success(text);
@@ -123,7 +142,8 @@ export function EventSettingsForm({
       <div className="space-y-2">
         <Badge variant="secondary">{tenantName}</Badge>
         <h1 className="font-heading text-2xl font-semibold text-primary md:text-3xl">Pengaturan Acara</h1>
-        <p className="text-sm text-muted-foreground">Atur nama acara, lokasi, tautan penyelenggara, dan jadwal yang ditampilkan di beranda {tenantName}.</p>
+        <p className="text-sm text-muted-foreground">Atur identitas acara, lokasi, WhatsApp panitia, dan jadwal yang ditampilkan di beranda {tenantName}.</p>
+        {isAllScope && <p className="text-sm text-muted-foreground">Pilih satu daerah atau BMH Pusat di menu tenant untuk mengubah gambar.</p>}
       </div>
       {loadError && (
         <Card className="border-destructive/40">
@@ -134,6 +154,18 @@ export function EventSettingsForm({
         </Card>
       )}
       <fieldset disabled={isPending || Boolean(loadError)} className="min-w-0 space-y-6 disabled:opacity-70">
+        {!isPusat && !isAllScope && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><ImageIcon className="size-5 text-primary" />Logo acara</CardTitle>
+              <CardDescription>Satu logo untuk navbar, footer, formulir, dan layar verifikasi QR {tenantName}.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <EventImageField kind="logo" savedUrl={initialSettings.logoUrl} draft={logo}
+                onChange={(draft) => { setLogo(draft); setFeedback(null); }} />
+            </CardContent>
+          </Card>
+        )}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><MapPin className="size-5 text-primary" />Identitas &amp; Lokasi acara</CardTitle>
@@ -163,8 +195,17 @@ export function EventSettingsForm({
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Link2 className="size-5 text-primary" />WhatsApp Panitia</CardTitle><CardDescription>Dipakai tombol “Hubungi Panitia” di footer, navbar, dan popup WhatsApp untuk daerah ini.</CardDescription></CardHeader>
-          <CardContent className="space-y-2"><Label htmlFor="footerUrl">Tautan WhatsApp panitia</Label><Input {...fieldProps("footerUrl")} type="url" placeholder="https://wa.me/6281234567890" />{fieldError("footerUrl")}</CardContent>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Link2 className="size-5 text-primary" />WhatsApp Panitia</CardTitle><CardDescription>Tautan ini dipakai tombol “Hubungi Panitia” di footer, navbar, dan popup WhatsApp {tenantName}.</CardDescription></CardHeader>
+          <CardContent className="space-y-5">
+            <div className="space-y-2"><Label htmlFor="footerUrl">Tautan WhatsApp panitia</Label><Input {...fieldProps("footerUrl")} type="url" placeholder="https://wa.me/6281234567890" />{fieldError("footerUrl")}</div>
+            {!isAllScope && (
+              <>
+                <Separator />
+                <EventImageField kind="whatsapp" savedUrl={initialSettings.whatsappPhotoUrl} draft={photo}
+                  onChange={(draft) => { setPhoto(draft); setFeedback(null); }} />
+              </>
+            )}
+          </CardContent>
         </Card>
         <Card>
           <CardHeader>

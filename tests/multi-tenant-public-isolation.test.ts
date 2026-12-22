@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   },
   adminProfiles: new Map<string, { id: string; tenant_id: string; role: string; email: string; nama: string; perwakilan_daerah: string | null }>(),
   updateCalls: [] as Array<{ id: string; values: Record<string, unknown> }>,
+  getUserById: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({
@@ -65,6 +66,7 @@ vi.mock("@/lib/tenant-server", () => ({
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
+    auth: { admin: { getUserById: mocks.getUserById } },
     from: (table: string) => {
       if (table !== "profiles") {
         return {
@@ -297,6 +299,45 @@ describe("GET /api/guests/search tenant isolation", () => {
 });
 
 describe("app/(site)/form/actions.ts tenant isolation & regional schema", () => {
+  function regionalForm() {
+    const fd = new FormData();
+    fd.set("id", ACEH_PESERTA_ID);
+    fd.set("role", "peserta");
+    fd.set("daerahSlug", "aceh");
+    fd.set("jabatan", "Ketua Perwakilan");
+    fd.set("no_whatsapp", "081234567890");
+    fd.set("regionalPassword", "diabaikan");
+    return fd;
+  }
+
+  it.each([
+    ["default-2027", "aceh", true],
+    ["custom", "aceh", false],
+    [undefined, "aceh", false],
+    ["default-2027", "bali", false],
+  ] as const)("hanya memberi sandi bawaan terverifikasi (%s, %s)", async (status, slug, show) => {
+    const tenant_id = mocks.tenants.get(slug)!.id;
+    mocks.getUserById.mockResolvedValueOnce({
+      data: { user: {
+        id: ACEH_PESERTA_ID,
+        email: "peserta@aceh.bmh.or.id",
+        app_metadata: { tenant_id, rakerwil_password: status },
+        user_metadata: { rakerwil_password: "default-2027" },
+      } },
+      error: null,
+    });
+    const result = await submitParticipantForm(null, regionalForm());
+    expect(result.success).toBe(true);
+    expect(result.regionalPassword).toBe(show ? "rakerwil2027" : undefined);
+  });
+
+  it("tetap sukses tanpa sandi saat pembacaan Auth gagal", async () => {
+    mocks.getUserById.mockRejectedValueOnce(new Error("Auth offline"));
+    expect(await submitParticipantForm(null, regionalForm())).toEqual({
+      success: true, email: "peserta@aceh.bmh.or.id",
+    });
+  });
+
   it("menolak loadParticipant & submitParticipantForm lintas tenant (anti-IDOR)", async () => {
     const loadWrong = await loadParticipant(BALI_PESERTA_ID, "peserta", "aceh");
     expect(loadWrong.success).toBe(false);
@@ -313,14 +354,8 @@ describe("app/(site)/form/actions.ts tenant isolation & regional schema", () => 
   });
 
   it("mengizinkan submit form peserta daerah tanpa ukuran_baju & rencana_kedatangan", async () => {
-    const fd = new FormData();
-    fd.set("id", ACEH_PESERTA_ID);
-    fd.set("role", "peserta");
-    fd.set("daerahSlug", "aceh");
-    fd.set("jabatan", "Ketua Perwakilan");
-    fd.set("no_whatsapp", "081234567890");
-
-    const ok = await submitParticipantForm(null, fd);
+    mocks.getUserById.mockResolvedValueOnce({ data: { user: null }, error: null });
+    const ok = await submitParticipantForm(null, regionalForm());
     expect(ok).toEqual({ success: true, email: "peserta@aceh.bmh.or.id" });
     expect(mocks.updateCalls).toEqual([
       {

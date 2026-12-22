@@ -18,7 +18,7 @@ const yearOf = (instant: string) =>
   new Intl.DateTimeFormat("id-ID", { year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(instant));
 
 /* Pangkas ruang transparan vertikal agar logo putih-emas tetap terbaca. */
-const footerLogo = (
+const defaultFooterLogo = (
   <Image
     src={FOOTER_DATA.logoSrc}
     alt={FOOTER_DATA.logoAlt}
@@ -36,6 +36,7 @@ export function SiteFooter({
   showNav = true,
   homePath = "/",
   isDaerah = false,
+  rakerwilForm = false,
 }: {
   className?: string;
   contentClassName?: string;
@@ -43,6 +44,7 @@ export function SiteFooter({
   showNav?: boolean;
   homePath?: string;
   isDaerah?: boolean;
+  rakerwilForm?: boolean;
 } = {}) {
   const footerLinks = FOOTER_LINKS.filter((item) => !(isDaerah && item.href === "/peraturan-acara")).map((item) => {
     if (item.href === "/") return { ...item, href: homePath };
@@ -51,7 +53,13 @@ export function SiteFooter({
     }
     return item;
   });
-  const brandTitle = isDaerah ? (settings.eventName ?? EVENT_INFO.title) : EVENT_INFO.title;
+  const title = isDaerah ? (settings.eventName ?? EVENT_INFO.title) : EVENT_INFO.title;
+  const brandTitle = rakerwilForm ? title.replace(/\b(?:Rakernas|Rapat Kerja Nasional)\b/gi, "Rakerwil") : title;
+  const committee = rakerwilForm ? "Panitia Rakerwil" : FOOTER_DATA.committee.label;
+  const eventName = rakerwilForm ? "Rakerwil BMH" : EVENT_INFO.name;
+  const footerLogo = settings.logoUrl ? (
+    <Image src={settings.logoUrl} alt={`Logo ${settings.eventName ?? brandTitle}`} fill sizes="144px" className="object-contain object-left" />
+  ) : defaultFooterLogo;
 
   return (
     <footer
@@ -76,7 +84,20 @@ export function SiteFooter({
         <div className="grid gap-10 md:grid-cols-2 md:gap-x-10 md:gap-y-12 lg:grid-cols-12 lg:gap-8">
           {/* Brand */}
           <div className="md:col-span-2 lg:col-span-5">
-            {showNav ? (
+            {rakerwilForm ? (
+              <div className="flex items-center gap-2">
+                <Image
+                  src={settings.logoUrl ?? "/no-bg-white-logo.png"}
+                  alt={settings.logoUrl ? `Logo ${brandTitle}` : "Logo BMH"}
+                  width={settings.logoUrl ? 108 : 32}
+                  height={40}
+                  className="h-10 w-auto max-w-28 object-contain"
+                />
+                <span className="font-heading text-sm leading-tight font-extrabold uppercase">
+                  Rakerwil<br />BMH <span className="text-brand-gold">2027</span>
+                </span>
+              </div>
+            ) : showNav ? (
               <Link
                 href={homePath}
                 aria-label={`${brandTitle} — kembali ke beranda`}
@@ -157,7 +178,7 @@ export function SiteFooter({
                 href={settings.footerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Hubungi ${FOOTER_DATA.committee.label} (tab baru)`}
+                aria-label={`Hubungi ${committee} (tab baru)`}
                 className={cn(
                   "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border border-white/25 px-4 text-[15px] font-semibold text-white transition-colors hover:border-white/50 hover:bg-white/10",
                   focusRing,
@@ -173,7 +194,7 @@ export function SiteFooter({
         {/* Bar bawah */}
         <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs text-white/60 md:flex-row md:items-center md:justify-between md:pr-20 md:text-[13px]">
           <p>
-            © {yearOf(settings.startsAt)} {EVENT_INFO.name}. Seluruh hak cipta dilindungi. ·{" "}
+            © {yearOf(settings.startsAt)} {eventName}. Seluruh hak cipta dilindungi. ·{" "}
             <Link
               href="/kebijakan-privasi"
               className={cn("rounded font-semibold text-white/85 underline-offset-4 hover:text-white hover:underline", focusRing)}
@@ -189,7 +210,7 @@ export function SiteFooter({
               rel="noopener noreferrer"
               className={cn("rounded font-semibold text-brand-gold-soft underline-offset-4 hover:text-white hover:underline", focusRing)}
             >
-              {FOOTER_DATA.committee.label}
+              {committee}
             </a>
             {" · "}
             <a

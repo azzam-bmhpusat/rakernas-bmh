@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getEventSettings } from "@/lib/event-settings-server";
 import { getAdminContext } from "@/lib/auth/admin-context";
 import { qrVerifyChannel } from "@/lib/qr-verification";
 import { VerificationBoard } from "@/components/admin/verifikasi/verification-board";
@@ -22,14 +22,14 @@ async function VerifikasiLoader() {
     ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja Nasional BMH 2027"
     : `Rapat Kerja ${activeTenant.nama}`;
 
-  const { data } = await createAdminClient()
-    .from("event_settings")
-    .select("event_name")
-    .eq("tenant_id", activeTenant.id)
-    .maybeSingle();
-
-  const eventName = (data?.event_name as string | undefined) || fallbackName;
-  return <VerificationBoard eventName={eventName} channelName={qrVerifyChannel(activeTenant.slug)} />;
+  const settings = await getEventSettings(activeTenant.id);
+  return (
+    <VerificationBoard
+      eventName={settings.eventName || fallbackName}
+      logoUrl={activeTenant.isPusat ? undefined : settings.logoUrl}
+      channelName={qrVerifyChannel(activeTenant.slug)}
+    />
+  );
 }
 
 /** Layar videotron: identitas + foto peserta tampil realtime setiap admin men-scan QR. */
