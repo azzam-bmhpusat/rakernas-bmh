@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: {
       absolute: SITE_METADATA.title,
     },
-    description: `${EVENT_INFO.title}. ${formatEventDateRange(settings.startsAt)} di ${settings.venueName}. ${settings.venueAddress}`,
+    description: `${EVENT_INFO.title}. ${formatEventDateRange(settings)} di ${settings.venueName}. ${settings.venueAddress}`,
     // Preview link: hanya judul + tema (tanpa tanggal/lokasi)
     ...buildSocialMetadata({ path: "/" }),
   };
@@ -50,7 +50,7 @@ export default async function HomePage() {
           className="bg-surface scroll-mt-20 py-11 lg:py-[88px]"
           aria-label="Hitung Mundur Acara"
         >
-          <Reveal><CountdownSection target={settings.startsAt} endsAt={settings.endsAt} /></Reveal>
+          <Reveal><CountdownSection target={settings.startsAt} endDate={settings.endDate} endsAt={settings.endsAt} /></Reveal>
         </section>
 
         {/* S3 — Rundown Acara */}
@@ -61,7 +61,7 @@ export default async function HomePage() {
         >
           <Reveal>
             <Suspense fallback={<RundownSkeleton />}>
-              <RundownSlot startsAt={settings.startsAt} />
+              <RundownSlot startsAt={settings.startsAt} endDate={settings.endDate} />
             </Suspense>
           </Reveal>
         </section>

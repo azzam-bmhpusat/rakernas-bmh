@@ -7,13 +7,11 @@ import { ChevronDown } from "lucide-react";
 import { RUNDOWN_DATA, type RundownItem } from "@/content/rakernas";
 import type { RundownDayView } from "@/lib/content/schema";
 import {
-  DEFAULT_EVENT_SETTINGS,
   addCalendarDays,
   formatEventDay,
-  getEventDays,
   toWibDateTime,
 } from "@/lib/event-settings";
-import { parseRundownTitle } from "@/lib/rakernas-helpers";
+import { getDefaultRundownDays, parseRundownTitle } from "@/lib/rakernas-helpers";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
@@ -64,16 +62,18 @@ function formatDayMeta(dateStr: string) {
 }
 
 export function RundownSection({
-  startsAt = DEFAULT_EVENT_SETTINGS.startsAt,
+  startsAt,
+  endDate,
   days,
   subtitle,
   eyebrow = "Jadwal Kegiatan",
 }: {
-  startsAt?: string;
+  startsAt: string;
+  endDate: string;
   days?: RundownDayView[];
   subtitle?: string;
   eyebrow?: string;
-} = {}) {
+}) {
   const daysConfig: DayTabConfig[] = useMemo(() => {
     if (days !== undefined) {
       const baseDate = toWibDateTime(startsAt).slice(0, 10);
@@ -92,20 +92,19 @@ export function RundownSection({
       });
     }
 
-    return getEventDays(startsAt).map((dateStr, index) => {
-      const staticKey = `hari${index + 1}` as "hari1" | "hari2" | "hari3";
+    return getDefaultRundownDays(startsAt, endDate).map(({ key, dateStr }, index) => {
       const meta = formatDayMeta(dateStr);
       return {
-        key: staticKey,
+        key,
         dayNumber: index + 1,
         label: `Hari ${index + 1}`,
         dateStr,
         sublabel: meta.sublabel,
         compactLabel: meta.compactLabel,
-        items: RUNDOWN_DATA[staticKey],
+        items: RUNDOWN_DATA[key],
       };
     });
-  }, [days, startsAt]);
+  }, [days, startsAt, endDate]);
 
   const fallbackKey = daysConfig[0]?.key ?? "hari1";
 
@@ -153,7 +152,7 @@ export function RundownSection({
   const resolvedSubtitle =
     subtitle ??
     (days === undefined
-      ? "Jadwal lengkap tiga hari kegiatan Rapat Kerja Nasional BMH 2027"
+      ? "Jadwal kegiatan Rapat Kerja Nasional BMH 2027"
       : `Jadwal lengkap ${daysConfig.length} hari kegiatan`);
 
   return (

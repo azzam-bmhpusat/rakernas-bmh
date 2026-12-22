@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Dashboard Rakernas BMH</title>
+<style>
+  :root {
+    --green: #39BA87;
+    --gold: #FEB738;
+    --deep: #095046;
+    --night: color-mix(in oklab, var(--deep) 78%, black);
+    --ink: color-mix(in oklab, var(--deep) 72%, black);
+    --muted: color-mix(in oklab, var(--deep) 62%, white);
+    --page: color-mix(in oklab, var(--green) 7%, white);
+    --line: color-mix(in oklab, var(--deep) 12%, white);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; padding: 24px; }
+  main { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+  h1, h2 { font-size: 16px; line-height: 1.3; }
+  ul { list-style: none; }
+
+  header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand img { width: 40px; height: 40px; object-fit: contain; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+  nav span { padding: 8px 14px; border-radius: 10px; color: var(--muted); }
+  nav [aria-current] { background: var(--deep); color: #fff; }
+  .sample { font-size: 12px; font-weight: 600; background: var(--gold); border-radius: 8px; padding: 6px 10px; }
+
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .dark { background: var(--night); border-color: var(--night); color: #fff; }
+  .dark .muted { color: color-mix(in oklab, var(--green) 25%, white); }
+  .muted { color: var(--muted); font-size: 12px; }
+
+  .stat { grid-column: span 3; display: flex; flex-direction: column; gap: 6px; }
+  .big { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .spark { width: 100%; height: 64px; }
+  .spark .area { fill: var(--c); opacity: .14; }
+  .spark .stroke { fill: none; stroke: var(--c); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips span { font-size: 12px; background: var(--page); border-radius: 8px; padding: 4px 8px; }
+
+  .meter { height: 6px; border-radius: 99px; background: color-mix(in oklab, currentColor 14%, transparent); overflow: hidden; }
+  .meter i { display: block; height: 100%; width: var(--w); background: var(--fill, var(--green)); border-radius: inherit; }
+  .sessions { display: grid; gap: 12px; margin-top: 14px; }
+  .row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+
+  .toolbar { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+  .toolbar input, .toolbar select { font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .toolbar input { flex: 1 1 260px; }
+
+  .list { grid-column: span 5; grid-row: span 2; }
+  .list ul { display: grid; gap: 16px; margin-top: 18px; }
+  .chart { grid-column: span 7; }
+  .legend { display: flex; gap: 14px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+  .bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; height: 200px; margin-top: 16px; }
+  .bars div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .bars span { flex: 1; width: 100%; max-width: 38px; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; }
+  .bars b { display: block; border-radius: 8px; height: var(--h); background: var(--deep); }
+  .bars b + b { background: color-mix(in oklab, var(--green) 55%, white); }
+  .top { grid-column: span 4; }
+  .feed { grid-column: span 3; }
+  .top ul, .feed ul { display: grid; gap: 14px; margin-top: 14px; }
+  .feed li { border-left: 3px solid var(--gold); padding-left: 10px; }
+
+  @media (max-width: 1000px) {
+    .stat, .top, .feed { grid-column: span 6; }
+    .list, .chart { grid-column: 1 / -1; grid-row: auto; }
+  }
+  @media (max-width: 640px) {
+    body { padding: 12px; }
+    .stat, .top, .feed { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <img src="/logo-rakernas-mark.png" alt="">
+      <h1>Rakernas BMH</h1>
+    </div>
+    <nav aria-label="Menu utama">
+      <span aria-current="page">Dashboard</span><span>Rekap</span><span>Sesi</span><span>Kamar Hotel</span><span>Rundown</span><span>Materi</span>
+    </nav>
+    <p class="sample">Data contoh</p>
+  </header>
+
+  <section class="card stat" style="--c: var(--green)">
+    <h2>Peserta Terdaftar</h2>
+    <p class="big">480</p>
+    <p class="muted">akun di semua wilayah</p>
+    <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Pendaftaran naik dari waktu ke waktu">
+      <path class="area" d="M0 36 L17 30 L33 31 L50 22 L67 18 L83 10 L100 6 V40 H0Z"/>
+      <path class="stroke" d="M0 36 L17 30 L33 31 L50 22 L67 18 L83 10 L100 6"/>
+    </svg>
+    <div class="chips"><span>Pusat: 62</span><span>Daerah: 418</span></div>
+  </section>
+
+  <section class="card stat" style="--c: var(--deep)">
+    <h2>Presensi</h2>
+    <p class="big">1.326</p>
+    <p class="muted">1.290 terdaftar, 36 walk-in</p>
+    <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Presensi memuncak di pertengahan acara">
+      <path class="area" d="M0 30 L17 16 L33 24 L50 8 L67 14 L83 20 L100 12 V40 H0Z"/>
+      <path class="stroke" d="M0 30 L17 16 L33 24 L50 8 L67 14 L83 20 L100 12"/>
+    </svg>
+    <div class="chips"><span>Hari 1: 452</span><span>Hari 2: 441</span></div>
+  </section>
+
+  <section class="card stat" style="--c: var(--gold)">
+    <h2>Kamar Hotel</h2>
+    <p class="big">186</p>
+    <p class="muted">kamar, 452 penghuni</p>
+    <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Kamar terisi bertambah lalu stabil">
+      <path class="area" d="M0 38 L17 28 L33 18 L50 12 L67 9 L83 9 L100 8 V40 H0Z"/>
+      <path class="stroke" d="M0 38 L17 28 L33 18 L50 12 L67 9 L83 9 L100 8"/>
+    </svg>
+    <div class="chips"><span>Terisi: 94%</span></div>
+  </section>
+
+  <section class="card dark stat">
+    <h2>Sesi Aktif</h2>
+    <p class="big">412</p>
+    <p class="muted">hadir di sesi aktif</p>
+    <ul class="sessions">
+      <li><div class="row"><span>Pembukaan</span><span>96%</span></div><div class="meter"><i style="--w:96%"></i></div></li>
+      <li><div class="row"><span>Pleno</span><span>91%</span></div><div class="meter"><i style="--w:91%; --fill:var(--gold)"></i></div></li>
+      <li><div class="row"><span>Komisi</span><span>86%</span></div><div class="meter"><i style="--w:86%; --fill:#fff"></i></div></li>
+    </ul>
+  </section>
+
+  <div class="toolbar">
+    <input type="search" placeholder="Cari peserta, daerah, atau sesi" aria-label="Cari">
+    <select aria-label="Wilayah"><option>Semua Daerah</option><option>Pusat</option></select>
+    <select aria-label="Hari"><option>Semua Hari</option><option>Hari 1</option><option>Hari 2</option><option>Hari 3</option></select>
+  </div>
+
+  <section class="card dark list">
+    <h2>Presensi per Sesi</h2>
+    <ul>
+      <li><div class="row"><span>H1 · Pembukaan</span><span>462</span></div><div class="meter"><i style="--w:96%"></i></div></li>
+      <li><div class="row"><span>H1 · Pleno I</span><span>438</span></div><div class="meter"><i style="--w:91%"></i></div></li>
+      <li><div class="row"><span>H1 · Malam Keakraban</span><span>401</span></div><div class="meter"><i style="--w:84%"></i></div></li>
+      <li><div class="row"><span>H2 · Kuliah Subuh</span><span>377</span></div><div class="meter"><i style="--w:79%"></i></div></li>
+      <li><div class="row"><span>H2 · Komisi</span><span>415</span></div><div class="meter"><i style="--w:86%"></i></div></li>
+      <li><div class="row"><span>H2 · Pleno II</span><span>429</span></div><div class="meter"><i style="--w:89%"></i></div></li>
+      <li><div class="row"><span>H3 · Penutupan</span><span>412</span></div><div class="meter"><i style="--w:86%; --fill:var(--gold)"></i></div></li>
+    </ul>
+  </section>
+
+  <section class="card chart">
+    <div class="row">
+      <h2>Kehadiran per Daerah</h2>
+      <p class="muted legend"><span><i style="background:var(--deep)"></i>Belum hadir</span><span><i style="background:color-mix(in oklab, var(--green) 55%, white)"></i>Hadir</span></p>
+    </div>
+    <div class="bars" role="img" aria-label="Contoh kehadiran delapan daerah: Jawa Timur tertinggi, Papua terendah">
+      <div><span><b style="--h:8%"></b><b style="--h:82%"></b></span>Jatim</div>
+      <div><span><b style="--h:12%"></b><b style="--h:70%"></b></span>Jateng</div>
+      <div><span><b style="--h:10%"></b><b style="--h:64%"></b></span>Jabar</div>
+      <div><span><b style="--h:18%"></b><b style="--h:55%"></b></span>Sulsel</div>
+      <div><span><b style="--h:9%"></b><b style="--h:58%"></b></span>Kaltim</div>
+      <div><span><b style="--h:16%"></b><b style="--h:44%"></b></span>Sumut</div>
+      <div><span><b style="--h:14%"></b><b style="--h:38%"></b></span>NTB</div>
+      <div><span><b style="--h:20%"></b><b style="--h:28%"></b></span>Papua</div>
+    </div>
+  </section>
+
+  <section class="card top">
+    <h2>Daerah Teraktif</h2>
+    <ul>
+      <li><div class="row"><span>Jawa Timur</span><span class="muted">91%</span></div><div class="meter"><i style="--w:91%"></i></div></li>
+      <li><div class="row"><span>Kalimantan Timur</span><span class="muted">87%</span></div><div class="meter"><i style="--w:87%"></i></div></li>
+      <li><div class="row"><span>Jawa Tengah</span><span class="muted">85%</span></div><div class="meter"><i style="--w:85%"></i></div></li>
+    </ul>
+  </section>
+
+  <section class="card feed">
+    <h2>Aktivitas Terbaru</h2>
+    <ul>
+      <li>Peserta walk-in dicatat<p class="muted">Jawa Barat · 08.42</p></li>
+      <li>Materi Pleno II diunggah<p class="muted">Pusat · 08.15</p></li>
+      <li>Notula Komisi final<p class="muted">Pusat · 07.50</p></li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

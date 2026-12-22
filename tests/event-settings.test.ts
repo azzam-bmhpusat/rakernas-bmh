@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addCalendarDays, DEFAULT_EVENT_SETTINGS, formatEventDateRange, formatEventOpening, fromWibDateTime, getEventDays, getEventStatus, toWibDateTime } from "@/lib/event-settings";
+import { addCalendarDays, DEFAULT_EVENT_SETTINGS, formatEventDateRange, formatEventOpening, fromWibDateTime, getEventStatus, toWibDateTime } from "@/lib/event-settings";
 import { eventSettingsFormSchema, eventSettingsFromRow, eventSettingsToRow, toEventSettingsForm } from "@/lib/event-settings-validation";
 import { getDefaultDay, getTimeLeft } from "@/lib/rakernas-helpers";
 
@@ -21,6 +21,7 @@ describe("Event settings validation and WIB calendar", () => {
     ["footerUrl", "https://user:password@example.com"], ["footerUrl", "//example.com"], ["footerUrl", "https://example.com/panitia"],
     ["startsAtLocal", "2027-02-29T10:00"], ["startsAtLocal", "2026-12-01T24:00"],
     ["startsAtLocal", "2026-12-01"], ["endTime", "24:00"], ["endTime", "12:60"],
+    ["endDate", ""], ["endDate", "2026-11-30"], ["endDate", "2027-02-29"],
     ["startsAtLocal", "0000-01-01T10:00"], ["startsAtLocal", "9999-12-31T10:00"],
   ])("rejects invalid %s: %s", (field, value) => {
     expect(eventSettingsFormSchema.safeParse({ ...values, [field]: value }).success).toBe(false);
@@ -31,18 +32,46 @@ describe("Event settings validation and WIB calendar", () => {
     expect(result).toMatchObject({ latitude: -90, longitude: 180, venueName: "Aula Baru", footerUrl: "https://wa.me/6281234567890" });
   });
 
-  it("sets the optional finish on the third WIB calendar day across the year boundary", () => {
-    const result = eventSettingsFormSchema.parse({ ...values, startsAtLocal: "2026-12-31T23:30", endTime: "00:15" });
-    expect(result.startsAt).toBe("2026-12-31T16:30:00.000Z");
-    expect(result.endsAt).toBe("2027-01-01T17:15:00.000Z");
-    expect(toEventSettingsForm(result).endTime).toBe("00:15");
-    expect(getEventDays(result.startsAt)).toEqual(["2026-12-31", "2027-01-01", "2027-01-02"]);
+  it.each([
+    ["2026-12-31", "", "2027-01-01T00:00:00+07:00"],
+    ["2026-12-31", "16:30", "2026-12-31T16:30:00+07:00"],
+    ["2027-01-01", "00:00", "2027-01-01T00:00:00+07:00"],
+    ["2027-01-01", "", "2027-01-02T00:00:00+07:00"],
+    ["2027-01-04", "", "2027-01-05T00:00:00+07:00"],
+    ["2027-01-04", "00:15", "2027-01-04T00:15:00+07:00"],
+  ])("round-trips a finish on %s at '%s' and switches status at %s", (endDate, endTime, boundary) => {
+    const form = { ...values, startsAtLocal: "2026-12-31T08:00", endDate, endTime };
+    const settings = eventSettingsFormSchema.parse(form);
+    const row = eventSettingsToRow(settings);
+    expect(row.end_date).toBe(endDate);
+    expect(row.ends_at).toBe(endTime ? new Date(boundary).toISOString() : null);
+    const saved = eventSettingsFromRow(row)!;
+    expect(toEventSettingsForm(saved)).toEqual(form);
+    expect(getEventStatus(saved, Date.parse(boundary) - 1000)).toBe("started");
+    expect(getEventStatus(saved, Date.parse(boundary))).toBe("finished");
   });
 
-  it("rejects corrupt database rows and a finish on a different day", () => {
+  it.each(["00:00", "09:59", "10:00"])("rejects same-day finish at %s for a 10:00 start", (endTime) => {
+    const result = eventSettingsFormSchema.safeParse({ ...values, endDate: "2026-12-01", endTime });
+    expect(result.error?.issues[0].path).toEqual(["endTime"]);
+  });
+
+  it("keeps the old date range until an admin saves an explicit end date", () => {
+    const row = { ...eventSettingsToRow(DEFAULT_EVENT_SETTINGS), end_date: null };
+    const previous = eventSettingsFromRow(row)!;
+    expect(previous.endDate).toBe("2026-12-03");
+    expect(previous.endsAt).toBeNull();
+    const timed = eventSettingsFromRow({ ...row, ends_at: "2026-12-02T18:00:00Z" })!;
+    expect(toEventSettingsForm(timed)).toMatchObject({ endDate: "2026-12-03", endTime: "01:00" });
+    const edited = eventSettingsFormSchema.parse({ ...toEventSettingsForm(previous), endDate: "2026-12-09" });
+    expect(eventSettingsFromRow(eventSettingsToRow(edited))?.endDate).toBe("2026-12-09");
+  });
+
+  it("rejects corrupt database rows and mismatched finish dates", () => {
     const row = eventSettingsToRow(DEFAULT_EVENT_SETTINGS);
     expect(eventSettingsFromRow({ ...row, latitude: null })).toBeNull();
     expect(eventSettingsFromRow({ ...row, starts_at: "invalid" })).toBeNull();
+    expect(eventSettingsFromRow({ ...row, end_date: "2026-11-30" })).toBeNull();
     expect(eventSettingsFromRow({ ...row, ends_at: "2026-12-02T10:00:00+07:00" })).toBeNull();
     expect(eventSettingsFromRow({ ...row, maps_url: "http://example.com" })).toBeNull();
   });
@@ -54,12 +83,13 @@ describe("Event settings validation and WIB calendar", () => {
   });
 
   it.each([
-    ["2026-12-01T10:00:00+07:00", "01–03 Desember 2026"],
-    ["2026-11-30T10:00:00+07:00", "30 November–02 Desember 2026"],
-    ["2026-12-31T10:00:00+07:00", "31 Desember 2026–02 Januari 2027"],
-    ["2028-02-28T10:00:00+07:00", "28 Februari–01 Maret 2028"],
-  ])("formats all three dates for %s", (start, expected) => {
-    expect(formatEventDateRange(start)).toBe(expected);
+    ["2026-11-30T17:00:00Z", "2026-12-01", "01 Desember 2026"],
+    ["2026-12-01T10:00:00+07:00", "2026-12-05", "01–05 Desember 2026"],
+    ["2026-11-30T10:00:00+07:00", "2026-12-02", "30 November–02 Desember 2026"],
+    ["2026-12-31T10:00:00+07:00", "2027-01-01", "31 Desember 2026–01 Januari 2027"],
+    ["2028-02-28T10:00:00+07:00", "2028-03-01", "28 Februari–01 Maret 2028"],
+  ])("formats the selected range from %s to %s", (startsAt, endDate, expected) => {
+    expect(formatEventDateRange({ startsAt, endDate })).toBe(expected);
   });
 
   it("uses WIB at midnight and supports leap days without host timezone assumptions", () => {
@@ -67,16 +97,16 @@ describe("Event settings validation and WIB calendar", () => {
     expect(fromWibDateTime("2028-02-29T00:00")).toBe("2028-02-28T17:00:00.000Z");
     expect(addCalendarDays("2026-02-30", 2)).toBe("");
     expect(formatEventOpening("2027-01-01T17:05:00Z")).toBe("02 Januari 2027, 00.05 WIB");
-    expect(getDefaultDay("2027-01-01T17:00:00Z", "2026-12-31T10:00:00+07:00")).toBe("hari3");
-    expect(getDefaultDay("2027-01-02T17:00:00Z", "2026-12-31T10:00:00+07:00")).toBe("hari1");
+    expect(getDefaultDay("2027-01-01T17:00:00Z", "2026-12-31T10:00:00+07:00", "2027-01-02")).toBe("hari3");
+    expect(getDefaultDay("2027-01-01T17:00:00Z", "2026-12-31T10:00:00+07:00", "2027-01-01")).toBe("hari1");
   });
 
-  it("keeps countdown at zero after start and marks finished only after a configured finish", () => {
+  it("keeps countdown at zero after start and marks finished at the configured time", () => {
     const settings = eventSettingsFormSchema.parse({ ...values, endTime: "17:00" });
     expect(getEventStatus(settings, Date.parse("2026-12-01T02:59:59Z"))).toBe("upcoming");
     expect(getEventStatus(settings, Date.parse(settings.startsAt))).toBe("started");
     expect(getTimeLeft(settings.startsAt, settings.endsAt!).formatted).toEqual({ days: "00", hours: "00", minutes: "00", seconds: "00" });
     expect(getEventStatus(settings, Date.parse(settings.endsAt!))).toBe("finished");
-    expect(getEventStatus({ ...settings, endsAt: null }, Date.parse("2030-01-01"))).toBe("started");
+    expect(getEventStatus({ ...settings, endsAt: null }, Date.parse("2030-01-01"))).toBe("finished");
   });
 });

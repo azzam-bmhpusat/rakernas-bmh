@@ -6,6 +6,7 @@ vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), from: vi.fn(), update: vi.fn(), eq: vi.fn(), select: vi.fn(), single: vi.fn(), updateTag: vi.fn(), revalidatePath: vi.fn(), redirect: vi.fn() }));
 const PUSAT = { id: "pusat-tenant", slug: "pusat", nama: "BMH Pusat (Nasional)", kota: "Jakarta", isPusat: true, isActive: true };
+const activeTenant = vi.fn(() => PUSAT);
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc, from: mocks.from }) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: mocks.from }) }));
 vi.mock("@/lib/auth/admin-context", () => ({
@@ -14,7 +15,8 @@ vi.mock("@/lib/auth/admin-context", () => ({
     if (error || !user) return null;
     const { data: ok } = await mocks.rpc("is_admin");
     if (!ok) return null;
-    return { user, isSuperAdmin: true, ownTenant: PUSAT, activeTenant: PUSAT, activeTenantId: PUSAT.id, isAllScope: false, allTenants: [PUSAT] };
+    const tenant = activeTenant();
+    return { user, isSuperAdmin: true, ownTenant: PUSAT, activeTenant: tenant, activeTenantId: tenant.id, isAllScope: false, allTenants: [PUSAT, tenant] };
   },
 }));
 vi.mock("next/cache", () => ({ updateTag: mocks.updateTag, revalidatePath: mocks.revalidatePath }));
@@ -59,11 +61,35 @@ describe("saveEventSettings authorization and persistence", () => {
     expect((await saveEventSettings(null)).success).toBe(false);
   });
 
-  it("updates exactly the seeded singleton and expires shared/homepage caches after success", async () => {
-    const result = await saveEventSettings({ ...values, venueName: "Gedung Baru", startsAtLocal: "2026-12-31T10:00", endTime: "15:00" });
+  it("rejects an invalid range before writing, including when the finish time is empty", async () => {
+    expect(await saveEventSettings({ ...values, endDate: "2026-11-30" })).toMatchObject({ success: false, fieldErrors: { endDate: expect.any(String) } });
+    expect(await saveEventSettings({ ...values, endDate: "2026-12-01", endTime: "10:00" })).toMatchObject({ success: false, fieldErrors: { endTime: expect.any(String) } });
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("saves a one-day event without inventing a finish time", async () => {
+    const result = await saveEventSettings({ ...values, endDate: "2026-12-01", endTime: "" });
+    expect(result).toMatchObject({ success: true, settings: { endDate: "2026-12-01", endsAt: null } });
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ end_date: "2026-12-01", ends_at: null }));
+  });
+
+  it("limits schedule changes to the active region even for a central admin", async () => {
+    activeTenant.mockReturnValueOnce({ ...PUSAT, id: "bali-tenant", slug: "bali", nama: "BMH Bali", isPusat: false });
+    const result = await saveEventSettings({ ...values, endDate: "2026-12-05", endTime: "" });
+    expect(result.success).toBe(true);
+    expect(mocks.from).toHaveBeenCalledExactlyOnceWith("event_settings");
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ end_date: "2026-12-05", ends_at: null }));
+    expect(mocks.eq).toHaveBeenCalledExactlyOnceWith("tenant_id", "bali-tenant");
+    expect(mocks.updateTag).toHaveBeenCalledExactlyOnceWith("event-settings:bali-tenant");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/bali");
+    expect(mocks.revalidatePath).not.toHaveBeenCalledWith("/");
+  });
+
+  it("updates the central schedule and expires shared/homepage caches after success", async () => {
+    const result = await saveEventSettings({ ...values, venueName: "Gedung Baru", startsAtLocal: "2026-12-31T10:00", endDate: "2027-01-05", endTime: "15:00" });
     expect(result.success).toBe(true);
     if (!result.success) return;
-    expect(result.settings.endsAt).toBe("2027-01-02T08:00:00.000Z");
+    expect(result.settings.endsAt).toBe("2027-01-05T08:00:00.000Z");
     expect(mocks.from).toHaveBeenCalledWith("event_settings");
     expect(mocks.update).toHaveBeenCalledWith(eventSettingsToRow(result.settings));
     expect(mocks.eq).toHaveBeenCalledWith("tenant_id", PUSAT.id);

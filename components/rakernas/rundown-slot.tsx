@@ -119,9 +119,11 @@ export function RundownSkeleton() {
  */
 export async function RundownSlot({
   startsAt,
+  endDate,
   nextPath = "/#rundown",
 }: {
   startsAt: string;
+  endDate: string;
   nextPath?: string;
 }) {
   await connection();
@@ -154,6 +156,7 @@ export async function RundownSlot({
     return (
       <RundownSection
         startsAt={tenantSettings.startsAt}
+        endDate={tenantSettings.endDate}
         days={rundownDays}
         eyebrow={`Jadwal Kegiatan · ${access.tenant.nama}`}
         subtitle={`Jadwal lengkap ${rundownDays.length} hari kegiatan ${eventTitle}`}
@@ -165,6 +168,7 @@ export async function RundownSlot({
   return (
     <RundownSection
       startsAt={startsAt}
+      endDate={endDate}
       days={rundownDays.length > 0 ? rundownDays : undefined}
     />
   );

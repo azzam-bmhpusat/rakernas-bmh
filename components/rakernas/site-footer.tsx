@@ -127,7 +127,7 @@ export function SiteFooter({
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/8 text-brand-gold">
                   <CalendarDays aria-hidden="true" className="size-[18px]" />
                 </span>
-                <span className="self-center font-semibold">{formatEventDateRange(settings.startsAt)}</span>
+                <span className="self-center font-semibold">{formatEventDateRange(settings)}</span>
               </li>
               <li className="flex gap-3">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/8 text-brand-gold">

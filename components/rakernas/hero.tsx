@@ -57,7 +57,7 @@ export function HeroSection({
             <div>
               <p className={styles.label}>Tanggal acara</p>
               <p className={styles.value}>
-                {formatEventDateRange(settings.startsAt)}
+                {formatEventDateRange(settings)}
               </p>
             </div>
           </div>

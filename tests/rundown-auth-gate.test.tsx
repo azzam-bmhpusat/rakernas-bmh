@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   getRundownDays: vi.fn<(tenantId?: string | null) => Promise<RundownDayView[]>>(),
   getEventSettings: vi.fn<(tenantId?: string | null) => Promise<{
     startsAt: string;
+    endDate: string;
     endsAt: string;
     venueName: string;
     venueAddress: string;
@@ -60,6 +61,7 @@ const JATIM_TENANT = {
 
 const BASE_SETTINGS = {
   startsAt: "2026-12-01T10:00:00+07:00",
+  endDate: "2026-12-03",
   endsAt: "2026-12-03T12:00:00+07:00",
   venueName: "Hotel Luminor",
   venueAddress: "Jakarta",
@@ -126,7 +128,7 @@ describe("RundownSlot auth gate & regional scoping", () => {
       tenant: null,
     });
 
-    const element = await RundownSlot({ startsAt: BASE_SETTINGS.startsAt });
+    const element = await RundownSlot(BASE_SETTINGS);
     const html = renderToStaticMarkup(element);
 
     expect(mocks.connection).toHaveBeenCalledOnce();
@@ -149,7 +151,7 @@ describe("RundownSlot auth gate & regional scoping", () => {
     });
     mocks.getRundownDays.mockResolvedValue(PUSAT_RUNDOWN);
 
-    const element = await RundownSlot({ startsAt: BASE_SETTINGS.startsAt });
+    const element = await RundownSlot(BASE_SETTINGS);
     const html = renderToStaticMarkup(element);
 
     expect(mocks.getRundownDays).toHaveBeenCalledWith(PUSAT_TENANT.id);
@@ -170,11 +172,13 @@ describe("RundownSlot auth gate & regional scoping", () => {
     mocks.getEventSettings.mockResolvedValue({
       ...BASE_SETTINGS,
       startsAt: "2026-12-15T08:00:00+07:00",
+      endDate: "2026-12-15",
+      endsAt: "2026-12-15T12:00:00+07:00",
       eventName: "Rapat Kerja Wilayah Jawa Timur",
     });
     mocks.getRundownDays.mockResolvedValue(JATIM_RUNDOWN);
 
-    const element = await RundownSlot({ startsAt: BASE_SETTINGS.startsAt });
+    const element = await RundownSlot(BASE_SETTINGS);
     const html = renderToStaticMarkup(element);
 
     expect(mocks.getEventSettings).toHaveBeenCalledWith(JATIM_TENANT.id);
@@ -197,7 +201,7 @@ describe("RundownSlot auth gate & regional scoping", () => {
     });
     mocks.getRundownDays.mockResolvedValue([]);
 
-    const element = await RundownSlot({ startsAt: BASE_SETTINGS.startsAt });
+    const element = await RundownSlot(BASE_SETTINGS);
     const html = renderToStaticMarkup(element);
 
     expect(html).toContain("BMH Jawa Timur");
@@ -216,7 +220,7 @@ describe("RundownSlot auth gate & regional scoping", () => {
       tenant: { ...JATIM_TENANT, isActive: false },
     });
 
-    const element = await RundownSlot({ startsAt: BASE_SETTINGS.startsAt });
+    const element = await RundownSlot(BASE_SETTINGS);
     const html = renderToStaticMarkup(element);
 
     expect(mocks.getRundownDays).not.toHaveBeenCalled();

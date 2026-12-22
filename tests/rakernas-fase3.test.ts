@@ -148,8 +148,9 @@ describe("Fase 3 — Hitung Mundur & Rundown (PRD Rakernas BMH)", () => {
       expect(countdownContent).toContain("!isMounted");
     });
 
-    it("menggunakan target countdown dari konten tunggal EVENT_INFO", () => {
-      expect(countdownContent).toContain("EVENT_INFO.countdownTarget");
+    it("menggunakan jadwal dari pengaturan untuk hitung mundur dan status selesai", () => {
+      expect(countdownContent).toContain("getTimeLeft(target, now)");
+      expect(countdownContent).toContain("getEventStatus({ startsAt: target, endDate, endsAt }");
     });
 
     it("memiliki 4 unit kartu: Hari, Jam, Menit, Detik dalam grid-cols-4", () => {
@@ -189,9 +190,9 @@ describe("Fase 3 — Hitung Mundur & Rundown (PRD Rakernas BMH)", () => {
       expect(rundownContent).toContain("TabsContent");
     });
 
-    it("memiliki 3 tab: Hari 1, Hari 2, Hari 3 dalam grid-cols-3", () => {
+    it("membatasi tab agenda bawaan sesuai tanggal selesai", () => {
       expect(rundownContent).toContain("grid-cols-3");
-      expect(rundownContent).toContain("getEventDays(startsAt)");
+      expect(rundownContent).toContain("getDefaultRundownDays(startsAt, endDate)");
       expect(rundownContent).toContain("`Hari ${index + 1}`");
     });
 
@@ -235,13 +236,13 @@ describe("Fase 3 — Hitung Mundur & Rundown (PRD Rakernas BMH)", () => {
     it("mengimpor dan merender CountdownSection di section #countdown", () => {
       expect(pageContent).toContain("CountdownSection");
       expect(pageContent).toMatch(
-        /id="countdown"[\s\S]*?<CountdownSection target={settings.startsAt} endsAt={settings.endsAt} \/>/
+        /id="countdown"[\s\S]*?<CountdownSection target={settings.startsAt} endDate={settings.endDate} endsAt={settings.endsAt} \/>/
       );
     });
 
     it("mengimpor dan merender RundownSlot di bagian S3", () => {
       expect(pageContent).toContain("RundownSlot");
-      expect(pageContent).toMatch(/<RundownSlot startsAt={settings.startsAt} \/>/);
+      expect(pageContent).toMatch(/<RundownSlot startsAt={settings.startsAt} endDate={settings.endDate} \/>/);
     });
   });
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { EVENT_INFO } from "@/content/rakernas";
 import { formatEventOpening, getEventStatus } from "@/lib/event-settings";
 import { getTimeLeft, type TimeLeft } from "@/lib/rakernas-helpers";
 import { CalendarDays } from "lucide-react";
@@ -36,14 +35,16 @@ const INITIAL_TIME_LEFT: TimeLeft = {
 };
 
 interface CountdownSectionProps {
-  target?: string;
-  endsAt?: string | null;
+  target: string;
+  endDate: string;
+  endsAt: string | null;
 }
 
 export function CountdownSection({
-  target = EVENT_INFO.countdownTarget,
-  endsAt = null,
-}: CountdownSectionProps = {}) {
+  target,
+  endDate,
+  endsAt,
+}: CountdownSectionProps) {
   const [now, setNow] = useState<number | null>(null);
   const [fontSize, setFontSize] = useState(36);
 
@@ -126,7 +127,7 @@ export function CountdownSection({
         </RevealStagger>
         {isMounted && timeLeft.isExpired && (
           <p className="text-xs font-medium text-primary md:text-sm">
-            {getEventStatus({ startsAt: target, endsAt }, now!) === "finished" ? "Acara telah selesai." : "Acara sedang berlangsung atau telah dimulai!"}
+            {getEventStatus({ startsAt: target, endDate, endsAt }, now!) === "finished" ? "Acara telah selesai." : "Acara sedang berlangsung atau telah dimulai!"}
           </p>
         )}
       </div>

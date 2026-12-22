@@ -109,6 +109,7 @@ export async function createTenantAction(input: CreateTenantInput): Promise<Tena
     latitude: -6.2088,
     longitude: 106.8456,
     starts_at: "2027-02-01T08:00:00+07:00",
+    end_date: "2027-02-01",
     ends_at: null,
     footer_url: pusatSettings?.footer_url ?? DEFAULT_EVENT_SETTINGS.footerUrl,
   });

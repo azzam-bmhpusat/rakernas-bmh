@@ -42,7 +42,7 @@ describe("event settings integration", () => {
   const settings = {
     ...DEFAULT_EVENT_SETTINGS, venueName: "Gedung Pertemuan Baru", venueAddress: "Jalan Contoh Nomor 10",
     mapsUrl: "https://maps.google.com/?q=-7,110", latitude: -7, longitude: 110,
-    startsAt: "2026-12-31T23:30:00+07:00", endsAt: "2027-01-02T15:00:00+07:00",
+    startsAt: "2026-12-31T23:30:00+07:00", endDate: "2027-01-04", endsAt: "2027-01-04T15:00:00+07:00",
     footerUrl: "https://wa.me/6281234567899",
   };
   beforeEach(() => {
@@ -56,20 +56,31 @@ describe("event settings integration", () => {
 
   it("propagates a stored venue, map, schedule and footer link through home and metadata", async () => {
     const html = renderToStaticMarkup(await HomePage());
-    expect(html).toContain("31 Desember 2026–02 Januari 2027");
+    expect(html).toContain("31 Desember 2026–04 Januari 2027");
     expect(html).toContain("31 Desember 2026, 23.30 WIB");
     expect(html).toContain("Jalan Contoh Nomor 10");
     expect(html).toContain("Peta lokasi Gedung Pertemuan Baru");
     expect(html).toContain(`href="${settings.footerUrl}"`);
     expect(html.match(/Gedung Pertemuan Baru/g)!.length).toBeGreaterThanOrEqual(6);
     expect(html.match(/href="https:\/\/maps.google.com\//g)!.length).toBeGreaterThanOrEqual(2);
-    const rundownHtml = renderToStaticMarkup(createElement(RundownSection as React.FC<{ startsAt?: string }>, { startsAt: settings.startsAt }));
+    const rundownHtml = renderToStaticMarkup(createElement(RundownSection, { startsAt: settings.startsAt, endDate: settings.endDate }));
     expect(rundownHtml).toContain("01 Jan");
     expect(rundownHtml).toContain("02 Jan");
+    expect(rundownHtml).not.toContain("03 Jan");
     expect(html.replace(/<[^>]+>/g, "")).toContain("Rapat Kerja Nasional BMH 2027");
     const metadata = await generateMetadata();
-    expect(metadata.description).toContain("31 Desember 2026–02 Januari 2027 di Gedung Pertemuan Baru");
+    expect(metadata.description).toContain("31 Desember 2026–04 Januari 2027 di Gedung Pertemuan Baru");
     expect(metadata.description).toContain(settings.venueAddress);
+  });
+
+  it("shows a single date and only the first built-in agenda for one day", async () => {
+    const oneDay = { ...settings, endDate: "2026-12-31", endsAt: null };
+    mocks.settings.mockResolvedValue(oneDay);
+    expect((await generateMetadata()).description).toContain("31 Desember 2026 di Gedung Pertemuan Baru");
+    const html = renderToStaticMarkup(createElement(RundownSection, { startsAt: oneDay.startsAt, endDate: oneDay.endDate }));
+    expect(html).toContain("31 Des");
+    expect(html).not.toContain("01 Jan");
+    expect(html).not.toContain("tiga hari");
   });
 
   it("denies the settings page to anonymous users before loading settings", async () => {
@@ -105,13 +116,19 @@ describe("event settings integration", () => {
     expect(recovered.key).not.toBe(unavailable.key);
   });
 
-  it("shows labeled WIB fields with a read-only third-day finish and optional finish time", () => {
+  it("shows an editable finish date bounded by the start date and an optional finish time", () => {
     const html = renderToStaticMarkup(createElement(EventSettingsForm, { initialSettings: settings }));
-    for (const field of ["venueName", "venueAddress", "mapsUrl", "latitude", "longitude", "footerUrl", "startsAtLocal", "endTime"]) {
+    for (const field of ["venueName", "venueAddress", "mapsUrl", "latitude", "longitude", "footerUrl", "startsAtLocal", "endDate", "endTime"]) {
       expect(html).toContain(`for="${field}"`);
       expect(html).toContain(`id="${field}"`);
     }
-    expect(html).toMatch(/id="endDate"[^>]*readOnly=""[^>]*value="2027-01-02"/);
+    const input = html.match(/<input[^>]*id="endDate"[^>]*>/)?.[0];
+    expect(input).toContain('type="date"');
+    expect(input).toContain('min="2026-12-31"');
+    expect(input).toContain('value="2027-01-04"');
+    expect(input).not.toMatch(/\s(?:readonly|disabled)=/i);
+    expect(html).not.toContain("Tanggal selesai (otomatis)");
+    expect(html).toContain("00.00 WIB pada hari berikutnya");
     expect(html).toContain('value="2026-12-31T23:30"');
     expect(html).toContain('value="15:00"');
     expect(html).toContain("WIB (UTC+7)");

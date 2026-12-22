@@ -7,6 +7,7 @@ import { config as proxyConfig } from "../proxy";
 vi.mock("@/lib/event-settings-server", () => ({
   getEventSettings: async () => ({
     startsAt: "2026-12-01T10:00:00+07:00",
+    endDate: "2026-12-03",
     endsAt: "2026-12-03T12:00:00+07:00",
     venueName: "Hotel Luminor",
     venueAddress: "Jl. Raya Mangga Besar No.73 1, Jakarta Barat",

@@ -7,7 +7,7 @@ import type { PanitiaUrlMap } from "@/lib/panitia-url";
 import { DEFAULT_EVENT_SETTINGS, EVENT_SETTINGS_CACHE_TAG, eventSettingsTag, type EventSettings } from "@/lib/event-settings";
 import { eventSettingsFromRow } from "@/lib/event-settings-validation";
 
-export const EVENT_SETTINGS_COLUMNS = "event_name,venue_name,venue_address,maps_url,latitude,longitude,starts_at,ends_at,footer_url,updated_at";
+export const EVENT_SETTINGS_COLUMNS = "event_name,venue_name,venue_address,maps_url,latitude,longitude,starts_at,end_date,ends_at,footer_url,updated_at";
 export const SETTINGS_LOAD_ERROR = "Pengaturan acara belum dapat dimuat. Pastikan migrasi pengaturan acara telah diterapkan, lalu muat ulang halaman.";
 
 export async function readEventSettings(tenantId?: string): Promise<{ settings: EventSettings; error: string | null }> {

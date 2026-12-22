@@ -8,6 +8,8 @@ export interface EventSettings {
   latitude: number;
   longitude: number;
   startsAt: string;
+  /** Last calendar day in WIB, including when no finish time was selected. */
+  endDate: string;
   endsAt: string | null;
   footerUrl: string;
 }
@@ -20,6 +22,7 @@ export const DEFAULT_EVENT_SETTINGS: EventSettings = {
   latitude: LOCATION_DATA.map.coordinates[1],
   longitude: LOCATION_DATA.map.coordinates[0],
   startsAt: EVENT_INFO.countdownTarget,
+  endDate: "2026-12-03",
   endsAt: null,
   footerUrl: FOOTER_DATA.committee.url,
 };
@@ -48,17 +51,12 @@ export function addCalendarDays(date: string, days: number): string {
 /** Reject invalid calendar dates rather than letting Date silently roll them over. */
 export function fromWibDateTime(value: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
-  // Reserve room for all three event days and avoid PostgreSQL's invalid year zero.
+  // Leave room for the following midnight and avoid PostgreSQL's invalid year zero.
   const year = Number(value.slice(0, 4));
   if (year < 1 || year > 9998) return null;
   const timestamp = Date.parse(`${value}:00+07:00`);
   if (!Number.isFinite(timestamp) || toWibDateTime(timestamp) !== value) return null;
   return new Date(timestamp).toISOString();
-}
-
-export function getEventDays(startsAt: string): string[] {
-  const firstDay = toWibDateTime(startsAt).slice(0, 10);
-  return [0, 1, 2].map((offset) => addCalendarDays(firstDay, offset));
 }
 
 export function formatEventDay(date: string, options: Intl.DateTimeFormatOptions = {}): string {
@@ -67,8 +65,9 @@ export function formatEventDay(date: string, options: Intl.DateTimeFormatOptions
   }).format(new Date(`${date}T12:00:00+07:00`));
 }
 
-export function formatEventDateRange(startsAt: string): string {
-  const [first, , last] = getEventDays(startsAt);
+export function formatEventDateRange({ startsAt, endDate: last }: Pick<EventSettings, "startsAt" | "endDate">): string {
+  const first = toWibDateTime(startsAt).slice(0, 10);
+  if (first === last) return formatEventDay(first);
   if (first.slice(0, 7) === last.slice(0, 7)) {
     return `${first.slice(8)}–${formatEventDay(last)}`;
   }
@@ -84,11 +83,14 @@ export function formatEventOpening(startsAt: string): string {
   return `${formatEventDay(local.slice(0, 10))}, ${local.slice(11).replace(":", ".")} WIB`;
 }
 
-export function getEventStatus(settings: Pick<EventSettings, "startsAt" | "endsAt">, now: number) {
-  if (settings.endsAt && now >= Date.parse(settings.endsAt)) return "finished";
-  return now >= Date.parse(settings.startsAt) ? "started" : "upcoming";
+export function getEventStatus(settings: Pick<EventSettings, "startsAt" | "endDate" | "endsAt">, now: number) {
+  if (now < Date.parse(settings.startsAt)) return "upcoming";
+  const finished = settings.endsAt
+    ? now >= Date.parse(settings.endsAt)
+    : toWibDateTime(now).slice(0, 10) > settings.endDate;
+  return finished ? "finished" : "started";
 }
 
 export function getEventSummary(settings: EventSettings): string {
-  return `${formatEventDateRange(settings.startsAt)} | ${settings.venueName}`;
+  return `${formatEventDateRange(settings)} | ${settings.venueName}`;
 }

@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { CalendarClock, ExternalLink, Link2, LoaderCircle, MapPin, Save } from "lucide-react";
 import { toast } from "sonner";
 import { saveEventSettings } from "@/app/(admin)/pengaturan/actions";
-import { addCalendarDays, type EventSettings } from "@/lib/event-settings";
-import { eventSettingsFormSchema, toEventSettingsForm, type EventSettingsFieldErrors, type EventSettingsFormValues } from "@/lib/event-settings-validation";
+import type { EventSettings } from "@/lib/event-settings";
+import { eventScheduleSchema, eventSettingsFormSchema, toEventSettingsForm, type EventSettingsFieldErrors, type EventSettingsFormValues } from "@/lib/event-settings-validation";
 import { LocationMap } from "@/components/rakernas/location-map";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -35,7 +35,6 @@ export function EventSettingsForm({
   const [feedback, setFeedback] = useState<{ success: boolean; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const endDate = addCalendarDays(values.startsAtLocal.slice(0, 10), 2);
   const latitude = Number(values.latitude);
   const longitude = Number(values.longitude);
   const validCoordinates = values.latitude.trim() !== "" && values.longitude.trim() !== "" &&
@@ -49,8 +48,20 @@ export function EventSettingsForm({
   };
 
   function change(field: keyof EventSettingsFormValues, value: string) {
-    setValues((previous) => ({ ...previous, [field]: value }));
-    setErrors((previous) => ({ ...previous, [field]: undefined }));
+    const next = { ...values, [field]: value };
+    setValues(next);
+    if (field in eventScheduleSchema.shape) {
+      const schedule = eventScheduleSchema.safeParse(next);
+      const issues = schedule.error?.issues ?? [];
+      setErrors((previous) => ({
+        ...previous,
+        startsAtLocal: issues.find((issue) => issue.path[0] === "startsAtLocal")?.message,
+        endDate: issues.find((issue) => issue.path[0] === "endDate")?.message,
+        endTime: issues.find((issue) => issue.path[0] === "endTime")?.message,
+      }));
+    } else {
+      setErrors((previous) => ({ ...previous, [field]: undefined }));
+    }
     setFeedback(null);
   }
 
@@ -156,15 +167,34 @@ export function EventSettingsForm({
           <CardContent className="space-y-2"><Label htmlFor="footerUrl">Tautan WhatsApp panitia</Label><Input {...fieldProps("footerUrl")} type="url" placeholder="https://wa.me/6281234567890" />{fieldError("footerUrl")}</CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><CalendarClock className="size-5 text-primary" />Jadwal acara</CardTitle><CardDescription>Semua tanggal dan jam menggunakan WIB (UTC+7). Acara berlangsung selama tiga hari.</CardDescription></CardHeader>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><CalendarClock className="size-5 text-primary" />Jadwal acara</CardTitle>
+            <CardDescription>Semua tanggal dan jam menggunakan WIB (UTC+7).</CardDescription>
+          </CardHeader>
           <CardContent className="space-y-5">
-            <div className="space-y-2"><Label htmlFor="startsAtLocal">Tanggal dan jam mulai (WIB)</Label><Input {...fieldProps("startsAtLocal")} type="datetime-local" />{fieldError("startsAtLocal")}</div>
+            <div className="space-y-2">
+              <Label htmlFor="startsAtLocal">Tanggal dan jam mulai (WIB)</Label>
+              <Input {...fieldProps("startsAtLocal")} type="datetime-local" required />
+              {fieldError("startsAtLocal")}
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2"><Label htmlFor="endDate">Tanggal selesai (otomatis)</Label><Input id="endDate" type="date" value={endDate} readOnly className="h-11 w-full min-w-0 bg-muted text-base md:text-sm" /><p className="text-xs text-muted-foreground">Dua hari setelah tanggal mulai.</p></div>
-              <div className="space-y-2"><Label htmlFor="endTime">Jam selesai (WIB, opsional)</Label><Input {...fieldProps("endTime")} type="time" />{fieldError("endTime")}<p className="text-xs text-muted-foreground">Kosongkan jika jam selesai belum ditentukan.</p></div>
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="endDate">Tanggal selesai</Label>
+                <Input {...fieldProps("endDate")} type="date" min={values.startsAtLocal.slice(0, 10)} required
+                  aria-describedby={errors.endDate ? "endDate-error" : "endDate-help"} />
+                {fieldError("endDate")}
+                <p id="endDate-help" className="text-xs text-muted-foreground">Untuk acara sehari, pilih tanggal yang sama dengan tanggal mulai.</p>
+              </div>
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="endTime">Jam selesai (WIB, opsional)</Label>
+                <Input {...fieldProps("endTime")} type="time"
+                  aria-describedby={errors.endTime ? "endTime-error" : "endTime-help"} />
+                {fieldError("endTime")}
+                <p id="endTime-help" className="text-xs text-muted-foreground">Jika dikosongkan, acara selesai pukul 00.00 WIB pada hari berikutnya.</p>
+              </div>
             </div>
             <Separator />
-            <p className="text-sm text-muted-foreground">Tanggal sesi absensi tetap diatur melalui Kelola Sesi Acara. Judul acara dan tema tetap mengikuti konten beranda.</p>
+            <p className="text-sm text-muted-foreground">Atur tanggal sesi absensi secara terpisah di Kelola Sesi Acara.</p>
           </CardContent>
         </Card>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

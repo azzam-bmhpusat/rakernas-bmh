@@ -194,7 +194,7 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
 
     it("menampilkan teks resmi tanggal, hotel, dan tahun", () => {
       // Tanggal & hotel dari event settings, ditampilkan sebagai baris terpisah di kolom Informasi Acara
-      expect(footerContent).toContain("formatEventDateRange(settings.startsAt)");
+      expect(footerContent).toContain("formatEventDateRange(settings)");
       expect(footerContent).toContain("settings.venueName");
       expect(FOOTER_DATA.text).toBe(
         "08-10 Desember 2026 | Hotel Luminor Kota Jakarta Barat @2026"

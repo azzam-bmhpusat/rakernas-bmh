@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CountdownSection } from "../components/rakernas/countdown";
 
@@ -23,8 +23,9 @@ describe("CountdownSection Stability & Prerender Guardrail", () => {
     // Pada saat server-side render (renderToStaticMarkup), useEffect tidak berjalan
     // sehingga `now` tetap `null`, dan skeleton ditampilkan tanpa hydration mismatch.
     const html = renderToStaticMarkup(
-      createElement(CountdownSection as ComponentType<{ target: string; endsAt: string }>, {
+      createElement(CountdownSection, {
         target: "2026-12-01T10:00:00+07:00",
+        endDate: "2026-12-03",
         endsAt: "2026-12-03T12:00:00+07:00",
       })
     );

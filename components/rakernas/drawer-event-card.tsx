@@ -20,7 +20,7 @@ export async function DrawerEventCard() {
       <ul className="mt-2.5 flex flex-col gap-2.5 text-base text-white/90">
         <li className="flex items-center gap-2.5">
           <CalendarDays aria-hidden="true" className="size-[18px] shrink-0 text-brand-gold" />
-          {formatEventDateRange(settings.startsAt)}
+          {formatEventDateRange(settings)}
         </li>
         <li className="flex items-center gap-2.5">
           <MapPin aria-hidden="true" className="size-[18px] shrink-0 text-brand-gold" />

@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: DaerahPageProps): Promise<Met
   const title = settings.eventName ?? `Rapat Kerja ${tenant.nama}`;
   return {
     title: { absolute: `${title} | ${tenant.nama}` },
-    description: `${title} — ${tenant.nama}. ${formatEventDateRange(settings.startsAt)} di ${settings.venueName}.`,
+    description: `${title} — ${tenant.nama}. ${formatEventDateRange(settings)} di ${settings.venueName}.`,
     ...buildSocialMetadata({ title, path: `/${tenant.slug}` }),
   };
 }
@@ -104,6 +104,7 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
       rundownBlock = (
         <RundownSection
           startsAt={settings.startsAt}
+          endDate={settings.endDate}
           days={pageRundownDays}
           eyebrow={`Jadwal Kegiatan · ${tenant.nama}`}
           subtitle={`Jadwal lengkap ${pageRundownDays.length} hari kegiatan ${pageEventTitle}`}
@@ -191,7 +192,7 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
           aria-label="Hitung Mundur Acara"
         >
           <Reveal>
-            <CountdownSection target={settings.startsAt} endsAt={settings.endsAt} />
+            <CountdownSection target={settings.startsAt} endDate={settings.endDate} endsAt={settings.endsAt} />
           </Reveal>
         </section>
 

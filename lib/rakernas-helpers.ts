@@ -1,6 +1,6 @@
 // lib/rakernas-helpers.ts
 // Helper fungsi waktu, countdown, dan pemrosesan rundown Rakernas BMH
-import { DEFAULT_EVENT_SETTINGS, getEventDays, toWibDateTime } from "@/lib/event-settings";
+import { addCalendarDays, DEFAULT_EVENT_SETTINGS, toWibDateTime } from "@/lib/event-settings";
 
 export interface TimeLeft {
   days: number;
@@ -66,25 +66,21 @@ export function getTimeLeft(
   };
 }
 
-/**
- * Menentukan default tab rundown berdasarkan tanggal WIB (Asia/Jakarta, UTC+7).
- * Default tab mengikuti hari acara dalam WIB; di luar rentang acara kembali ke Hari 1.
- */
+/** Hanya agenda bawaan pusat yang memiliki tiga hari materi. */
+export function getDefaultRundownDays(startsAt: string, endDate: string) {
+  const first = toWibDateTime(startsAt).slice(0, 10);
+  return (["hari1", "hari2", "hari3"] as const)
+    .map((key, index) => ({ key, dateStr: addCalendarDays(first, index) }))
+    .filter(({ dateStr }) => dateStr && dateStr <= endDate);
+}
+
 export function getDefaultDay(
   nowInput: string | Date | number = new Date(),
-  startsAt: string = DEFAULT_EVENT_SETTINGS.startsAt
+  startsAt: string = DEFAULT_EVENT_SETTINGS.startsAt,
+  endDate: string = DEFAULT_EVENT_SETTINGS.endDate
 ): "hari1" | "hari2" | "hari3" {
-  const d = new Date(nowInput);
-  if (isNaN(d.getTime())) {
-    return "hari1";
-  }
-
-  try {
-    const index = getEventDays(startsAt).indexOf(toWibDateTime(d).slice(0, 10));
-    return (["hari1", "hari2", "hari3"] as const)[index] ?? "hari1";
-  } catch {
-    return "hari1";
-  }
+  const today = toWibDateTime(nowInput).slice(0, 10);
+  return getDefaultRundownDays(startsAt, endDate).find((day) => day.dateStr === today)?.key ?? "hari1";
 }
 
 /**
