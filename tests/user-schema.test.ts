@@ -87,4 +87,16 @@ describe("pembantu baris pengguna", () => {
     expect(ui).toContain(">Peran<");
     expect(ui).toContain("<RoleBadge role={u.role} />");
   });
+
+  it("tabel manajemen user menampilkan kolom Jabatan di sebelah kanan Perwakilan Daerah", () => {
+    const ui = fs.readFileSync(path.join(__dirname, "..", "components", "admin", "user-management.tsx"), "utf-8");
+    const daerahIdx = ui.indexOf(">Perwakilan Daerah<");
+    const jabatanIdx = ui.indexOf(">Jabatan<");
+    const kamarIdx = ui.indexOf(">Kamar<");
+    expect(daerahIdx).toBeGreaterThan(-1);
+    expect(jabatanIdx).toBeGreaterThan(daerahIdx);
+    expect(kamarIdx).toBeGreaterThan(jabatanIdx);
+    expect(ui).toContain('u.profile.jabatan ?? "—"');
+    expect(ui).toContain("colSpan={7}");
+  });
 });

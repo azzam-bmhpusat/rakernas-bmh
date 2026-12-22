@@ -751,6 +751,7 @@ export function UserManagement({
               <TableHead className="w-12 text-center text-xs font-bold text-ink-muted">No.</TableHead>
               <TableHead className="text-xs font-bold text-ink-muted">Nama</TableHead>
               <TableHead className="text-xs font-bold text-ink-muted">Perwakilan Daerah</TableHead>
+              <TableHead className="text-xs font-bold text-ink-muted">Jabatan</TableHead>
               <TableHead className="text-xs font-bold text-ink-muted">Kamar</TableHead>
               <TableHead className="text-xs font-bold text-ink-muted">Peran</TableHead>
               <TableHead className="text-right text-xs font-bold text-ink-muted">Aksi</TableHead>
@@ -779,6 +780,14 @@ export function UserManagement({
                     )}
                   >
                     {u.profile.perwakilan_daerah ?? "—"}
+                  </TableCell>
+                  <TableCell
+                    className={cn(
+                      "min-w-28 text-xs font-medium whitespace-normal",
+                      u.profile.jabatan ? "text-ink" : "text-ink-muted"
+                    )}
+                  >
+                    {u.profile.jabatan ?? "—"}
                   </TableCell>
                   <TableCell>
                     <KamarBadge kamar={u.kamar} />
