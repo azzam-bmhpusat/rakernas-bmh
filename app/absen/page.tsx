@@ -6,6 +6,7 @@ import { createPublicServerClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { TICKET_COOKIE, verifyTicket, type ScanTicket } from "@/lib/absen-token";
 import { getTenantBySlug } from "@/lib/tenant-server";
+import { normalizeEventDisplayName } from "@/lib/event-title";
 import { SessionPicker, type SessionItem } from "@/components/absen/session-picker";
 import type { GuestItem } from "@/components/absen/name-combobox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -72,7 +73,7 @@ async function SessionPickerLoader({
   searchParams: Promise<{ e?: string | string[] }>;
 }) {
   const defaultEventName =
-    process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja Nasional BMH 2027";
+    process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja BMH 2027";
   const gate = await getScanGate(searchParams);
 
   if (gate.reason) {
@@ -123,7 +124,7 @@ async function SessionPickerLoader({
     ]);
 
     if (settingsRes.data?.event_name) {
-      eventName = settingsRes.data.event_name as string;
+      eventName = normalizeEventDisplayName(settingsRes.data.event_name as string);
     }
 
     if (sessRes.data) {

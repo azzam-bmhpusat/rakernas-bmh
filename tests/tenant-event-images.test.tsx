@@ -166,7 +166,7 @@ describe("Identitas acara publik", () => {
     mocks.pathname.mockReturnValue("/bali/form");
     expect(render()).toContain("/bali.jpg");
     expect(render()).toContain("https://wa.me/628222");
-    expect(render()).toContain("Rakerwil");
+    expect(render()).toContain("Rapat%20Kerja");
   });
 
   it("uses one logo on the regional home page, shared pages and registration form", () => {

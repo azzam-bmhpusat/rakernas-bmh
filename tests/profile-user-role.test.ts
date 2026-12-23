@@ -142,7 +142,7 @@ describe("tampilan untuk role user", () => {
     const access = read("lib/auth/member-access.ts");
     expect(access).toMatch(/if \((?:effectiveRole|role) === "user"\)[\s\S]*?status: "not_participant"/);
     const page = read("app/(site)/khusus-peserta/page.tsx");
-    expect(page).toContain("Khusus Peserta Rakernas 2027");
+    expect(page).toContain("Khusus Peserta Rapat Kerja 2027");
     const card = read("components/auth/participant-access-card.tsx");
     expect(card).toContain("Masuk dengan akun BMH (@bmh.or.id)");
     expect(page).not.toContain("Silakan ajukan diri Anda");

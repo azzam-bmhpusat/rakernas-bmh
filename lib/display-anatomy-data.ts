@@ -1,9 +1,11 @@
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { checkMemberAccess } from "@/lib/auth/member-access";
 import { createPublicServerClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tenantDisplayPath } from "@/lib/tenant";
 import { getTenantBySlug } from "@/lib/tenant-server";
+import { normalizeEventDisplayName } from "@/lib/event-title";
 import {
   resolveActiveSession,
   type AttendanceData,
@@ -26,6 +28,7 @@ export async function loadDisplayAnatomyData(
   querySesi?: string | string[],
   daerahSlug?: string | null
 ): Promise<DisplayAnatomyData> {
+  await connection();
   const [tenant, access] = await Promise.all([getTenantBySlug(daerahSlug), checkMemberAccess()]);
   if (!tenant) notFound();
   const canViewDisplayAbsen =
@@ -37,7 +40,7 @@ export async function loadDisplayAnatomyData(
   }
 
   const defaultEventName = tenant.isPusat
-    ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja Nasional BMH 2027"
+    ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja BMH 2027"
     : `Rapat Kerja ${tenant.nama}`;
 
   const supabase = createPublicServerClient();
@@ -63,7 +66,7 @@ export async function loadDisplayAnatomyData(
         .order("perwakilan_daerah", { ascending: true })
         .order("nama", { ascending: true }),
     ]);
-    if (settingsRes.data?.event_name) eventName = settingsRes.data.event_name as string;
+    if (settingsRes.data?.event_name) eventName = normalizeEventDisplayName(settingsRes.data.event_name as string);
     if (sessRes.data && sessRes.data.length > 0) sessions = sessRes.data;
     if (guestsRes.data) guests = guestsRes.data;
   } catch (err) {

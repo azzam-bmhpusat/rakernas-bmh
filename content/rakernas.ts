@@ -111,8 +111,8 @@ export interface SiteMetadata {
 // ---------------------------------------------------------------------------
 
 export const SITE_METADATA: SiteMetadata = {
-  title: "Rakernas BMH",
-  description: "Rapat Kerja Nasional BMH 2027. 01–03 Desember 2026 di Hotel Luminor Kota Jakarta Barat.",
+  title: "Rapat Kerja BMH",
+  description: "Rapat Kerja BMH 2027. 01–03 Desember 2026 di Hotel Luminor Kota Jakarta Barat.",
   lang: "id",
 };
 
@@ -121,8 +121,8 @@ export const EVENT_THEME =
   "Akselerasi Pertumbuhan dan Penguatan Resiliensi Menuju BMH Unggul 2030";
 
 export const EVENT_INFO: EventInfo = {
-  name: "Rakernas BMH",
-  title: "Rapat Kerja Nasional BMH 2027",
+  name: "Rapat Kerja BMH",
+  title: "Rapat Kerja BMH 2027",
   theme: EVENT_THEME,
   dateDays: "01 - 03",
   dateMonthYear: "Desember 2026",
@@ -131,7 +131,7 @@ export const EVENT_INFO: EventInfo = {
   mapsUrl: "https://maps.app.goo.gl/d4RQdTwK9jbx4qZD8",
   countdownTarget: "2026-12-01T10:00:00+07:00",
   logoSrc: "/logo-rakernas-nav.png",
-  logoAlt: "Logo Rakernas BMH 2027",
+  logoAlt: "Logo Rapat Kerja BMH 2027",
 };
 
 /** Anchor section beranda yang muncul di navbar (href "#id"). */
@@ -156,7 +156,7 @@ export type NavMenuEntry = NavMenuLink | NavMenuGroup;
 
 export const PUBLIKASI_MENU: NavItem[] = [
   { label: "Foto Galeri Kegiatan", href: "/publikasi/foto-galeri-kegiatan" },
-  { label: "Materi Presentasi Rakernas", href: "/publikasi/materi-presentasi-rakernas" },
+  { label: "Materi Presentasi Rapat Kerja", href: "/publikasi/materi-presentasi-rakernas" },
   { label: "Notula Rapat", href: "/publikasi/notula-rapat" },
 ];
 
@@ -179,7 +179,7 @@ const ADMIN_ZOOM: RundownPic = { role: "Admin Zoom", name: "Firman" };
 export const RUNDOWN_DATA: Record<"hari1" | "hari2" | "hari3", RundownItem[]> = {
   hari1: [
     { section: "Registrasi Peserta", time: "10.00 - 12.00", title: "Kedatangan peserta di lobi utama hotel, dilanjutkan menuju area registrasi", pic: PANITIA },
-    { section: "Registrasi Peserta", time: "10.00 - 12.00", title: "Registrasi ulang dan pengambilan goodybag Rakernas Kit di meja registrasi", pic: PANITIA },
+    { section: "Registrasi Peserta", time: "10.00 - 12.00", title: "Registrasi ulang dan pengambilan goodybag Rapat Kerja Kit di meja registrasi", pic: PANITIA },
     { section: "Registrasi Peserta", time: "10.00 - 12.00", title: "Makan siang dan istirahat di ruang transit/restoran", pic: PANITIA },
     { section: "Registrasi Peserta", time: "12.00 - 12.30", title: "Shalat berjamaah di musholla", pic: PANITIA },
     { section: "Registrasi Peserta", time: "12.30 - 12.45", title: "Peserta memasuki ruang acara paling lambat pukul 12.45 WIB", pic: PANITIA },
@@ -190,7 +190,7 @@ export const RUNDOWN_DATA: Record<"hari1" | "hari2" | "hari3", RundownItem[]> = 
     { section: "Pembukaan", time: "13.10 - 13.20", title: "Tilawah", pic: [{ role: "Qari", name: "Ustadz. Ruhul Muhammad" }] },
     { section: "Pembukaan", time: "13.20 - 13.30", title: "Menyanyikan Indonesia Raya & Mars BMH", pic: [{ role: "Dirigen", name: "Firman (Panitia)" }] },
     { section: "Pembukaan", time: "13.30 - 13.40", title: "Penampilan Tim Hadroh", pic: HADROH },
-    { section: "Pembukaan", time: "13.40 - 13.50", title: "Sambutan Ketua Panitia Rakernas BMH", pic: [{ role: "Sambutan", name: "Bati, S.Psi M.M" }] },
+    { section: "Pembukaan", time: "13.40 - 13.50", title: "Sambutan Ketua Panitia Rapat Kerja BMH", pic: [{ role: "Sambutan", name: "Bati, S.Psi M.M" }] },
     { section: "Pembukaan", time: "13.50 - 14.00", title: "Sambutan Ketua Pengurus BMH", pic: [{ role: "Sambutan", name: "Supendi, S.Kom., M.M." }] },
     { section: "Pembukaan", time: "14.00 - 14.15", title: "Sambutan Ketua Pembina BMH dan Pembukaan Acara secara resmi", pic: [{ role: "Sambutan", name: "Dr. Suwito Fatah, M.M" }] },
     {
@@ -305,7 +305,7 @@ export const DRESSCODE_DATA: DresscodeItem[] = [
 ];
 
 export const LOCATION_DATA = {
-  title: "Lokasi Rakernas",
+  title: "Lokasi Rapat Kerja",
   map: {
     // [longitude, latitude], dari tautan Maps pada situs resmi Hotel Luminor Kota.
     coordinates: [106.823191, -6.148531] as [number, number],
@@ -644,7 +644,7 @@ export const TRANSPORT_DATA = {
 
 export const INVITED_GUESTS_CONTENT = {
   badge: "Informasi Tamu",
-  title: "Peserta Rakernas",
+  title: "Peserta Rapat Kerja",
   description: "Temukan detail peserta berdasarkan nama, perwakilan daerah, atau jabatan.",
   statusAccepted: "Sudah diterima",
   acceptedGroupTitle: "Sudah diterima",
@@ -677,10 +677,10 @@ export const INVITED_GUESTS_CONTENT = {
 
 export const FOOTER_DATA: FooterInfo = {
   logoSrc: "/light-logo-dark-bg.png",
-  logoAlt: "Logo Rakernas BMH 2027",
+  logoAlt: "Logo Rapat Kerja BMH 2027",
   text: "08-10 Desember 2026 | Hotel Luminor Kota Jakarta Barat @2026",
   committee: {
-    label: "Panitia Rakernas",
+    label: "Panitia Rapat Kerja",
     url: "https://wa.me/6289517795206",
     phone: "089517795206",
   },

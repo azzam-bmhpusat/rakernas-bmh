@@ -6,6 +6,7 @@ import { RundownSection } from "@/components/rakernas/rundown-tabs";
 import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getRundownDays } from "@/lib/content/server";
 import { getEventSettings } from "@/lib/event-settings-server";
+import { normalizeEventDisplayName } from "@/lib/event-title";
 
 function RundownHeader({ eyebrow = "Jadwal Kegiatan" }: { eyebrow?: string }) {
   return (
@@ -152,7 +153,7 @@ export async function RundownSlot({
       return <RundownEmptyCard tenantName={access.tenant.nama} />;
     }
 
-    const eventTitle = tenantSettings.eventName ?? `Rapat Kerja ${access.tenant.nama}`;
+    const eventTitle = normalizeEventDisplayName(tenantSettings.eventName ?? `Rapat Kerja ${access.tenant.nama}`);
     return (
       <RundownSection
         startsAt={tenantSettings.startsAt}

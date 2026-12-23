@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { ArrowUpRight, CalendarDays, MapPin, MessageCircle } from "lucide-react";
 import { EVENT_INFO, EVENT_THEME, FOOTER_DATA, NAV_MENU, type NavItem } from "@/content/rakernas";
 import { DEFAULT_EVENT_SETTINGS, formatEventDateRange, type EventSettings } from "@/lib/event-settings";
+import { normalizeEventDisplayName } from "@/lib/event-title";
 
 /** Tautan footer: grup Publikasi dibuka jadi anak-anaknya; "#section" menuju beranda. */
 const FOOTER_LINKS: NavItem[] = NAV_MENU.flatMap((entry) => (entry.children ? entry.children : [entry])).map(
@@ -54,9 +55,9 @@ export function SiteFooter({
     return item;
   });
   const title = isDaerah ? (settings.eventName ?? EVENT_INFO.title) : EVENT_INFO.title;
-  const brandTitle = rakerwilForm ? title.replace(/\b(?:Rakernas|Rapat Kerja Nasional)\b/gi, "Rakerwil") : title;
-  const committee = rakerwilForm ? "Panitia Rakerwil" : FOOTER_DATA.committee.label;
-  const eventName = rakerwilForm ? "Rakerwil BMH" : EVENT_INFO.name;
+  const brandTitle = normalizeEventDisplayName(title);
+  const committee = rakerwilForm ? "Panitia Rapat Kerja" : FOOTER_DATA.committee.label;
+  const eventName = rakerwilForm ? "Rapat Kerja BMH" : EVENT_INFO.name;
   const footerLogo = settings.logoUrl ? (
     <Image src={settings.logoUrl} alt={`Logo ${settings.eventName ?? brandTitle}`} fill sizes="144px" className="object-contain object-left" />
   ) : defaultFooterLogo;
@@ -94,7 +95,7 @@ export function SiteFooter({
                   className="h-10 w-auto max-w-28 object-contain"
                 />
                 <span className="font-heading text-sm leading-tight font-extrabold uppercase">
-                  Rakerwil<br />BMH <span className="text-brand-gold">2027</span>
+                  Rapat Kerja<br />BMH <span className="text-brand-gold">2027</span>
                 </span>
               </div>
             ) : showNav ? (

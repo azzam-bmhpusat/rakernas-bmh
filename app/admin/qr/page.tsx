@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminContext } from "@/lib/auth/admin-context";
+import { normalizeEventDisplayName } from "@/lib/event-title";
 import { QrCard } from "@/components/admin/qr-card";
 import { LinearDynamicFigures } from "@/components/admin/linear-dynamic-figures";
 
@@ -21,7 +22,7 @@ async function AdminQrContent() {
       ? "https://rakernas.bmh.or.id"
       : envUrl;
   const fallbackName = activeTenant.isPusat
-    ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja Nasional BMH 2027"
+    ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja BMH 2027"
     : `Rapat Kerja ${activeTenant.nama}`;
 
   const { data } = await createAdminClient()
@@ -30,7 +31,7 @@ async function AdminQrContent() {
     .eq("tenant_id", activeTenant.id)
     .maybeSingle();
 
-  const eventName = (data?.event_name as string | undefined) || fallbackName;
+  const eventName = normalizeEventDisplayName((data?.event_name as string | undefined) || fallbackName);
 
   return (
     <main

@@ -53,7 +53,7 @@ const RULES: { icon: LucideIcon; title: string; description: string; items?: str
     icon: ListChecks,
     title: "Ikuti seluruh rangkaian acara",
     description:
-      "Peserta wajib mengikuti seluruh rangkaian acara Rakernas, mulai dari pembukaan hingga penutupan, dan memanfaatkan fasilitas yang telah disediakan oleh panitia.",
+      "Peserta wajib mengikuti seluruh rangkaian acara Rapat Kerja, mulai dari pembukaan hingga penutupan, dan memanfaatkan fasilitas yang telah disediakan oleh panitia.",
   },
   {
     icon: MessagesSquare,
@@ -65,7 +65,7 @@ const RULES: { icon: LucideIcon; title: string; description: string; items?: str
     icon: IdCard,
     title: "Bersepatu, rapi & memakai ID card",
     description:
-      "Peserta wajib memakai sepatu, mengenakan pakaian rapi sesuai ketentuan, dan menggunakan ID Card Rakernas setiap saat selama berada di area acara.",
+      "Peserta wajib memakai sepatu, mengenakan pakaian rapi sesuai ketentuan, dan menggunakan ID Card Rapat Kerja setiap saat selama berada di area acara.",
   },
   {
     icon: PhoneOff,
@@ -120,7 +120,7 @@ const RULES: { icon: LucideIcon; title: string; description: string; items?: str
     icon: DoorOpen,
     title: "Izin meninggalkan area",
     description:
-      "Jika ada keperluan mendesak yang mengharuskan peserta meninggalkan area Rakernas, peserta wajib memberitahu dan meminta izin kepada panitia.",
+      "Jika ada keperluan mendesak yang mengharuskan peserta meninggalkan area Rapat Kerja, peserta wajib memberitahu dan meminta izin kepada panitia.",
   },
   {
     icon: Users,
@@ -132,7 +132,7 @@ const RULES: { icon: LucideIcon; title: string; description: string; items?: str
     icon: Sparkles,
     title: "Menjaga kebersihan",
     description:
-      "Peserta wajib menjaga kebersihan di area Rakernas, termasuk ruang rapat, kamar, dan lingkungan sekitar.",
+      "Peserta wajib menjaga kebersihan di area Rapat Kerja, termasuk ruang rapat, kamar, dan lingkungan sekitar.",
   },
   {
     icon: PowerOff,
@@ -176,7 +176,7 @@ export default async function PeraturanAcaraPage() {
             </span>
             <h1 className="font-heading text-[30px]/[1.2] font-bold lg:text-[56px]">{TITLE}</h1>
             <p className="max-w-[620px] text-sm/[1.6] text-white/85 lg:text-[17px]">
-              Demi kelancaran dan kekhidmatan Rakernas BMH 2027, seluruh peserta diharapkan mematuhi peraturan berikut.
+              Demi kelancaran dan kekhidmatan Rapat Kerja BMH 2027, seluruh peserta diharapkan mematuhi peraturan berikut.
             </p>
           </div>
         </header>

@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { CalendarDays, Mic, NotebookPen } from "lucide-react";
 import { PublikasiHero } from "@/components/rakernas/publikasi-ui";
 import { checkMemberAccess } from "@/lib/auth/member-access";
@@ -7,6 +8,7 @@ import { NotulaRapatList } from "@/components/rakernas/notula-rapat-list";
 
 /** Notula rapat (dikelola di dashboard: Kelola Konten). */
 export async function NotulaRapat() {
+  await connection();
   const access = await checkMemberAccess();
   const [notula, kunci] = await Promise.all([
     getNotulaRapat(access.tenantId),
@@ -17,6 +19,7 @@ export async function NotulaRapat() {
 }
 
 export async function NotulaHero({ title }: { title: string }) {
+  await connection();
   const access = await checkMemberAccess();
   const notula = access.user ? await getNotulaRapat(access.tenantId) : [];
   return (

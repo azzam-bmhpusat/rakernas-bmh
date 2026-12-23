@@ -21,7 +21,7 @@ export default function AbsenSelesaiPage() {
         </RevealStagger>
         <div className="pt-4 border-t border-line/60">
           <p className="text-xs text-ink-muted">
-            Baitul Maal Hidayatullah &bull; Rapat Kerja Nasional
+            Baitul Maal Hidayatullah &bull; Rapat Kerja
           </p>
         </div>
       </Reveal>

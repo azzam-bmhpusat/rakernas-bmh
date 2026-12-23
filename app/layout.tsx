@@ -36,11 +36,11 @@ const siteUrl =
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Rakernas BMH 2027",
-    template: "%s | Rakernas BMH 2027",
+    default: "Rapat Kerja BMH 2027",
+    template: "%s | Rapat Kerja BMH 2027",
   },
   description: "Sistem kehadiran visual cepat dan realtime untuk acara Baitul Maal Hidayatullah (BMH)",
-  applicationName: "Rakernas BMH",
+  applicationName: "Rapat Kerja BMH",
   icons: {
     icon: "/icons/favicon.png",
     apple: "/icons/apple-touch-icon.png",
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   // Saat dipasang ke layar utama iPhone (PWA)
   appleWebApp: {
     capable: true,
-    title: "Rakernas BMH",
+    title: "Rapat Kerja BMH",
     statusBarStyle: "default",
   },
 };

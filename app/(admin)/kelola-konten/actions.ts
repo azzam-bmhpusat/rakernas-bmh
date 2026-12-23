@@ -8,6 +8,8 @@ import { getAdminContext } from "@/lib/auth/admin-context";
 import { tenantHomePath } from "@/lib/tenant";
 import { nextUrutan } from "@/lib/content/next-urutan";
 import { toSnake, type ContentKind } from "@/lib/content/admin-config";
+import { hotelHeroImageUrls, type HotelHeroImages } from "@/lib/hotel-hero-images";
+import { removeHotelHeroImages, stageHotelHeroImages } from "@/lib/hotel-hero-upload";
 import {
   CONTENT_BUCKET,
   CONTENT_IMAGE_MAX_BYTES,
@@ -485,4 +487,57 @@ export async function saveSiteContentSectionSettings(
 
   refresh(tagKey, activeTenant.id, activeTenant.isPusat, [adminPath, tenantHomePath(activeTenant.slug)]);
   return { success: true };
+}
+
+export type SaveHotelHeroResult =
+  | { success: true; heroImages: HotelHeroImages }
+  | { success: false; error: string };
+
+/** Unggah atau reset 2 gambar hero halaman /informasi-kamar-hotel (berlaku untuk semua tenant). */
+export async function saveHotelHeroImages(formData: FormData): Promise<SaveHotelHeroResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
+
+  if (formData.get("tenantId") !== activeTenant.id) {
+    return { success: false, error: "Tenant aktif berubah. Muat ulang halaman sebelum menyimpan." };
+  }
+
+  const db = createAdminClient();
+  const staged = await stageHotelHeroImages(db, activeTenant, formData);
+  if ("error" in staged) return { success: false, error: staged.error };
+
+  let query = db
+    .from("site_content_settings")
+    .update(staged.changes)
+    .eq("tenant_id", activeTenant.id);
+  for (const [column, id] of Object.entries(staged.previous)) {
+    query = id === null ? query.is(column, null) : query.eq(column, id);
+  }
+
+  const { data, error, status } = await query
+    .select("tenant_id, hotel_hero_primary_id, hotel_hero_secondary_id")
+    .single();
+  if (error || !data) {
+    if (staged.uploaded.length && status >= 400 && status < 500) {
+      await removeHotelHeroImages(db, staged.uploaded);
+    }
+    return {
+      success: false,
+      error: "Gambar hero gagal disimpan. Muat ulang halaman lalu coba lagi.",
+    };
+  }
+  if (staged.replaced.length) await removeHotelHeroImages(db, staged.replaced);
+
+  refresh("hotel", activeTenant.id, activeTenant.isPusat, KINDS.room.paths);
+  return {
+    success: true,
+    heroImages: hotelHeroImageUrls(
+      data as {
+        tenant_id: string;
+        hotel_hero_primary_id: string | null;
+        hotel_hero_secondary_id: string | null;
+      },
+    ),
+  };
 }

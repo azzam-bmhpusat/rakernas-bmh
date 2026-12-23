@@ -1,6 +1,7 @@
 import { CalendarDays, ExternalLink, MapPin } from "lucide-react";
 import { EVENT_INFO } from "@/content/rakernas";
 import { formatEventDateRange } from "@/lib/event-settings";
+import { normalizeEventDisplayName } from "@/lib/event-title";
 import { getEventSettings } from "@/lib/event-settings-server";
 import { getMyActiveTenant } from "@/lib/tenant-session";
 
@@ -8,7 +9,9 @@ import { getMyActiveTenant } from "@/lib/tenant-session";
 export async function DrawerEventCard() {
   const tenant = await getMyActiveTenant();
   const settings = await getEventSettings(tenant?.id);
-  const title = tenant && !tenant.isPusat ? (settings.eventName ?? `Rapat Kerja ${tenant.nama}`) : EVENT_INFO.title;
+  const title = normalizeEventDisplayName(
+    tenant && !tenant.isPusat ? (settings.eventName ?? `Rapat Kerja ${tenant.nama}`) : EVENT_INFO.title
+  );
   return (
     <div className="relative isolate overflow-hidden rounded-[28px] bg-linear-to-b from-[#0B6355] to-[#04362F] px-5 pt-[22px] pb-5 text-white">
       <span

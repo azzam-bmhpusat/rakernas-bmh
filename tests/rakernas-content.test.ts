@@ -95,7 +95,7 @@ describe("Fase 1 — Konten Bertipe (PRD Rakernas BMH)", () => {
     });
 
     it("menyediakan copywriting pencarian dan empat label detail tamu", () => {
-      expect(INVITED_GUESTS_CONTENT.title).toBe("Peserta Rakernas");
+      expect(INVITED_GUESTS_CONTENT.title).toBe("Peserta Rapat Kerja");
       expect(INVITED_GUESTS_CONTENT.detailsTitle).toBe("Detail Peserta");
       expect(Object.keys(INVITED_GUESTS_CONTENT.fields)).toEqual(["nama", "perwakilan_daerah", "jabatan"]);
     });
@@ -107,14 +107,14 @@ describe("Fase 1 — Konten Bertipe (PRD Rakernas BMH)", () => {
   });
 
   describe("Aturan Penggantian Nama (PRD A.3)", () => {
-    it("judul dan metadata memakai 'Rakernas BMH' tanpa kata 'Hidayatullah'", () => {
-      expect(SITE_METADATA.title).toBe("Rakernas BMH");
-      expect(EVENT_INFO.name).toBe("Rakernas BMH");
-      expect(EVENT_INFO.title).toBe("Rapat Kerja Nasional BMH 2027");
+    it("judul dan metadata memakai 'Rapat Kerja BMH' tanpa kata 'Hidayatullah'", () => {
+      expect(SITE_METADATA.title).toBe("Rapat Kerja BMH");
+      expect(EVENT_INFO.name).toBe("Rapat Kerja BMH");
+      expect(EVENT_INFO.title).toBe("Rapat Kerja BMH 2027");
       expect(EVENT_INFO.title).not.toContain("Hidayatullah");
-      expect(EVENT_INFO.logoAlt).toBe("Logo Rakernas BMH 2027");
+      expect(EVENT_INFO.logoAlt).toBe("Logo Rapat Kerja BMH 2027");
       expect(EVENT_INFO.logoAlt).not.toContain("Hidayatullah");
-      expect(FOOTER_DATA.logoAlt).toBe("Logo Rakernas BMH 2027");
+      expect(FOOTER_DATA.logoAlt).toBe("Logo Rapat Kerja BMH 2027");
       expect(FOOTER_DATA.logoAlt).not.toContain("Hidayatullah");
     });
 
@@ -125,7 +125,7 @@ describe("Fase 1 — Konten Bertipe (PRD Rakernas BMH)", () => {
     });
 
     it("tautan awal panitia mengikuti konten proyek terbaru", () => {
-      expect(FOOTER_DATA.committee.label).toBe("Panitia Rakernas");
+      expect(FOOTER_DATA.committee.label).toBe("Panitia Rapat Kerja");
       expect(FOOTER_DATA.committee.url).toBe("https://wa.me/6289517795206");
     });
 

@@ -67,7 +67,7 @@ describe("event settings integration", () => {
     expect(rundownHtml).toContain("01 Jan");
     expect(rundownHtml).toContain("02 Jan");
     expect(rundownHtml).not.toContain("03 Jan");
-    expect(html.replace(/<[^>]+>/g, "")).toContain("Rapat Kerja Nasional BMH 2027");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Rapat Kerja BMH 2027");
     const metadata = await generateMetadata();
     expect(metadata.description).toContain("31 Desember 2026–04 Januari 2027 di Gedung Pertemuan Baru");
     expect(metadata.description).toContain(settings.venueAddress);

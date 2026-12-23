@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { getEventSettings } from "@/lib/event-settings-server";
 import { getAdminContext } from "@/lib/auth/admin-context";
+import { normalizeEventDisplayName } from "@/lib/event-title";
 import { qrVerifyChannel } from "@/lib/qr-verification";
 import { VerificationBoard } from "@/components/admin/verifikasi/verification-board";
 
@@ -19,13 +20,13 @@ async function VerifikasiLoader() {
 
   const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
   const fallbackName = activeTenant.isPusat
-    ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja Nasional BMH 2027"
+    ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja BMH 2027"
     : `Rapat Kerja ${activeTenant.nama}`;
 
   const settings = await getEventSettings(activeTenant.id);
   return (
     <VerificationBoard
-      eventName={settings.eventName || fallbackName}
+      eventName={normalizeEventDisplayName(settings.eventName || fallbackName)}
       logoUrl={activeTenant.isPusat ? undefined : settings.logoUrl}
       channelName={qrVerifyChannel(activeTenant.slug)}
     />

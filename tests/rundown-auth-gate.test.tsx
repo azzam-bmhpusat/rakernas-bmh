@@ -194,7 +194,7 @@ describe("RundownSlot auth gate & regional scoping", () => {
     expect(mocks.getRundownDays).toHaveBeenCalledWith(JATIM_TENANT.id);
     expect(html).toContain("BMH Jawa Timur");
     expect(html).toContain("Rakerwil Khusus BMH Jawa Timur");
-    expect(html).toContain("Rapat Kerja Wilayah Jawa Timur");
+    expect(html).toContain("Rapat Kerja Jawa Timur");
     expect(html).not.toContain("Pembukaan Rakernas Nasional Pusat");
   });
 

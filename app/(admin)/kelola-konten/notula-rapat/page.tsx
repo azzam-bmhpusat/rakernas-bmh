@@ -19,7 +19,7 @@ export default async function KelolaNotulaRapatPage() {
         createHref="/kelola-konten/notula-rapat/baru"
         editHrefTemplate="/kelola-konten/notula-rapat/[id]/edit"
         pageTitle="Notula Rapat"
-        pageDescription="Catatan jalannya sidang, sesi & narasumber, serta poin Keputusan Kunci Rakernas."
+        pageDescription="Catatan jalannya sidang, sesi & narasumber, serta poin Keputusan Kunci Rapat Kerja."
         publicHref="/publikasi/notula-rapat"
         tenantName={activeTenant.nama}
       />

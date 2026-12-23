@@ -102,7 +102,7 @@ export function TicketPrinterFigure({ sessions, latest, pulse }: TicketPrinterPr
                   <g dangerouslySetInnerHTML={{ __html: TICKET_ART.solid }} />
                   <g transform={TICKET_ART.plane} className="tp-face">
                     <text className="tp-ink-dim" x={CX} y={-(TICKET.z1 - 7)} fontSize={3.2} textAnchor="middle">
-                      RAKERNAS BMH 2026
+                      RAPAT KERJA BMH 2026
                     </text>
                     <path className="tp-rule" d={`M${TICKET.x0 + 4} ${-(TICKET.z1 - 10)}H${TICKET.x1 - 4}`} />
                     <text className="tp-ink-dim" x={TICKET.x0 + 4} y={-(TICKET.z1 - 16)} fontSize={2.8}>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowLeft, ArrowRight, Camera } from "lucide-react";
 import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getFotoKontributor } from "@/lib/content/server";
@@ -18,11 +19,19 @@ function EmptyState() {
   );
 }
 
+function isActiveTenantAdmin(access: Awaited<ReturnType<typeof checkMemberAccess>>): boolean {
+  return (
+    access.isSuperAdmin ||
+    access.memberships.some((m) => m.tenant.id === access.tenantId && m.role === "admin")
+  );
+}
+
 /** Ringkasan di halaman galeri: 6 foto terbaru + tombol kirim + tautan ke semua foto. */
 export async function KontribusiPreview() {
+  await connection();
   const access = await checkMemberAccess();
   const photos = await getFotoKontributor(access.tenantId);
-  const isAdmin = access.isAdmin;
+  const isAdmin = isActiveTenantAdmin(access);
   return (
     <section aria-labelledby="kontribusi-heading" className="mt-12 space-y-5 border-t border-line pt-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -53,9 +62,10 @@ export async function KontribusiPreview() {
 
 /** Halaman semua foto kontributor. */
 export async function KontribusiSemua() {
+  await connection();
   const access = await checkMemberAccess();
   const photos = await getFotoKontributor(access.tenantId);
-  const isAdmin = access.isAdmin;
+  const isAdmin = isActiveTenantAdmin(access);
   return (
     <div className="space-y-6">
       <Link

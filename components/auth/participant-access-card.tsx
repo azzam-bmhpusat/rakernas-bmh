@@ -38,7 +38,7 @@ export function ParticipantAccessCard({ account, contactUrl }: ParticipantAccess
         AKSES TERBATAS
       </span>
       <h1 id="participant-access-title" className="w-full text-center font-heading text-2xl/[1.2] font-bold text-brand-green-deep lg:text-[30px]/[1.2]">
-        Khusus Peserta Rakernas 2027
+        Khusus Peserta Rapat Kerja 2027
       </h1>
       <p className="w-full text-center text-[15px]/[1.6] text-ink-muted">
         {googleNonParticipant ? "Akun Google Anda belum terdaftar sebagai peserta. " : account?.isNonParticipant ? "Akun Anda belum terdaftar sebagai peserta. " : ""}

@@ -8,7 +8,7 @@ import { buildSocialMetadata } from "@/lib/og-metadata";
 
 export const instant = false;
 
-const TITLE = "Materi Presentasi Rakernas";
+const TITLE = "Materi Presentasi Rapat Kerja";
 
 export const metadata: Metadata = {
   title: TITLE,

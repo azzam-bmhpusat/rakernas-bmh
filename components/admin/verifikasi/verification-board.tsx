@@ -98,7 +98,7 @@ function BoardHeader({
   return (
     <header className="flex h-18 shrink-0 items-center justify-between gap-4 border-b border-white/8 px-6 lg:px-8">
       <div className="flex min-w-0 items-center gap-3">
-        <Image src={logoUrl ?? "/no-bg-white-logo.png"} alt={logoUrl ? `Logo ${eventName}` : "Logo Rakernas BMH"} width={578} height={432} className="h-10 w-auto max-w-32 shrink-0 object-contain" preload />
+        <Image src={logoUrl ?? "/no-bg-white-logo.png"} alt={logoUrl ? `Logo ${eventName}` : "Logo Rapat Kerja BMH"} width={578} height={432} className="h-10 w-auto max-w-32 shrink-0 object-contain" preload />
         <div className="min-w-0">
           <h1 className="font-heading text-lg leading-6 font-semibold">Verifikasi QR Code</h1>
           <p className="truncate text-[13px] leading-5 text-[#a5aca8]">{eventName}</p>

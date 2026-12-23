@@ -89,7 +89,7 @@ export async function updateProfile(
   if (toUserRole(account?.role) === "user") {
     return {
       success: false,
-      error: "Akun Anda belum terdaftar sebagai peserta. Hubungi panitia untuk menjadi peserta Rakernas 2027.",
+      error: "Akun Anda belum terdaftar sebagai peserta. Hubungi panitia untuk menjadi peserta Rapat Kerja 2027.",
     };
   }
 

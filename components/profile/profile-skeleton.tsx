@@ -83,7 +83,7 @@ export function ProfileSkeleton() {
           }
           form={
             <>
-              <ProfileSection step={1} title="Data Peserta" description="Ditampilkan pada daftar peserta Rakernas.">
+              <ProfileSection step={1} title="Data Peserta" description="Ditampilkan pada daftar peserta Rapat Kerja.">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="md:col-span-2">
                     <FieldSkeleton label="Email" icon={Mail} locked hint="Email akun tidak dapat diubah." />

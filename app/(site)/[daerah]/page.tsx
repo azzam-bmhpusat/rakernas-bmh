@@ -27,6 +27,7 @@ import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getEventSettings } from "@/lib/event-settings-server";
 import { getDresscodeContent, getRundownDays, getVenueShowcaseContent } from "@/lib/content/server";
 import { formatEventDateRange } from "@/lib/event-settings";
+import { normalizeEventDisplayName } from "@/lib/event-title";
 import { PUSAT_SLUG, tenantDisplayPath, tenantFormPath, tenantHomePath } from "@/lib/tenant";
 import { getTenantBySlug } from "@/lib/tenant-server";
 import { buildSocialMetadata } from "@/lib/og-metadata";
@@ -46,7 +47,7 @@ export async function generateMetadata({ params }: DaerahPageProps): Promise<Met
   if (!tenant) return { title: "Daerah Tidak Ditemukan" };
 
   const settings = await getEventSettings(tenant.id);
-  const title = settings.eventName ?? `Rapat Kerja ${tenant.nama}`;
+  const title = normalizeEventDisplayName(settings.eventName ?? `Rapat Kerja ${tenant.nama}`);
   return {
     title: { absolute: `${title} | ${tenant.nama}` },
     description: `${title} — ${tenant.nama}. ${formatEventDateRange(settings)} di ${settings.venueName}.`,
@@ -104,7 +105,7 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
   } else if (tenant.isActive) {
     const pageRundownDays = await getRundownDays(tenant.id).catch(() => []);
     if (pageRundownDays.length > 0) {
-      const pageEventTitle = settings.eventName ?? `Rapat Kerja ${tenant.nama}`;
+      const pageEventTitle = normalizeEventDisplayName(settings.eventName ?? `Rapat Kerja ${tenant.nama}`);
       rundownBlock = (
         <RundownSection
           startsAt={settings.startsAt}
@@ -116,7 +117,7 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
       );
     }
   }
-  const eventTitle = settings.eventName ?? `Rapat Kerja ${tenant.nama}`;
+  const eventTitle = normalizeEventDisplayName(settings.eventName ?? `Rapat Kerja ${tenant.nama}`);
   const themeText = tenant.kota
     ? `Portal Resmi Kehadiran & Informasi Rapat · ${tenant.nama} (${tenant.kota})`
     : `Portal Resmi Kehadiran & Informasi Rapat · ${tenant.nama}`;

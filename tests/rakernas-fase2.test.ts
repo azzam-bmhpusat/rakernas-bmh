@@ -23,10 +23,10 @@ import { SITE_METADATA, NAV_ITEMS, EVENT_INFO } from "../content/rakernas";
 
 describe("Fase 2 — Kerangka, Header, Hero (PRD Rakernas BMH)", () => {
   describe("Metadata Halaman (FR-13)", () => {
-    it("menetapkan title mutlak 'Rakernas BMH' tanpa kata 'Hidayatullah'", async () => {
+    it("menetapkan title mutlak 'Rapat Kerja BMH' tanpa kata 'Hidayatullah'", async () => {
       const metadata = await generateMetadata();
       expect(metadata.title).toEqual({ absolute: SITE_METADATA.title });
-      expect(SITE_METADATA.title).toBe("Rakernas BMH");
+      expect(SITE_METADATA.title).toBe("Rapat Kerja BMH");
     });
 
     it("menetapkan description sesuai dengan tanggal dan lokasi acara", async () => {

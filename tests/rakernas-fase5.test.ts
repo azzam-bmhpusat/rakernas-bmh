@@ -174,7 +174,7 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
       for (const component of ["InputGroup", "Label", "Card", "Button", "Badge", "Separator", "Skeleton"]) {
         expect(invitedGuestsContent).toContain(`@/components/ui/${component === "InputGroup" ? "input-group" : component.toLowerCase()}`);
       }
-      expect(INVITED_GUESTS_CONTENT.title).toBe("Peserta Rakernas");
+      expect(INVITED_GUESTS_CONTENT.title).toBe("Peserta Rapat Kerja");
       expect(INVITED_GUESTS_CONTENT.detailsTitle).toBe("Detail Peserta");
     });
 
@@ -189,7 +189,7 @@ describe("Fase 5 — Transportasi, Tamu Undangan, Footer", () => {
     it("menampilkan satu logo Rakernas dengan tinggi maksimal 40 px", () => {
       expect(footerContent).toContain("FOOTER_DATA.logoSrc");
       expect(FOOTER_DATA.logoSrc).toBe("/light-logo-dark-bg.png");
-      expect(FOOTER_DATA.logoAlt).toBe("Logo Rakernas BMH 2027");
+      expect(FOOTER_DATA.logoAlt).toBe("Logo Rapat Kerja BMH 2027");
     });
 
     it("menampilkan teks resmi tanggal, hotel, dan tahun", () => {

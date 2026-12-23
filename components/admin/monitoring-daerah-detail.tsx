@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminPage } from "@/components/motion/admin-motion";
+import { normalizeEventDisplayName } from "@/lib/event-title";
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -156,7 +157,7 @@ export function MonitoringDaerahDetail({
             </div>
             <p className="text-xs text-ink-muted sm:text-sm">
               {tenant.kota ? `${tenant.kota} • ` : ""}
-              {detail.eventName || `Rapat Kerja ${tenant.nama}`}
+              {normalizeEventDisplayName(detail.eventName || `Rapat Kerja ${tenant.nama}`)}
               {detail.venueName ? ` • ${detail.venueName}` : ""}
             </p>
           </div>

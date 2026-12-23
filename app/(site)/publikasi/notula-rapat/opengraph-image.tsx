@@ -1,6 +1,6 @@
 import { OG_SIZE, renderOgCard } from "@/lib/og-card";
 
-export const alt = "Notula Rapat · Rakernas BMH 2027";
+export const alt = "Notula Rapat · Rapat Kerja BMH 2027";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 

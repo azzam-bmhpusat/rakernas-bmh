@@ -16,8 +16,8 @@ import {
 describe("Fase 6 — QA & Penyelesaian: Landing Page Rakernas BMH", () => {
   describe("1. Audit Konten Satu per Satu (PRD A.5)", () => {
     it("Metadata situs dan event info cocok 100% dengan PRD", () => {
-      expect(SITE_METADATA.title).toBe("Rakernas BMH");
-      expect(EVENT_INFO.title).toBe("Rapat Kerja Nasional BMH 2027");
+      expect(SITE_METADATA.title).toBe("Rapat Kerja BMH");
+      expect(EVENT_INFO.title).toBe("Rapat Kerja BMH 2027");
       expect(EVENT_INFO.theme).toBe(
         "Akselerasi Pertumbuhan dan Penguatan Resiliensi Menuju BMH Unggul 2030"
       );
@@ -118,16 +118,16 @@ describe("Fase 6 — QA & Penyelesaian: Landing Page Rakernas BMH", () => {
     });
 
     it("Tamu Undangan menjelaskan empat kolom pencarian dan detail tamu", () => {
-      expect(INVITED_GUESTS_CONTENT.title).toBe("Peserta Rakernas");
+      expect(INVITED_GUESTS_CONTENT.title).toBe("Peserta Rapat Kerja");
       expect(INVITED_GUESTS_CONTENT.description).toBe("Temukan detail peserta berdasarkan nama, perwakilan daerah, atau jabatan.");
       expect(INVITED_GUESTS_CONTENT.detailsTitle).toBe("Detail Peserta");
     });
 
     it("Footer memuat logo, info acara, dan tautan resmi panitia tanpa counter pengunjung", () => {
       expect(FOOTER_DATA.logoSrc).toBe("/light-logo-dark-bg.png");
-      expect(FOOTER_DATA.logoAlt).toBe("Logo Rakernas BMH 2027");
+      expect(FOOTER_DATA.logoAlt).toBe("Logo Rapat Kerja BMH 2027");
       expect(FOOTER_DATA.text).toBe("08-10 Desember 2026 | Hotel Luminor Kota Jakarta Barat @2026");
-      expect(FOOTER_DATA.committee.label).toBe("Panitia Rakernas");
+      expect(FOOTER_DATA.committee.label).toBe("Panitia Rapat Kerja");
       expect(FOOTER_DATA.committee.url).toBe("https://wa.me/6289517795206");
     });
 

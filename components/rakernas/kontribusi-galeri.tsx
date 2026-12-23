@@ -19,7 +19,7 @@ const waktu = new Intl.DateTimeFormat("id-ID", {
 /** URL publik Supabase + ?download= -> browser mengunduh file dengan nama tersebut. */
 function downloadUrl(foto: FotoKontributor): string {
   const ext = foto.url.split("?")[0].split(".").pop() || "webp";
-  return `${foto.url}?download=${encodeURIComponent(`foto-rakernas-${foto.id}.${ext}`)}`;
+  return `${foto.url}?download=${encodeURIComponent(`foto-rapat-kerja-${foto.id}.${ext}`)}`;
 }
 
 /** Grid foto kontributor: klik untuk pratinjau besar + unduh; tombol hapus hanya untuk admin. */

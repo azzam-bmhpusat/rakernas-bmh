@@ -37,7 +37,7 @@ export function WhatsAppPhoto({ src }: { src?: string }) {
 export const WHATSAPP_TEMPLATE = [
   "Assalamu'alaikum warahmatullahi wabarakatuh.",
   "",
-  "Yth. Bapak/Ibu Penanggung Jawab Acara Rakernas BMH,",
+  "Yth. Bapak/Ibu Penanggung Jawab Acara Rapat Kerja BMH,",
   "perkenalkan saya ... dari BMH Perwakilan ...",
   "Saya ingin bertanya terkait ...",
   "",
@@ -80,9 +80,7 @@ export function WhatsAppFloat({
 }) {
   const pathname = usePathname();
   const { href, whatsappPhotoUrl } = pickPanitia(hrefs, pathname, fallbackSlug);
-  const template = /^\/[^/]+\/form\/?$/.test(pathname)
-    ? WHATSAPP_TEMPLATE.replace("Rakernas", "Rakerwil")
-    : WHATSAPP_TEMPLATE;
+  const template = WHATSAPP_TEMPLATE;
   const [showImage, setShowImage] = useState(false);
 
   useEffect(() => {

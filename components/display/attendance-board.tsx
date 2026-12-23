@@ -49,7 +49,7 @@ interface AttendanceBoardProps {
 }
 
 export function AttendanceBoard({
-  eventName = "Silaturahim & Rapat Kerja Nasional BMH 2027",
+  eventName = "Silaturahim & Rapat Kerja BMH 2027",
   initialSessions = [],
   activeSession,
   initialGuests,

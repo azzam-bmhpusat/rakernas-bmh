@@ -188,12 +188,12 @@ export function AppSidebar({
           <Link
             href="/dashboard"
             onClick={closeMobile}
-            aria-label="Rakernas BMH — dashboard"
+            aria-label="Rapat Kerja BMH — dashboard"
             className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/90 p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           >
             <Image
               src="/no-bg-white-logo.png"
-              alt="Logo Rakernas BMH 2027"
+              alt="Logo Rapat Kerja BMH 2027"
               width={578}
               height={432}
               className="size-full object-contain"
@@ -206,8 +206,8 @@ export function AppSidebar({
               {isAllScope
                 ? "Semua Daerah (Nasional)"
                 : activeTenantName
-                  ? `${activeTenantName} • Rakernas`
-                  : "Rakernas BMH 2027"}
+                  ? `${activeTenantName} • Rapat Kerja`
+                  : "Rapat Kerja BMH 2027"}
             </p>
           </div>
           {isMobile && (

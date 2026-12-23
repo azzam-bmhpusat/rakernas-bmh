@@ -12,9 +12,9 @@ import { SiteFooter } from "@/components/rakernas/site-footer";
 import { ParticipantForm, type ParticipantOption } from "@/components/form/participant-form";
 
 export const metadata: Metadata = {
-  title: { absolute: "Formulir Data Peserta | Rakerwil BMH 2027" },
-  applicationName: "Rakerwil BMH",
-  appleWebApp: { capable: true, title: "Rakerwil BMH", statusBarStyle: "default" },
+  title: { absolute: "Formulir Data Peserta | Rapat Kerja BMH 2027" },
+  applicationName: "Rapat Kerja BMH",
+  appleWebApp: { capable: true, title: "Rapat Kerja BMH", statusBarStyle: "default" },
   robots: { index: false, follow: false },
 };
 
@@ -69,7 +69,7 @@ async function RegionalFormContent({ params }: { params: Promise<{ daerah: strin
           <div className="mx-auto w-full max-w-3xl space-y-6">
             <header className="text-center">
               <p className="text-xs font-semibold tracking-[0.16em] text-brand-gold-text uppercase">
-                Rakerwil · {tenant.nama}
+                Rapat Kerja · {tenant.nama}
               </p>
               <h1 className="mt-1 font-heading text-2xl font-bold text-primary sm:text-3xl">
                 Formulir Data Peserta

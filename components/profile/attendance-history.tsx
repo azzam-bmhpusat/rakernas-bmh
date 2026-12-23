@@ -30,7 +30,7 @@ export async function AttendanceHistoryHero({ title }: { title: string }) {
       <h1 className="mt-4 font-heading text-3xl font-bold tracking-tight text-brand-green-deep md:text-5xl dark:text-foreground">
         {title}
       </h1>
-      <p className="mt-3 max-w-2xl text-base text-ink-muted">Catatan kehadiran Anda di setiap sesi Rakernas.</p>
+      <p className="mt-3 max-w-2xl text-base text-ink-muted">Catatan kehadiran Anda di setiap sesi Rapat Kerja.</p>
     </header>
   );
 }
@@ -57,7 +57,7 @@ export async function AttendanceHistory() {
 
   const [access, admin] = await Promise.all([checkMemberAccess(), Promise.resolve(createAdminClient())]);
   const tenantId = access.tenantId;
-  const tenantName = access.tenant?.nama ?? "Rakernas";
+  const tenantName = access.tenant?.nama ?? "Rapat Kerja";
 
   let sessionsQuery = admin.from("sessions").select("id, nama, hari").order("hari").order("id");
   if (tenantId) sessionsQuery = sessionsQuery.eq("tenant_id", tenantId);

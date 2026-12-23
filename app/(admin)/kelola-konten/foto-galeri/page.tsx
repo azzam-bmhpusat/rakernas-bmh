@@ -13,7 +13,7 @@ export default async function KelolaFotoGaleriPage() {
       kind="album"
       rows={rows}
       pageTitle="Foto Galeri Kegiatan"
-      pageDescription="Album foto dokumentasi Rakernas yang tampil di halaman Publikasi."
+      pageDescription="Album foto dokumentasi Rapat Kerja yang tampil di halaman Publikasi."
       publicHref="/publikasi/foto-galeri-kegiatan"
       tenantName={activeTenant.nama}
     />

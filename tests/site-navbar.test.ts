@@ -25,7 +25,7 @@ describe("Navbar halaman publik", () => {
     expect(publikasi?.children).toBe(PUBLIKASI_MENU);
     expect(PUBLIKASI_MENU).toEqual([
       { label: "Foto Galeri Kegiatan", href: "/publikasi/foto-galeri-kegiatan" },
-      { label: "Materi Presentasi Rakernas", href: "/publikasi/materi-presentasi-rakernas" },
+      { label: "Materi Presentasi Rapat Kerja", href: "/publikasi/materi-presentasi-rakernas" },
       { label: "Notula Rapat", href: "/publikasi/notula-rapat" },
     ]);
   });
@@ -39,7 +39,7 @@ describe("Navbar halaman publik", () => {
     const pages: [string, string][] = [
       ["informasi-kamar-hotel", "Informasi Kamar Hotel"],
       ["publikasi/foto-galeri-kegiatan", "Foto Galeri Kegiatan"],
-      ["publikasi/materi-presentasi-rakernas", "Materi Presentasi Rakernas"],
+      ["publikasi/materi-presentasi-rakernas", "Materi Presentasi Rapat Kerja"],
       ["publikasi/notula-rapat", "Notula Rapat"],
     ];
     for (const [route, title] of pages) {

@@ -108,11 +108,11 @@ export default async function HomePage() {
           </section>
         )}
 
-        {/* S5 — Lokasi Rakernas */}
+        {/* S5 — Lokasi Rapat Kerja */}
         <section
           id="lokasi"
           className="bg-surface scroll-mt-20 py-14 lg:py-[104px]"
-          aria-label="Lokasi Rakernas"
+          aria-label="Lokasi Rapat Kerja"
         >
           <Reveal>
             <LocationSection

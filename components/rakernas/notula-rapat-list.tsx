@@ -98,7 +98,7 @@ export function NotulaRapatList({ notula, kunci }: { notula: NotulaRapat[]; kunc
           <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-gold-soft/15 px-3 py-1.5 text-[11px] font-semibold tracking-wider text-brand-gold-soft ring-1 ring-brand-gold-soft/50">
             <Sparkles className="size-3.5" aria-hidden /> KEPUTUSAN KUNCI
           </span>
-          <h2 className="mt-4 font-heading text-xl font-bold">Hasil utama Rakernas BMH</h2>
+          <h2 className="mt-4 font-heading text-xl font-bold">Hasil utama Rapat Kerja BMH</h2>
           {kunci.length > 0 && (
             <ul className="mt-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
               {kunci.map((k) => (

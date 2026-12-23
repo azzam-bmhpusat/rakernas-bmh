@@ -13,7 +13,7 @@ export default async function KelolaMateriPresentasiPage() {
       kind="materi"
       rows={rows}
       pageTitle="Materi Presentasi"
-      pageDescription="Daftar materi presentasi narasumber Rakernas yang dapat diunduh peserta."
+      pageDescription="Daftar materi presentasi narasumber Rapat Kerja yang dapat diunduh peserta."
       publicHref="/publikasi/materi-presentasi-rakernas"
       tenantName={activeTenant.nama}
     />

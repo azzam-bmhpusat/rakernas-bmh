@@ -199,8 +199,8 @@ function ParticipantPicker({
   );
 }
 
-function SuccessDialog({ email, password, isDaerah }: { email: string; password?: string; isDaerah: boolean }) {
-  const event = isDaerah ? "Rakerwil" : "Rakernas";
+function SuccessDialog({ email, password }: { email: string; password?: string }) {
+  const event = "Rapat Kerja";
   return (
     <Dialog open onOpenChange={() => {}} disablePointerDismissal>
       <DialogContent showCloseButton={false} className="gap-5 p-6 sm:max-w-md">
@@ -263,7 +263,7 @@ function ReadyDialog({ email, password }: { email: string; password: string }) {
             <CheckCircle2 className="size-8" aria-hidden="true" />
           </span>
           <DialogTitle className="font-heading text-lg font-bold text-primary">Berhasil</DialogTitle>
-          <DialogDescription>Anda sudah siap mengikuti Rakernas BMH 2027.</DialogDescription>
+          <DialogDescription>Anda sudah siap mengikuti Rapat Kerja BMH 2027.</DialogDescription>
         </DialogHeader>
         <DialogFooter className="-mx-6 -mb-6 flex-col gap-2 px-6 sm:flex-col">
           <Link
@@ -416,7 +416,6 @@ export function ParticipantForm({
             <SuccessDialog
               email={state.email}
               password={isDaerah ? state.regionalPassword : loginPassword}
-              isDaerah={isDaerah}
             />
           )
         ))}

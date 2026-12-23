@@ -9,7 +9,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const SITE_LABEL = "Rakernas BMH 2027";
+const SITE_LABEL = "Rapat Kerja BMH 2027";
 
 const noopSubscribe = () => () => {};
 const canNativeShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";

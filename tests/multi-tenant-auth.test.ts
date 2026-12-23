@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
   }>,
   targetUserProfile: null as { role: string; tenant_id: string; email?: string; tenants?: { nama: string } } | null,
   targetAuthUser: { id: "00000000-0000-4000-8000-000000000099", email: "user@daerah.bmh.or.id" },
-  memberships: [] as Array<{ user_id: string; tenant_id: string; role: string }>,
+  memberships: [] as Array<{ user_id: string; tenant_id: string; role: string; tenants?: Record<string, unknown> }>,
   insertedMemberships: [] as Array<{ user_id: string; tenant_id: string; role: string }>,
   updatedMemberships: [] as Array<{ user_id: string; tenant_id: string; values: Record<string, unknown> }>,
   deletedMemberships: [] as Array<{ user_id: string; tenant_id: string }>,
@@ -44,6 +44,9 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({
     get: (name: string) =>
       mocks.cookieValues.has(name) ? { name, value: mocks.cookieValues.get(name)! } : undefined,
+    set: (name: string, value: string) => {
+      mocks.cookieValues.set(name, value);
+    },
   }),
 }));
 
@@ -310,6 +313,7 @@ import {
   updateUserAction,
 } from "@/app/(admin)/manajemen-user/actions";
 import { deleteAllAttendancesAction } from "@/app/admin/actions";
+import { switchAdminTenantAction } from "@/app/(admin)/kelola-daerah/actions";
 import { DELETE_ALL_CONFIRM_PHRASE } from "@/lib/attendance-export";
 import { recordScan } from "@/app/(admin)/scan-absen/actions";
 
@@ -868,5 +872,115 @@ describe("Rundown dinamis, halaman notula baru, dan pembatasan dashboard/QR", ()
     ).length;
     expect(labelCount).toBeGreaterThan(0);
     expect(groupWrappedCount).toBe(labelCount);
+  });
+
+  it("switchAdminTenantAction mengizinkan admin multi-daerah beralih antar daerah kelolaannya, namun menolak 'all' dan daerah lain", async () => {
+    const adminId = mocks.authUser!.id;
+    mocks.memberships = [
+      {
+        user_id: adminId,
+        tenant_id: SURABAYA_TENANT.id,
+        role: "admin",
+        tenants: {
+          id: SURABAYA_TENANT.id,
+          slug: SURABAYA_TENANT.slug,
+          nama: SURABAYA_TENANT.nama,
+          kota: SURABAYA_TENANT.kota,
+          is_pusat: false,
+          is_active: true,
+        },
+      },
+      {
+        user_id: adminId,
+        tenant_id: BANDUNG_TENANT.id,
+        role: "admin",
+        tenants: {
+          id: BANDUNG_TENANT.id,
+          slug: BANDUNG_TENANT.slug,
+          nama: BANDUNG_TENANT.nama,
+          kota: BANDUNG_TENANT.kota,
+          is_pusat: false,
+          is_active: true,
+        },
+      },
+    ];
+
+    const toJabar = await switchAdminTenantAction("jawa-barat");
+    expect(toJabar.success).toBe(true);
+    expect(mocks.cookieValues.get(ADMIN_TENANT_COOKIE)).toBe("jawa-barat");
+
+    const toSby = await switchAdminTenantAction("surabaya");
+    expect(toSby.success).toBe(true);
+    expect(mocks.cookieValues.get(ADMIN_TENANT_COOKIE)).toBe("surabaya");
+
+    const toAll = await switchAdminTenantAction(ALL_TENANTS_SCOPE);
+    expect(toAll.success).toBe(false);
+    expect(mocks.cookieValues.get(ADMIN_TENANT_COOKIE)).toBe("surabaya");
+
+    const toPusat = await switchAdminTenantAction("pusat");
+    expect(toPusat.success).toBe(false);
+    expect(mocks.cookieValues.get(ADMIN_TENANT_COOKIE)).toBe("surabaya");
+  });
+
+  it("switchAdminTenantAction menolak admin satu daerah berpindah ke daerah lain atau 'all'", async () => {
+    mocks.profileRow = {
+      role: "admin",
+      tenant_id: SURABAYA_TENANT.id,
+      tenants: {
+        id: SURABAYA_TENANT.id,
+        slug: SURABAYA_TENANT.slug,
+        nama: SURABAYA_TENANT.nama,
+        kota: SURABAYA_TENANT.kota,
+        is_pusat: false,
+        is_active: true,
+      },
+    };
+
+    expect((await switchAdminTenantAction("jawa-barat")).success).toBe(false);
+    expect((await switchAdminTenantAction(ALL_TENANTS_SCOPE)).success).toBe(false);
+    expect(mocks.cookieValues.has(ADMIN_TENANT_COOKIE)).toBe(false);
+  });
+
+  it("switchAdminTenantAction mengizinkan Super Admin Pusat memilih 'all', 'surabaya', dan 'pusat'", async () => {
+    mocks.profileRow = {
+      role: "admin",
+      tenant_id: PUSAT_TENANT.id,
+      tenants: {
+        id: PUSAT_TENANT.id,
+        slug: PUSAT_TENANT.slug,
+        nama: PUSAT_TENANT.nama,
+        kota: PUSAT_TENANT.kota,
+        is_pusat: true,
+        is_active: true,
+      },
+    };
+
+    expect((await switchAdminTenantAction(ALL_TENANTS_SCOPE)).success).toBe(true);
+    expect(mocks.cookieValues.get(ADMIN_TENANT_COOKIE)).toBe(ALL_TENANTS_SCOPE);
+
+    expect((await switchAdminTenantAction("surabaya")).success).toBe(true);
+    expect(mocks.cookieValues.get(ADMIN_TENANT_COOKIE)).toBe("surabaya");
+
+    expect((await switchAdminTenantAction("pusat")).success).toBe(true);
+    expect(mocks.cookieValues.get(ADMIN_TENANT_COOKIE)).toBe("pusat");
+  });
+
+  it("form-data-direksi memeriksa hasPusatMembership dan membaca user_tenant_memberships", () => {
+    const src = fs.readFileSync(
+      path.join(process.cwd(), "app", "(site)", "form-data-direksi", "page.tsx"),
+      "utf-8"
+    );
+    expect(src).toContain("!access.hasPusatMembership");
+    expect(src).toContain('.from("user_tenant_memberships")');
+    expect(src).toContain('.eq("role", "direksi_pengurus")');
+  });
+
+  it("kontribusi-section memeriksa role admin pada tenant aktif, bukan access.isAdmin global", () => {
+    const src = fs.readFileSync(
+      path.join(process.cwd(), "components", "rakernas", "kontribusi-section.tsx"),
+      "utf-8"
+    );
+    expect(src).not.toContain("access.isAdmin");
+    expect(src).toContain("m.tenant.id === access.tenantId && m.role === \"admin\"");
   });
 });

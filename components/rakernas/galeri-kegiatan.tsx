@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { CalendarDays, Camera, Images } from "lucide-react";
 import { PublikasiHero } from "@/components/rakernas/publikasi-ui";
 import { checkMemberAccess } from "@/lib/auth/member-access";
@@ -7,6 +8,7 @@ import { GaleriKegiatanList } from "@/components/rakernas/galeri-kegiatan-list";
 
 /** Album foto kegiatan (dikelola di dashboard: Kelola Konten). */
 export async function GaleriKegiatan() {
+  await connection();
   const access = await checkMemberAccess();
   const albums = await getAlbumKegiatan(access.tenantId);
   if (albums.length === 0) return <p className="text-sm text-muted-foreground">Belum ada album foto.</p>;
@@ -14,6 +16,7 @@ export async function GaleriKegiatan() {
 }
 
 export async function GaleriHero({ title }: { title: string }) {
+  await connection();
   const access = await checkMemberAccess();
   const albums = access.user ? await getAlbumKegiatan(access.tenantId) : [];
   return (

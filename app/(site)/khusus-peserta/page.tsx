@@ -11,7 +11,7 @@ import { getEventSettings } from "@/lib/event-settings-server";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Khusus Peserta Rakernas 2027",
+  title: "Khusus Peserta Rapat Kerja 2027",
   robots: { index: false },
 };
 

@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { CalendarDays, FileText, Mic, Presentation } from "lucide-react";
 import { PublikasiHero } from "@/components/rakernas/publikasi-ui";
 import { checkMemberAccess } from "@/lib/auth/member-access";
@@ -7,6 +8,7 @@ import { MateriPresentasiList } from "@/components/rakernas/materi-presentasi-li
 
 /** Materi presentasi (dikelola di dashboard: Kelola Konten). */
 export async function MateriPresentasi() {
+  await connection();
   const access = await checkMemberAccess();
   const materi = await getMateriPresentasi(access.tenantId);
   if (materi.length === 0) return <p className="text-sm text-muted-foreground">Belum ada materi presentasi.</p>;
@@ -14,6 +16,7 @@ export async function MateriPresentasi() {
 }
 
 export async function MateriHero({ title }: { title: string }) {
+  await connection();
   const access = await checkMemberAccess();
   const materi = access.user ? await getMateriPresentasi(access.tenantId) : [];
   return (

@@ -85,7 +85,7 @@ export async function buildUserImportTemplate(isPusat = true): Promise<Buffer> {
       { k: "Email", v: "Wajib. Harus unik dan belum terdaftar." },
       { k: "Password", v: isPusat
         ? "Wajib. 8–72 karakter. Bagikan ke pengguna setelah impor."
-        : "Kosongkan untuk kata sandi bawaan Rakerwil. Admin wajib mengisi 8–72 karakter." },
+        : "Kosongkan untuk kata sandi bawaan Rapat Kerja. Admin wajib mengisi 8–72 karakter." },
       { k: "Role", v: `Opsional: ${roles.join(" / ")}. Kosong = ${DEFAULT_ROLE}.` },
       { k: "Nama, Perwakilan Daerah, Jabatan", v: "Opsional, 2–100 karakter." },
       { k: "Kategori", v: "Opsional, maksimal 100 karakter." },

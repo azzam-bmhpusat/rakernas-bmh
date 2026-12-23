@@ -1,8 +1,10 @@
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { checkMemberAccess } from "@/lib/auth/member-access";
 import { createPublicServerClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getTenantBySlug } from "@/lib/tenant-server";
+import { normalizeEventDisplayName } from "@/lib/event-title";
 import { tenantDisplayPath } from "@/lib/tenant";
 import { AttendanceBoard } from "@/components/display/attendance-board";
 import {
@@ -20,6 +22,7 @@ export async function DisplayPageContent({
   daerahSlug?: string | null;
   querySesi?: string | string[];
 }) {
+  await connection();
   const [tenant, access] = await Promise.all([getTenantBySlug(daerahSlug), checkMemberAccess()]);
   if (!tenant) notFound();
   const canViewDisplay =
@@ -31,7 +34,7 @@ export async function DisplayPageContent({
   }
 
   const defaultEventName = tenant.isPusat
-    ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja Nasional BMH 2027"
+    ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja BMH 2027"
     : `Rapat Kerja ${tenant.nama}`;
 
   const supabase = createPublicServerClient();
@@ -65,7 +68,7 @@ export async function DisplayPageContent({
     ]);
 
     if (settingsRes.data?.event_name) {
-      eventName = settingsRes.data.event_name as string;
+      eventName = normalizeEventDisplayName(settingsRes.data.event_name as string);
     }
     if (avatarsRes.data) {
       avatars = toAvatarMap(avatarsRes.data);

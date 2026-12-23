@@ -32,11 +32,11 @@ const nextConfig: NextConfig = {
     ];
   },
   partialPrefetching: true,
-  // Upload sampul album (maks 2 MB) lewat Server Action + overhead multipart.
+  // Upload sampul album (maks 2 MB) atau 2 gambar hero kamar hotel (maks 1 MB/file) lewat Server Action + overhead multipart.
   // Izinkan origin Cloudflare Quick Tunnel untuk Server Actions hanya saat development.
   experimental: {
     serverActions: {
-      bodySizeLimit: "2200kb",
+      bodySizeLimit: "2600kb",
       ...(isDev ? { allowedOrigins: ["*.trycloudflare.com"] } : {}),
     },
   },

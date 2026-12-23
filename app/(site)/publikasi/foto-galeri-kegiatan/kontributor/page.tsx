@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { Users } from "lucide-react";
 import { KONTRIBUTOR_PATH, KontribusiSemua } from "@/components/rakernas/kontribusi-section";
 import { GaleriSkeleton } from "@/components/rakernas/publikasi-skeleton";
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
 };
 
 async function KontributorHero() {
+  await connection();
   const access = await checkMemberAccess();
   return (
     <PublikasiHero
@@ -27,7 +29,7 @@ async function KontributorHero() {
       homeHref={tenantHomePath(access.tenant?.slug)}
       share={{ path: KONTRIBUTOR_PATH }}
       badge={{ icon: Users, label: "Dari peserta" }}
-      description="Foto kegiatan Rakernas yang dikirim langsung oleh peserta. Klik foto untuk melihat lebih besar dan mengunduhnya."
+      description="Foto kegiatan Rapat Kerja yang dikirim langsung oleh peserta. Klik foto untuk melihat lebih besar dan mengunduhnya."
       image="/publikasi/galeri-kegiatan.jpg"
       stats={[]}
     />

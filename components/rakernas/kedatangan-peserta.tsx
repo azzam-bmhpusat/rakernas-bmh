@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { CalendarClock, ChevronRight, Users } from "lucide-react";
 import { cn } from "cn";
 import { WhatsAppIcon } from "@/components/icons/whatsapp-icon";
@@ -12,6 +13,7 @@ import { tenantHomePath } from "@/lib/tenant";
 import { whatsappLink } from "@/lib/profile-contact";
 
 export async function KedatanganHero({ title }: { title: string }) {
+  await connection();
   const access = await checkMemberAccess();
   const homeHref = tenantHomePath(access.tenant?.slug);
   return (
@@ -27,7 +29,7 @@ export async function KedatanganHero({ title }: { title: string }) {
         {title}
       </h1>
       <p className="mt-3 max-w-2xl text-base text-ink-muted">
-        Jadwal kedatangan seluruh peserta Rakernas. Hubungi sesama peserta lewat WhatsApp untuk koordinasi keberangkatan.
+        Jadwal kedatangan seluruh peserta Rapat Kerja. Hubungi sesama peserta lewat WhatsApp untuk koordinasi keberangkatan.
       </p>
     </header>
   );
@@ -61,6 +63,7 @@ function TransitContact() {
 
 /** Daftar kedatangan peserta (role `peserta`); dirender di balik ProfileGate karena memuat kontak privat. */
 export async function KedatanganPeserta() {
+  await connection();
   const access = await checkMemberAccess();
   const db = createAdminClient();
   let peserta: Peserta[] = [];

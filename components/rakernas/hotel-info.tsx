@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import {
   Ban,
   BedDouble,
@@ -27,15 +28,23 @@ import { ShareButton } from "@/components/rakernas/share-button";
 import { inisial } from "@/lib/inisial";
 import { checkMemberAccess } from "@/lib/auth/member-access";
 import { getHotelContent } from "@/lib/content/server";
+import {
+  DEFAULT_HOTEL_HERO_PRIMARY,
+  DEFAULT_HOTEL_HERO_SECONDARY,
+  type HotelHeroImages,
+} from "@/lib/hotel-hero-images";
 import { tenantHomePath } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import type { Kamar } from "@/lib/content/schema";
 
 /** Header halaman: teks + statistik di kiri, foto kamar hotel di kanan. */
 export async function HotelHero({ title }: { title: string }) {
+  await connection();
   const access = await checkMemberAccess();
   const homeHref = tenantHomePath(access.tenant?.slug);
-  const { kamar } = access.user ? await getHotelContent(access.tenantId) : { kamar: [] as Kamar[] };
+  const { kamar, heroImages } = access.user
+    ? await getHotelContent(access.tenantId)
+    : { kamar: [] as Kamar[], heroImages: {} as HotelHeroImages };
   const totalPeserta = kamar.reduce((n, k) => n + k.penghuni.length, 0);
   const totalLantai = new Set(kamar.map((k) => k.lantai)).size;
   const stats: { icon: LucideIcon; value: number; label: string }[] = [
@@ -64,7 +73,7 @@ export async function HotelHero({ title }: { title: string }) {
           {title}
         </h1>
         <p className="mt-4 max-w-xl text-base text-ink-muted md:text-lg">
-          Temukan kamar dan teman sekamar Anda selama Rakernas BMH. Ketik nama Anda untuk langsung melihat nomor kamar.
+          Temukan kamar dan teman sekamar Anda selama Rapat Kerja BMH. Ketik nama Anda untuk langsung melihat nomor kamar.
         </p>
         <dl className="mt-7 flex flex-wrap gap-6 md:gap-8">
           {stats.map(({ icon: Icon, value, label }) => (
@@ -83,10 +92,10 @@ export async function HotelHero({ title }: { title: string }) {
 
       <div className="relative mx-auto w-full max-w-[520px] pr-6 pb-10 md:pr-10">
         <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] shadow-xl ring-4 ring-white dark:ring-white/10">
-          <Image src="/galeri-fasilitas-hotel/kamar.jpg" alt="Kamar hotel Ambhara Jakarta" fill priority sizes="(min-width: 1024px) 480px, 100vw" className="object-cover" />
+          <Image src={heroImages.primaryUrl ?? DEFAULT_HOTEL_HERO_PRIMARY} alt="Foto utama kamar hotel" fill priority sizes="(min-width: 1024px) 480px, 100vw" className="object-cover" />
         </div>
         <div className="absolute right-0 bottom-0 aspect-[8/7] w-32 overflow-hidden rounded-2xl shadow-lg ring-4 ring-white md:w-40 dark:ring-white/10">
-          <Image src="/galeri-fasilitas-hotel/gedung.jpg" alt="" fill sizes="160px" className="object-cover" />
+          <Image src={heroImages.secondaryUrl ?? DEFAULT_HOTEL_HERO_SECONDARY} alt="" fill sizes="160px" className="object-cover" />
         </div>
         <div className="absolute bottom-16 -left-2 flex items-center gap-2.5 rounded-2xl bg-card px-3 py-2 shadow-md ring-1 ring-foreground/10 md:-left-6">
           <span className="flex size-8 items-center justify-center rounded-xl bg-brand-green-deep text-white">
@@ -157,6 +166,7 @@ const ikonInfo = (judul: string): LucideIcon => {
 
 /** Pembagian kamar peserta dan ketentuan hotel (dikelola di dashboard: Kelola Konten). */
 export async function HotelInfo() {
+  await connection();
   const [access, supabase] = await Promise.all([checkMemberAccess(), createClient()]);
   const { kamar, info, kontak } = await getHotelContent(access.tenantId);
   const { data } = await supabase.auth.getUser();

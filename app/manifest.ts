@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Rakernas BMH 2027",
-    short_name: "Rakernas BMH",
+    name: "Rapat Kerja BMH 2027",
+    short_name: "Rapat Kerja BMH",
     description: "Sistem kehadiran visual cepat dan realtime untuk acara Baitul Maal Hidayatullah (BMH)",
     lang: "id",
     start_url: "/",

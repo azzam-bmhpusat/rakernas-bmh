@@ -376,12 +376,11 @@ export function buildWorld(plan: HallPlan): World {
     b.push(`<g transform="${planeOf(face)}"><rect class="ab-banner" x="${f1(xc - 13)}" y="${f1(-74)}" width="26" height="68" rx="1"/>` +
       `<rect class="ab-banner-rule" x="${f1(xc - 8)}" y="${f1(-57.6)}" width="16" height="0.5"/>` +
       `<rect class="ab-banner-rule" x="${f1(xc - 8)}" y="${f1(-18.6)}" width="16" height="0.5"/></g>`);
-    b.push(faceText(face, xc, 63, "RAKERNAS", 4.4, "da-ink-gold"));
+    b.push(faceText(face, xc, 63, "RAPAT KERJA", 3.4, "da-ink-gold"));
     b.push(faceText(face, xc, 51, "BMH", 6.4, "da-ink"));
     b.push(faceText(face, xc, 44, "2027", 5.2, "da-ink-gold"));
     b.push(faceText(face, xc, 33, "SILATURAHIM &amp;", 2.2, "da-ink-dim"));
     b.push(faceText(face, xc, 29.6, "RAPAT KERJA", 2.2, "da-ink-dim"));
-    b.push(faceText(face, xc, 26.2, "NASIONAL", 2.2, "da-ink-dim"));
     b.push(faceText(face, xc, 13, "Hall Utama", 2.4, "da-ink-dim"));
     props.push({ y: by + 2, html: b.join("") });
 

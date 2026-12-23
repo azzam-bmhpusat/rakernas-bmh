@@ -88,7 +88,7 @@ export default async function KebijakanPrivasiPage() {
             </span>
             <h1 className="font-heading text-[30px]/[1.2] font-bold lg:text-[56px]">{TITLE}</h1>
             <p className="max-w-[620px] text-sm/[1.6] text-white/85 lg:text-[17px]">
-              Data apa yang dikumpulkan situs Rakernas BMH 2027, untuk apa dipakai, dan cara meminta penghapusannya.
+              Data apa yang dikumpulkan situs Rapat Kerja BMH 2027, untuk apa dipakai, dan cara meminta penghapusannya.
             </p>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-[13px] font-medium">
               <CalendarCheck aria-hidden="true" className="size-[15px] text-brand-gold" />
@@ -103,9 +103,9 @@ export default async function KebijakanPrivasiPage() {
             <ContactCard contact={contact} className="hidden lg:flex" />
           </aside>
 
-          <article aria-label="Kebijakan privasi Rakernas BMH" className="min-w-0 space-y-7 rounded-[20px] border border-line bg-white p-5 text-sm/[1.75] text-ink lg:space-y-10 lg:rounded-[28px] lg:p-8 lg:text-[15px] xl:p-12">
+          <article aria-label="Kebijakan privasi Rapat Kerja BMH" className="min-w-0 space-y-7 rounded-[20px] border border-line bg-white p-5 text-sm/[1.75] text-ink lg:space-y-10 lg:rounded-[28px] lg:p-8 lg:text-[15px] xl:p-12">
             <p className="text-[15px]/[1.7] text-ink-muted lg:text-[17px]">
-              Situs ini dikelola oleh Panitia Rakernas BMH 2027 untuk penyelenggaraan Rapat Kerja Nasional Baitul Maal Hidayatullah. Halaman ini menjelaskan data apa yang kami kumpulkan, untuk apa data itu dipakai, dan bagaimana Anda dapat meminta penghapusannya.
+              Situs ini dikelola oleh Panitia Rapat Kerja BMH 2027 untuk penyelenggaraan Rapat Kerja Baitul Maal Hidayatullah. Halaman ini menjelaskan data apa yang kami kumpulkan, untuk apa data itu dipakai, dan bagaimana Anda dapat meminta penghapusannya.
             </p>
 
             <PolicySection id="data-yang-dikumpulkan">

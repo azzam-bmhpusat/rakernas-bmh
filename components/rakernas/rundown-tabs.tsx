@@ -152,7 +152,7 @@ export function RundownSection({
   const resolvedSubtitle =
     subtitle ??
     (days === undefined
-      ? "Jadwal kegiatan Rapat Kerja Nasional BMH 2027"
+      ? "Jadwal kegiatan Rapat Kerja BMH 2027"
       : `Jadwal lengkap ${daysConfig.length} hari kegiatan`);
 
   return (

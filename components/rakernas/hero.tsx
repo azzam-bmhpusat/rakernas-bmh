@@ -1,7 +1,7 @@
 import { ArrowUpRight, CalendarDays, ChevronDown, MapPin } from "lucide-react";
 import { EVENT_INFO } from "@/content/rakernas";
 import { DEFAULT_EVENT_SETTINGS, formatEventDateRange, type EventSettings } from "@/lib/event-settings";
-import { splitEventTitle } from "@/lib/event-title";
+import { splitEventTitle, normalizeEventDisplayName } from "@/lib/event-title";
 import { RevealItem, RevealStagger } from "@/components/motion/reveal";
 import styles from "./hero.module.css";
 
@@ -16,7 +16,7 @@ export function HeroSection({
   title?: string;
   theme?: string;
 } = {}) {
-  const effectiveTitle = title ?? settings.eventName ?? EVENT_INFO.title;
+  const effectiveTitle = normalizeEventDisplayName(title ?? settings.eventName ?? EVENT_INFO.title);
   const titleParts = splitEventTitle(effectiveTitle);
   const resolvedEyebrow = eyebrow ?? `${EVENT_INFO.name} ${titleParts?.year ?? ""}`.trim();
   const resolvedTheme = theme ?? EVENT_INFO.theme;

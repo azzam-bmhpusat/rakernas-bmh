@@ -158,7 +158,7 @@ export async function buildUsersQrPdf(
       doc.setFont("helvetica", "bold");
       doc.setFontSize(7.5);
       doc.setTextColor("#FFFFFF");
-      doc.text("RAKERNAS BMH • QR ABSENSI", x + 4, y + 5);
+      doc.text("RAPAT KERJA BMH • QR ABSENSI", x + 4, y + 5);
       doc.setTextColor("#FEB738");
       doc.text(`#${String(i + 1).padStart(3, "0")}`, x + cardW - 4, y + 5, { align: "right" });
 

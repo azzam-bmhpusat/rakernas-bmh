@@ -1604,7 +1604,7 @@ function PasswordField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           autoComplete="new-password"
-          placeholder={regionalDefault ? "Kosongkan untuk memakai kata sandi Rakerwil" : optional ? "Kosongkan bila tidak diubah" : "Minimal 8 karakter"}
+          placeholder={regionalDefault ? "Kosongkan untuk memakai kata sandi Rapat Kerja" : optional ? "Kosongkan bila tidak diubah" : "Minimal 8 karakter"}
           className="h-11 rounded-xl border-line font-mono text-sm focus-visible:ring-ring"
         />
         <Button type="button" variant="outline" size="icon" className="size-11 shrink-0 rounded-xl" onClick={() => setShown((s) => !s)} aria-label={shown ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}>
@@ -2344,7 +2344,7 @@ function ImportUsersDialog({
             <DialogDescription className="text-xs leading-relaxed text-ink-muted">
               Unduh template, isi satu pengguna per baris, lalu unggah file .xlsx.{" "}
               {resolvedTenant?.isPusat === false
-                ? "Email wajib. Kosongkan Password peserta untuk memakai kata sandi bawaan Rakerwil. Password admin wajib diisi."
+                ? "Email wajib. Kosongkan Password peserta untuk memakai kata sandi bawaan Rapat Kerja. Password admin wajib diisi."
                 : "Email dan Password wajib diisi."}{" "}
               Email yang sudah terdaftar di wilayah lain akan otomatis ditautkan tanpa mengubah kata sandi lama. Baris yang gagal tidak membatalkan baris lain.
             </DialogDescription>

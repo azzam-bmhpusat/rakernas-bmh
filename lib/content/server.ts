@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPusatTenant } from "@/lib/tenant-server";
 import { DRESSCODE_DATA, JAKARTA_EXPLORE_GALLERY, LOCATION_DATA } from "@/content/rakernas";
+import { hotelHeroImageUrls, type HotelHeroImages } from "@/lib/hotel-hero-images";
 import {
   CONTENT_TAGS,
   contentTag,
@@ -63,13 +64,45 @@ async function resolveTenantId(tenantId?: string | null): Promise<string> {
   return (await getPusatTenant()).id;
 }
 
+function isMissingColumnOrTableError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return (
+    isMissingTableError(error) ||
+    error.code === "42703" ||
+    error.code === "PGRST204" ||
+    /column .* does not exist/i.test(error.message ?? "")
+  );
+}
+
+async function fetchHotelHeroImages(tenantId: string): Promise<HotelHeroImages> {
+  const { data, error } = await createAdminClient()
+    .from("site_content_settings")
+    .select("tenant_id, hotel_hero_primary_id, hotel_hero_secondary_id")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  if (isMissingColumnOrTableError(error)) return {};
+  if (error) throw new Error(`Gagal memuat gambar hero kamar hotel: ${error.message}`);
+  return hotelHeroImageUrls(
+    (data ?? null) as {
+      tenant_id: string;
+      hotel_hero_primary_id: string | null;
+      hotel_hero_secondary_id: string | null;
+    } | null,
+  );
+}
+
+/** Baca gambar hero kamar hotel untuk halaman admin (tanpa cache). */
+export async function readAdminHotelHeroImages(tenantId: string): Promise<HotelHeroImages> {
+  return fetchHotelHeroImages(tenantId);
+}
+
 async function getCachedHotelContent(
   tenantId: string
-): Promise<{ kamar: Kamar[]; info: InfoPenting[]; kontak: KontakPanitia | null }> {
+): Promise<{ kamar: Kamar[]; info: InfoPenting[]; kontak: KontakPanitia | null; heroImages: HotelHeroImages }> {
   "use cache";
   cacheTag(CONTENT_TAGS.hotel, contentTag("hotel", tenantId));
   cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
-  const [rooms, info, kontak] = await Promise.all([
+  const [rooms, info, kontak, heroImages] = await Promise.all([
     rows<RoomRow>("hotel_rooms", tenantId, ROOM_SELECT),
     rows<InfoRow>("hotel_info_items", tenantId),
     createAdminClient()
@@ -77,17 +110,19 @@ async function getCachedHotelContent(
       .select("nama, whatsapp")
       .eq("tenant_id", tenantId)
       .maybeSingle(),
+    fetchHotelHeroImages(tenantId),
   ]);
   return {
     kamar: rooms.map(roomToKamar),
     info: info.map(({ judul, isi }) => ({ judul, isi })),
     kontak: kontak.data ?? null,
+    heroImages,
   };
 }
 
 export async function getHotelContent(
   tenantId?: string | null
-): Promise<{ kamar: Kamar[]; info: InfoPenting[]; kontak: KontakPanitia | null }> {
+): Promise<{ kamar: Kamar[]; info: InfoPenting[]; kontak: KontakPanitia | null; heroImages: HotelHeroImages }> {
   return getCachedHotelContent(await resolveTenantId(tenantId));
 }
 

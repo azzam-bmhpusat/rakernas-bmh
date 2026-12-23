@@ -4,7 +4,7 @@ import { DEFAULT_EVENT_SETTINGS } from "@/lib/event-settings";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireSuperAdmin } from "@/lib/auth/admin-context";
+import { getAdminContext, requireSuperAdmin } from "@/lib/auth/admin-context";
 import {
   ADMIN_TENANT_COOKIE,
   ALL_TENANTS_SCOPE,
@@ -46,15 +46,27 @@ function revalidateTenantViews(slug?: string) {
   }
 }
 
-/** Mengubah workspace aktif Super Admin Pusat ("pusat", "all", atau slug daerah). */
+/** Mengubah workspace aktif admin (Super Admin Pusat: "pusat", "all", atau slug daerah; Admin multi-daerah: antar daerah yang dikelola). */
 export async function switchAdminTenantAction(scope: string): Promise<TenantActionResult> {
-  const ctx = await requireSuperAdmin();
-  if (!ctx) return DENIED;
+  const ctx = await getAdminContext({ allowAllScope: true });
+  if (!ctx) return { success: false, error: "Akses ditolak." };
 
   const normalized = scope.trim().toLowerCase();
-  if (normalized !== ALL_TENANTS_SCOPE) {
+  if (normalized === ALL_TENANTS_SCOPE) {
+    if (!ctx.isSuperAdmin) {
+      return {
+        success: false,
+        error: "Hanya Super Admin Pusat yang dapat memilih Semua Daerah.",
+      };
+    }
+  } else {
     const exists = ctx.allTenants.some((t) => t.slug === normalized);
-    if (!exists) return { success: false, error: "Daerah tidak ditemukan." };
+    if (!exists) {
+      return {
+        success: false,
+        error: "Daerah tidak ditemukan atau tidak dapat diakses.",
+      };
+    }
   }
 
   const cookieStore = await cookies();

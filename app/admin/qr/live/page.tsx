@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminContext } from "@/lib/auth/admin-context";
+import { normalizeEventDisplayName } from "@/lib/event-title";
 import { LiveBoard } from "@/components/admin/live/live-board";
 import "@/components/iso/iso.css";
 import "@/components/admin/live/live-board.css";
@@ -21,7 +22,7 @@ async function LiveQrLoader() {
 
   const activeTenant = ctx.activeTenant ?? ctx.ownTenant;
   const fallbackName = activeTenant.isPusat
-    ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja Nasional BMH 2027"
+    ? process.env.NEXT_PUBLIC_EVENT_NAME || "Silaturahim & Rapat Kerja BMH 2027"
     : `Rapat Kerja ${activeTenant.nama}`;
 
   const { data } = await createAdminClient()
@@ -30,7 +31,7 @@ async function LiveQrLoader() {
     .eq("tenant_id", activeTenant.id)
     .maybeSingle();
 
-  const eventName = (data?.event_name as string | undefined) || fallbackName;
+  const eventName = normalizeEventDisplayName((data?.event_name as string | undefined) || fallbackName);
   return <LiveBoard eventName={eventName} tenantId={activeTenant.id} />;
 }
 

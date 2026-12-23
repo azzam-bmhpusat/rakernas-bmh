@@ -48,7 +48,7 @@ export function TenantSwitcher({
     );
   }, [tenants, search]);
 
-  if (!isSuperAdmin) {
+  if (!isSuperAdmin && tenants.length <= 1) {
     return (
       <span
         className={cn(
@@ -60,13 +60,14 @@ export function TenantSwitcher({
       >
         <Building2 className="size-3.5 shrink-0 text-brand-green-text" aria-hidden="true" />
         <span className={cn("truncate", compact ? "max-w-[118px]" : "max-w-[160px] sm:max-w-[220px]")}>
-          {ownTenant.nama}
+          {activeTenant?.nama ?? ownTenant.nama}
         </span>
       </span>
     );
   }
 
-  const label = isAllScope
+  const showAllScope = isSuperAdmin && isAllScope;
+  const label = showAllScope
     ? "Semua Daerah (Nasional)"
     : activeTenant?.nama ?? ownTenant.nama;
 
@@ -93,7 +94,7 @@ export function TenantSwitcher({
             aria-label="Pilih workspace wilayah"
             className={cn(
               "text-xs font-semibold text-primary",
-              isAllScope
+              showAllScope
                 ? "border-brand-gold/50 bg-gold-50 hover:bg-gold-100/70"
                 : compact
                   ? "border-line bg-surface hover:bg-secondary"
@@ -105,7 +106,7 @@ export function TenantSwitcher({
           />
         }
       >
-        {isAllScope ? (
+        {showAllScope ? (
           <Globe className="size-3.5 shrink-0 text-brand-gold-text" aria-hidden="true" />
         ) : (
           <Building2 className="size-3.5 shrink-0 text-brand-green-text" aria-hidden="true" />
@@ -135,25 +136,27 @@ export function TenantSwitcher({
           />
         </InputGroup>
         <div className="max-h-72 space-y-0.5 overflow-y-auto pr-0.5">
-          <Button
-            type="button"
-            variant={isAllScope ? "default" : "ghost"}
-            size="sm"
-            onClick={() => handleSelect(ALL_TENANTS_SCOPE)}
-            className={cn(
-              "w-full justify-between rounded-lg px-2.5 text-xs font-semibold",
-              !isAllScope && "text-primary"
-            )}
-          >
-            <span className="flex items-center gap-2">
-              <Globe className="size-3.5 shrink-0" />
-              Semua Daerah (Ringkasan)
-            </span>
-            {isAllScope && <Check className="size-3.5 shrink-0" />}
-          </Button>
+          {isSuperAdmin && (
+            <Button
+              type="button"
+              variant={showAllScope ? "default" : "ghost"}
+              size="sm"
+              onClick={() => handleSelect(ALL_TENANTS_SCOPE)}
+              className={cn(
+                "w-full justify-between rounded-lg px-2.5 text-xs font-semibold",
+                !showAllScope && "text-primary"
+              )}
+            >
+              <span className="flex items-center gap-2">
+                <Globe className="size-3.5 shrink-0" />
+                Semua Daerah (Ringkasan)
+              </span>
+              {showAllScope && <Check className="size-3.5 shrink-0" />}
+            </Button>
+          )}
 
           {filtered.map((t) => {
-            const selected = !isAllScope && activeTenant?.id === t.id;
+            const selected = !showAllScope && activeTenant?.id === t.id;
             return (
               <Button
                 key={t.id}

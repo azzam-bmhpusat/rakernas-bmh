@@ -64,7 +64,7 @@ export async function ProfileContent() {
   const percent = Math.round((filled / total) * 100);
   // Akun dari Google: nama Google (privat) hanya sebagai sapaan; tidak pernah menjadi `nama` publik.
   const googleName = profile?.nama_google?.trim() || "";
-  const displayName = profile?.nama?.trim() || googleName || "Peserta Rakernas";
+  const displayName = profile?.nama?.trim() || googleName || "Peserta Rapat Kerja";
   const subtitle = [profile?.jabatan?.trim(), profile?.perwakilan_daerah?.trim()].filter(Boolean).join(" · ");
 
   return (
