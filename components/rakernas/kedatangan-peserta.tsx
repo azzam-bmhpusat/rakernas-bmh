@@ -62,18 +62,36 @@ function TransitContact() {
 /** Daftar kedatangan peserta (role `peserta`); dirender di balik ProfileGate karena memuat kontak privat. */
 export async function KedatanganPeserta() {
   const access = await checkMemberAccess();
-  let query = createAdminClient()
-    .from("profiles")
-    .select("id, nama, perwakilan_daerah, rencana_kedatangan, no_whatsapp")
-    .eq("role", "peserta")
-    .not("nama", "is", null);
+  const db = createAdminClient();
+  let peserta: Peserta[] = [];
   if (access.tenantId) {
-    query = query.eq("tenant_id", access.tenantId);
+    const { data } = await db
+      .from("user_tenant_memberships")
+      .select("profiles!inner(id, nama, perwakilan_daerah, rencana_kedatangan, no_whatsapp)")
+      .eq("tenant_id", access.tenantId)
+      .eq("role", "peserta")
+      .not("profiles.nama", "is", null);
+    peserta = ((data ?? []) as unknown as { profiles: Peserta | Peserta[] | null }[])
+      .map((m) => (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles))
+      .filter((p): p is Peserta => Boolean(p?.id))
+      .sort((a, b) => {
+        if (a.rencana_kedatangan && b.rencana_kedatangan) {
+          const cmp = a.rencana_kedatangan.localeCompare(b.rencana_kedatangan);
+          if (cmp !== 0) return cmp;
+        } else if (a.rencana_kedatangan) return -1;
+        else if (b.rencana_kedatangan) return 1;
+        return (a.nama ?? "").localeCompare(b.nama ?? "", "id");
+      });
+  } else {
+    const { data } = await db
+      .from("profiles")
+      .select("id, nama, perwakilan_daerah, rencana_kedatangan, no_whatsapp")
+      .eq("role", "peserta")
+      .not("nama", "is", null)
+      .order("rencana_kedatangan", { ascending: true, nullsFirst: false })
+      .order("nama", { ascending: true });
+    peserta = (data ?? []) as Peserta[];
   }
-  const { data } = await query
-    .order("rencana_kedatangan", { ascending: true, nullsFirst: false })
-    .order("nama", { ascending: true });
-  const peserta = (data ?? []) as Peserta[];
   const terisi = peserta.filter((p) => p.rencana_kedatangan).length;
   const isPusat = access.tenant?.isPusat !== false;
 

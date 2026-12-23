@@ -75,7 +75,13 @@ async function checkLoggedInTenantAllowed(targetSlug: string): Promise<string | 
     if (!hasSession || typeof supabaseServer.createClient !== "function") return null;
     const client = await supabaseServer.createClient();
     const scope = await checkAdminScope(client);
-    if (scope.user && !scope.isSuperAdmin && scope.tenantSlug && scope.tenantSlug !== targetSlug) {
+    const allowed =
+      scope.allowedTenantSlugs && scope.allowedTenantSlugs.length > 0
+        ? scope.allowedTenantSlugs
+        : scope.tenantSlug
+          ? [scope.tenantSlug]
+          : [];
+    if (scope.user && !scope.isSuperAdmin && allowed.length > 0 && !allowed.includes(targetSlug)) {
       return "Akses ditolak. Formulir ini bukan untuk wilayah Anda.";
     }
   } catch {
@@ -84,9 +90,35 @@ async function checkLoggedInTenantAllowed(targetSlug: string): Promise<string | 
   return null;
 }
 
-/** Satu profil peserta (role peserta) beserta kolom kelengkapannya. */
+/** Satu profil peserta (role peserta/direksi) beserta kolom kelengkapannya pada tenant tujuan. */
 async function readParticipant(id: string, role: FormRole, tenantId: string) {
-  let query = createAdminClient()
+  const db = createAdminClient();
+  if (tenantId !== FALLBACK_PUSAT.id) {
+    try {
+      const utmTable = db.from("user_tenant_memberships");
+      if (typeof utmTable?.select === "function") {
+        const { data: membership, error: membershipError } = await utmTable
+          .select("role")
+          .eq("user_id", id)
+          .eq("tenant_id", tenantId)
+          .eq("role", role)
+          .maybeSingle();
+        if (!membershipError && membership) {
+          return db
+            .from("profiles")
+            .select(`email, ${PROFILE_COMPLETE_COLUMNS}`)
+            .eq("id", id)
+            .maybeSingle();
+        }
+        if (!membershipError && membership === null) {
+          return { data: null, error: null };
+        }
+      }
+    } catch {
+      // Fallback ke query profiles langsung untuk mock/migrasi lama.
+    }
+  }
+  let query = db
     .from("profiles")
     .select(`email, ${PROFILE_COMPLETE_COLUMNS}`)
     .eq("id", id)
@@ -197,10 +229,33 @@ export async function submitParticipantForm(
     let updateQuery = db
       .from("profiles")
       .update(parsed.data)
-      .eq("id", id)
-      .eq("role", role);
+      .eq("id", id);
+    let updatedByMembership = false;
     if (targetTenant.id !== FALLBACK_PUSAT.id) {
-      updateQuery = updateQuery.eq("tenant_id", targetTenant.id);
+      try {
+        const utmTable = db.from("user_tenant_memberships");
+        if (typeof utmTable?.select === "function") {
+          const { data: membership, error: membershipError } = await utmTable
+            .select("role")
+            .eq("user_id", id)
+            .eq("tenant_id", targetTenant.id)
+            .eq("role", role)
+            .maybeSingle();
+          if (!membershipError && membership) {
+            updatedByMembership = true;
+          } else if (!membershipError && membership === null) {
+            return { success: false, error: "Peserta tidak ditemukan." };
+          }
+        }
+      } catch {
+        // Fallback ke filter kolom profiles untuk mock/migrasi lama.
+      }
+    }
+    if (!updatedByMembership) {
+      updateQuery = updateQuery.eq("role", role);
+      if (targetTenant.id !== FALLBACK_PUSAT.id) {
+        updateQuery = updateQuery.eq("tenant_id", targetTenant.id);
+      }
     }
     const { data, error } = await updateQuery.select("email").maybeSingle();
     if (error) {

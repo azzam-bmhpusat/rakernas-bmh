@@ -55,6 +55,44 @@ async function fetchAllPages<T>(
   }
 }
 
+interface RawMembershipParticipantRow {
+  user_id: string;
+  tenant_id: string;
+  profiles:
+    | Omit<RawParticipantRow, "tenant_id">
+    | Omit<RawParticipantRow, "tenant_id">[]
+    | null;
+}
+
+async function fetchPesertaMemberships(
+  db: AdminDb,
+  tenantId?: string
+): Promise<RawParticipantRow[]> {
+  const rows: RawParticipantRow[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    let query = db
+      .from("user_tenant_memberships")
+      .select("user_id, tenant_id, profiles!inner(id, nama, nama_google, email, perwakilan_daerah, jabatan)")
+      .eq("role", "peserta")
+      .not("profiles.nama", "is", null)
+      .order("tenant_id", { ascending: true })
+      .order("user_id", { ascending: true });
+    if (tenantId) {
+      query = query.eq("tenant_id", tenantId);
+    }
+    const { data, error } = await query.range(from, from + PAGE_SIZE - 1);
+    if (error) {
+      throw new Error(`Gagal memuat user_tenant_memberships untuk monitoring: ${error.message}`);
+    }
+    for (const m of (data ?? []) as unknown as RawMembershipParticipantRow[]) {
+      const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
+      if (!p) continue;
+      rows.push({ ...p, tenant_id: m.tenant_id });
+    }
+    if (!data || data.length < PAGE_SIZE) return rows;
+  }
+}
+
 export async function getNationalMonitoringData(
   tenants: TenantInfo[]
 ): Promise<NationalMonitoringOverview> {
@@ -74,15 +112,7 @@ export async function getNationalMonitoringData(
     fetchAllPages<RawEventSettingRow>(db, "event_settings", "tenant_id, event_name, venue_name", {
       orderBy: [{ column: "tenant_id", ascending: true }],
     }),
-    fetchAllPages<RawParticipantRow>(
-      db,
-      "profiles",
-      "id, tenant_id, nama, nama_google, email, perwakilan_daerah, jabatan",
-      {
-        onlyPeserta: true,
-        orderBy: [{ column: "id", ascending: true }],
-      }
-    ),
+    fetchPesertaMemberships(db),
     fetchAllPages<RawSessionRow>(db, "sessions", "id, tenant_id, nama, tanggal, hari, is_active", {
       orderBy: [
         { column: "hari", ascending: true },
@@ -193,16 +223,7 @@ export async function getRegionMonitoringDetailData(
       .select("tenant_id, event_name, venue_name")
       .eq("tenant_id", tid)
       .maybeSingle(),
-    fetchAllPages<RawParticipantRow>(
-      db,
-      "profiles",
-      "id, tenant_id, nama, nama_google, email, perwakilan_daerah, jabatan",
-      {
-        tenantId: tid,
-        onlyPeserta: true,
-        orderBy: [{ column: "id", ascending: true }],
-      }
-    ),
+    fetchPesertaMemberships(db, tid),
     fetchAllPages<RawSessionRow>(db, "sessions", "id, tenant_id, nama, tanggal, hari, is_active", {
       tenantId: tid,
       orderBy: [

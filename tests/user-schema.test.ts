@@ -2,6 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it, expect } from "vitest";
 import {
+  BULK_DELETE_CONFIRM_PHRASE,
+  BULK_DELETE_MAX_IDS,
+  bulkDeleteUsersSchema,
   createUserSchema,
   emailSchema,
   generatePassword,
@@ -64,6 +67,34 @@ describe("skema pengguna", () => {
     expect(passwordSchema.safeParse(a).success).toBe(true);
     expect(generatePassword(20)).toHaveLength(20);
   });
+
+  it("bulkDeleteUsersSchema memvalidasi batas jumlah, UUID, tenantId, dan frasa HAPUS", () => {
+    const makeUuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    const nineIds = Array.from({ length: 9 }, (_, i) => makeUuid(i + 1));
+    const tenIds = Array.from({ length: 10 }, (_, i) => makeUuid(i + 1));
+
+    expect(bulkDeleteUsersSchema.safeParse({ ids: [] }).success).toBe(false);
+    expect(bulkDeleteUsersSchema.safeParse({ ids: ["bukan-uuid"] }).success).toBe(false);
+    expect(
+      bulkDeleteUsersSchema.safeParse({
+        ids: Array.from({ length: BULK_DELETE_MAX_IDS + 1 }, (_, i) => makeUuid(i + 1)),
+        confirmPhrase: BULK_DELETE_CONFIRM_PHRASE,
+      }).success
+    ).toBe(false);
+
+    // 1–9 ID tanpa confirmPhrase diizinkan; tenantId opsional harus UUID valid.
+    expect(bulkDeleteUsersSchema.safeParse({ ids: nineIds }).success).toBe(true);
+    expect(bulkDeleteUsersSchema.safeParse({ ids: [makeUuid(1)], tenantId: makeUuid(99) }).success).toBe(true);
+    expect(bulkDeleteUsersSchema.safeParse({ ids: [makeUuid(1)], tenantId: "invalid" }).success).toBe(false);
+
+    // 10 item duplikat (< 10 unik) tidak wajib frasa konfirmasi.
+    expect(bulkDeleteUsersSchema.safeParse({ ids: [...nineIds, nineIds[0]] }).success).toBe(true);
+
+    // >= 10 ID unik wajib frasa HAPUS tepat (di-trim).
+    expect(bulkDeleteUsersSchema.safeParse({ ids: tenIds }).success).toBe(false);
+    expect(bulkDeleteUsersSchema.safeParse({ ids: tenIds, confirmPhrase: "hapus" }).success).toBe(false);
+    expect(bulkDeleteUsersSchema.safeParse({ ids: tenIds, confirmPhrase: " HAPUS " }).success).toBe(true);
+  });
 });
 
 describe("pembantu baris pengguna", () => {
@@ -97,6 +128,6 @@ describe("pembantu baris pengguna", () => {
     expect(jabatanIdx).toBeGreaterThan(daerahIdx);
     expect(kamarIdx).toBeGreaterThan(jabatanIdx);
     expect(ui).toContain('u.profile.jabatan ?? "—"');
-    expect(ui).toContain("colSpan={7}");
+    expect(ui).toContain("colSpan={8}");
   });
 });

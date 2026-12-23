@@ -61,8 +61,10 @@ import {
 } from "@/content/rakernas";
 import { pickPanitia, type PanitiaUrlMap } from "@/lib/panitia-url";
 import { scrollToElementWhenReady } from "@/lib/scroll-to-element";
-import { PUSAT_SLUG } from "@/lib/tenant";
+import { PUSAT_SLUG, type TenantInfo } from "@/lib/tenant";
+import type { MemberTenantOption } from "@/lib/auth/member-access";
 import { extractPublicRouteTenant } from "@/lib/tenant-access";
+import { MemberTenantSwitcher } from "@/components/rakernas/member-tenant-switcher";
 import { QrAbsenDialog } from "@/components/profile/qr-absen-dialog";
 import {
   keyForHref,
@@ -76,6 +78,8 @@ import { useSheetDrag } from "./use-sheet-drag";
 
 const HASH_PATTERN = /^#[\w-]+$/;
 const DEFAULT_NULL_TENANT = Promise.resolve<string | null>(null);
+type MemberContextValue = { activeTenant: TenantInfo; memberships: MemberTenantOption[] } | null;
+const DEFAULT_NULL_MEMBER_CTX = Promise.resolve<MemberContextValue>(null);
 
 const linkBase =
   "relative z-[1] inline-flex h-10 items-center gap-2 whitespace-nowrap isolate rounded-full px-3.5 text-sm font-medium text-[#073B33] xl:h-11 xl:px-4 xl:text-[15px] transition-colors duration-200 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -108,6 +112,7 @@ export function SiteHeader({
   panitiaUrl,
   qrToken,
   tenantSlug,
+  memberContext,
 }: {
   account?: React.ReactNode;
   sheetFooter?: React.ReactNode;
@@ -117,6 +122,8 @@ export function SiteHeader({
   qrToken?: Promise<string | null>;
   /** Slug daerah milik akun yang sedang login (null untuk Pusat/Super Admin/anonim). */
   tenantSlug?: Promise<string | null>;
+  /** Daftar keanggotaan wilayah & wilayah aktif untuk switcher di mobile sheet. */
+  memberContext?: Promise<MemberContextValue>;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const hoverPill = useRef<HTMLSpanElement>(null);
@@ -262,6 +269,7 @@ export function SiteHeader({
         sheetFooter={sheetFooter}
         panitiaUrl={panitiaUrl}
         qrToken={qrToken}
+        memberContext={memberContext}
         homeBase={homeBase}
         fallbackSlug={loggedInTenantSlug}
         resolveHref={resolveHref}
@@ -540,6 +548,7 @@ function MobileTabBar({
   sheetFooter,
   panitiaUrl,
   qrToken,
+  memberContext,
   homeBase,
   fallbackSlug,
   resolveHref,
@@ -552,6 +561,7 @@ function MobileTabBar({
   sheetFooter?: React.ReactNode;
   panitiaUrl?: Promise<PanitiaUrlMap>;
   qrToken?: Promise<string | null>;
+  memberContext?: Promise<MemberContextValue>;
   homeBase: string;
   fallbackSlug: string | null;
   resolveHref: (href: string) => string;
@@ -660,6 +670,14 @@ function MobileTabBar({
           </SheetHeader>
 
           <div className="flex-1 space-y-3 overflow-y-auto px-4 pt-1 pb-4" data-lenis-prevent>
+            {memberContext ? (
+              <Suspense fallback={null}>
+                <SheetTenantSwitcher
+                  context={memberContext}
+                  onSwitched={() => onMoreOpenChange(false)}
+                />
+              </Suspense>
+            ) : null}
             {SHEET_GROUPS.map((group) => (
               <section key={group.label} aria-label={group.label}>
                 <p className="px-2 pt-1 pb-1.5 text-[11px] font-bold tracking-[2px] text-[#4F7A72] uppercase">
@@ -799,6 +817,25 @@ function SheetRow({
     >
       {content}
     </Link>
+  );
+}
+
+function SheetTenantSwitcher({
+  context,
+  onSwitched,
+}: {
+  context: Promise<MemberContextValue>;
+  onSwitched: () => void;
+}) {
+  const value = use(context ?? DEFAULT_NULL_MEMBER_CTX);
+  if (!value || value.memberships.length <= 1) return null;
+  return (
+    <MemberTenantSwitcher
+      activeTenant={value.activeTenant}
+      memberships={value.memberships}
+      variant="sheet-section"
+      onSwitched={onSwitched}
+    />
   );
 }
 

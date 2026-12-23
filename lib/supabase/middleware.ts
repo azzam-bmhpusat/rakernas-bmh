@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { checkAdmin, checkAdminScope } from "@/lib/auth/admin";
 import { isLinkPreviewBot, isOgImagePath } from "@/lib/link-preview";
+import { MEMBER_TENANT_COOKIE } from "@/lib/tenant";
 import { extractPublicRouteTenant, resolveTenantPublicRedirect } from "@/lib/tenant-access";
 
 /** Halaman yang hanya untuk admin / peserta (wajib login). */
@@ -55,6 +56,7 @@ export async function updateSession(request: NextRequest) {
       isAdmin: false,
       isSuperAdmin: false,
       tenantSlug: null,
+      allowedTenantSlugs: [],
     });
   }
 
@@ -71,6 +73,7 @@ export async function updateSession(request: NextRequest) {
         isAdmin: false,
         isSuperAdmin: false,
         tenantSlug: null as string | null,
+        allowedTenantSlugs: [] as string[],
       };
 
   return guard(request, response, pathname, auth);
@@ -85,10 +88,16 @@ async function resolveAdminAuth(supabase: Parameters<typeof checkAdmin>[0]) {
       isAdmin: scope.isAdmin,
       isSuperAdmin: scope.isSuperAdmin,
       tenantSlug: scope.tenantSlug,
+      allowedTenantSlugs: scope.allowedTenantSlugs,
     };
   }
   const fallback = await checkAdmin(supabase);
-  return { ...fallback, isSuperAdmin: false, tenantSlug: null as string | null };
+  return {
+    ...fallback,
+    isSuperAdmin: false,
+    tenantSlug: null as string | null,
+    allowedTenantSlugs: [] as string[],
+  };
 }
 
 /** Cookie sesi Supabase: sb-<ref>-auth-token (bisa terpecah jadi .0, .1, ...). */
@@ -132,7 +141,14 @@ function guard(
     isAdmin,
     isSuperAdmin,
     tenantSlug,
-  }: { user: unknown; isAdmin: boolean; isSuperAdmin: boolean; tenantSlug: string | null }
+    allowedTenantSlugs,
+  }: {
+    user: unknown;
+    isAdmin: boolean;
+    isSuperAdmin: boolean;
+    tenantSlug: string | null;
+    allowedTenantSlugs: string[];
+  }
 ) {
 
   const isProtectedPath = isAdminPath(pathname);
@@ -215,6 +231,7 @@ function guard(
     user,
     isSuperAdmin,
     tenantSlug,
+    allowedTenantSlugs,
   });
   if (tenantRedirect) {
     const targetUrl = new URL(tenantRedirect, request.url);
@@ -223,6 +240,30 @@ function guard(
       redirectRes.cookies.set(cookie);
     }
     return redirectRes;
+  }
+
+  // Sinkronkan cookie wilayah aktif saat pengguna login mengunjungi beranda tenant yang diizinkan (/ atau /[daerah]).
+  if (user) {
+    const route = extractPublicRouteTenant(pathname, request.nextUrl.searchParams);
+    if (
+      route?.kind === "home" &&
+      (isSuperAdmin || allowedTenantSlugs.includes(route.targetSlug)) &&
+      request.cookies.get(MEMBER_TENANT_COOKIE)?.value !== route.targetSlug
+    ) {
+      const existingCookies = response.cookies.getAll();
+      request.cookies.set(MEMBER_TENANT_COOKIE, route.targetSlug);
+      response = NextResponse.next({ request });
+      for (const cookie of existingCookies) {
+        response.cookies.set(cookie);
+      }
+      response.cookies.set(MEMBER_TENANT_COOKIE, route.targetSlug, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    }
   }
 
   return response;

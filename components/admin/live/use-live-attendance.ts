@@ -58,7 +58,7 @@ export function useLiveAttendance(querySesi?: string | null, tenantId?: string):
   // 1. Daftar sesi yang dibuka + total tamu (polling, karena sessions tidak realtime)
   const loadSessions = useCallback(() => {
     let sessQ = supabase.from("sessions").select("id, slug, nama, tanggal, hari, is_active");
-    let guestQ = supabase.from("profiles").select("id", { count: "exact", head: true }).not("nama", "is", null);
+    let guestQ = supabase.from("tenant_public_profiles").select("id", { count: "exact", head: true });
     if (tenantId) {
       sessQ = sessQ.eq("tenant_id", tenantId);
       guestQ = guestQ.eq("tenant_id", tenantId);

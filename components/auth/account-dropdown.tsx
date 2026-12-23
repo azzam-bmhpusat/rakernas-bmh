@@ -7,6 +7,9 @@ import { useInstallPrompt } from "@/components/pwa/use-install-prompt";
 import { cn } from "cn";
 import { UserAvatar } from "./user-avatar";
 import { logoutUser } from "@/app/(site)/login/actions";
+import { MemberTenantSwitcher } from "@/components/rakernas/member-tenant-switcher";
+import type { MemberTenantOption } from "@/lib/auth/member-access";
+import type { TenantInfo } from "@/lib/tenant";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,11 +29,15 @@ export function AccountDropdown({
   email,
   avatarUrl = null,
   isAdmin = false,
+  activeTenant = null,
+  memberships = [],
 }: {
   name: string;
   email: string;
   avatarUrl?: string | null;
   isAdmin?: boolean;
+  activeTenant?: TenantInfo | null;
+  memberships?: MemberTenantOption[];
 }) {
   const [isPending, startTransition] = useTransition();
   const { canInstall, install } = useInstallPrompt();
@@ -71,6 +78,13 @@ export function AccountDropdown({
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator className="mx-0 my-0.5 bg-line" />
+        {activeTenant && memberships.length > 1 && (
+          <MemberTenantSwitcher
+            activeTenant={activeTenant}
+            memberships={memberships}
+            variant="dropdown-section"
+          />
+        )}
         {isAdmin && (
           <DropdownMenuItem render={<Link href="/dashboard" target="_blank" rel="noopener noreferrer" />} className={itemClass}>
             <LayoutDashboard className="size-4 text-primary!" />

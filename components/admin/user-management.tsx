@@ -1,7 +1,7 @@
 "use client";
 
 import { AdminPage } from "@/components/motion/admin-motion";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -20,6 +20,7 @@ import {
   FileText,
   Filter as FilterIcon,
   Layers,
+  Link2,
   Loader2,
   MoreHorizontal,
   Pencil,
@@ -37,6 +38,8 @@ import { cn } from "cn";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { BulkDeleteUsersDialog } from "@/components/admin/bulk-delete-users-dialog";
 import {
   Table,
   TableBody,
@@ -64,10 +67,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
+  type BulkDeleteUsersResult,
   createUserAction,
   deleteUserAction,
   importUsersAction,
   type ImportUsersResult,
+  type LinkableUserCandidate,
+  searchLinkableUsersAction,
   setUserActiveAction,
   updateUserAction,
   type UserActionResult,
@@ -156,7 +162,23 @@ function RoleBadge({ role }: { role: UserRole }) {
 }
 
 const EMPTY_RESULT = "Tidak ada pengguna yang cocok.";
-const PAGE_SIZE = 15;
+const PAGE_SIZE_OPTIONS = [15, 25, 50, 100, 500] as const;
+type PageSizeOption = (typeof PAGE_SIZE_OPTIONS)[number];
+
+/** Menyusun daftar nomor halaman dengan elipsis untuk navigasi cepat. */
+function getPageNumbers(current: number, total: number): (number | "ellipsis")[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: (number | "ellipsis")[] = [1];
+  const left = Math.max(2, current - 1);
+  const right = Math.min(total - 1, current + 1);
+  if (left > 2) pages.push("ellipsis");
+  for (let p = left; p <= right; p++) pages.push(p);
+  if (right < total - 1) pages.push("ellipsis");
+  pages.push(total);
+  return pages;
+}
 
 /** Avatar + nama (fallback nama Google) + penanda akun sendiri (+ opsional email). */
 function UserName({ user, isSelf, showEmail = false }: { user: UserRow; isSelf: boolean; showEmail?: boolean }) {
@@ -180,6 +202,18 @@ function UserName({ user, isSelf, showEmail = false }: { user: UserRow; isSelf: 
             {user.email}
           </span>
         )}
+        {user.isLinkedMember && user.primaryTenantNama && (
+          <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full border border-brand-gold/40 bg-gold-50 px-2 py-0.5 text-[10px] font-semibold text-brand-gold-text">
+            <Link2 className="size-2.5 shrink-0" aria-hidden="true" />
+            Tautan · {user.primaryTenantNama}
+          </span>
+        )}
+        {!user.isLinkedMember && user.memberships && user.memberships.length > 1 && (
+          <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full border border-brand-green/25 bg-green-100/50 px-2 py-0.5 text-[10px] font-semibold text-brand-green-deep">
+            <Link2 className="size-2.5 shrink-0" aria-hidden="true" />
+            +{user.memberships.length - 1} wilayah lain
+          </span>
+        )}
       </span>
     </span>
   );
@@ -199,6 +233,8 @@ function KamarBadge({ kamar, hideEmpty }: { kamar: string | null; hideEmpty?: bo
 function UserActionsMenu({
   user,
   isSelf,
+  isSuperAdmin,
+  activeTenantName,
   busy,
   onView,
   onEdit,
@@ -207,12 +243,18 @@ function UserActionsMenu({
 }: {
   user: UserRow;
   isSelf: boolean;
+  isSuperAdmin: boolean;
+  activeTenantName?: string;
   busy: boolean;
   onView: () => void;
   onEdit: () => void;
   onToggleActive: () => void;
   onDelete: () => void;
 }) {
+  const isLinkedRegionalAction = Boolean(user.isLinkedMember && !isSuperAdmin);
+  const removeLabel = user.isLinkedMember
+    ? `Lepas dari ${activeTenantName ?? "wilayah ini"}`
+    : "Hapus akun";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -242,21 +284,26 @@ function UserActionsMenu({
           <Pencil className="size-4" aria-hidden="true" />
           Edit
         </DropdownMenuItem>
-        <DropdownMenuItem className={menuItemClassName} disabled={isSelf && !user.banned} onClick={onToggleActive}>
+        <DropdownMenuItem
+          className={menuItemClassName}
+          disabled={(isSelf && !user.banned) || isLinkedRegionalAction}
+          onClick={onToggleActive}
+        >
           <Power className="size-4" aria-hidden="true" />
           {user.banned ? "Aktifkan akun" : "Nonaktifkan akun"}
           {isSelf && !user.banned && <span className="ml-auto text-[11px] text-ink-muted">akun Anda</span>}
+          {isLinkedRegionalAction && <span className="ml-auto text-[11px] text-ink-muted">akun asal</span>}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
           className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium"
-          disabled={isSelf}
+          disabled={isSelf && !user.isLinkedMember}
           onClick={onDelete}
         >
           <Trash2 className="size-4" aria-hidden="true" />
-          Hapus akun
-          {isSelf && <span className="ml-auto text-[11px] text-ink-muted">akun Anda</span>}
+          {removeLabel}
+          {isSelf && !user.isLinkedMember && <span className="ml-auto text-[11px] text-ink-muted">akun Anda</span>}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -317,6 +364,9 @@ export function UserManagement({
   const [kamar, setKamar] = useState<KamarFilter>("all");
   const [tenantFilter, setTenantFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<PageSizeOption>(15);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState<UserRow | null>(null);
@@ -346,14 +396,92 @@ export function UserManagement({
     [users, filter, search, kamar, isAllScope, tenantFilter]
   );
 
-  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const paginatedUsers = useMemo(
-    () => visible.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
-    [visible, safePage]
+    () => visible.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [visible, safePage, pageSize]
   );
-  const startRow = visible.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const endRow = Math.min(visible.length, safePage * PAGE_SIZE);
+  const startRow = visible.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const endRow = Math.min(visible.length, safePage * pageSize);
+  const pageNumbers = useMemo(() => getPageNumbers(safePage, totalPages), [safePage, totalPages]);
+
+  const selectableVisible = useMemo(
+    () => visible.filter((u) => u.id !== currentUserId),
+    [visible, currentUserId]
+  );
+  const selectablePage = useMemo(
+    () => paginatedUsers.filter((u) => u.id !== currentUserId),
+    [paginatedUsers, currentUserId]
+  );
+  const validSelectedIds = useMemo(() => {
+    if (selectedIds.size === 0) return selectedIds;
+    const allowed = new Set(selectableVisible.map((u) => u.id));
+    const next = new Set<string>();
+    for (const id of selectedIds) {
+      if (allowed.has(id)) next.add(id);
+    }
+    return next;
+  }, [selectedIds, selectableVisible]);
+  const selectedUsers = useMemo(
+    () => selectableVisible.filter((u) => validSelectedIds.has(u.id)),
+    [selectableVisible, validSelectedIds]
+  );
+  const allPageSelected =
+    selectablePage.length > 0 && selectablePage.every((u) => validSelectedIds.has(u.id));
+  const somePageSelected = selectablePage.some((u) => validSelectedIds.has(u.id));
+  const allFilteredSelected =
+    selectableVisible.length > 0 && validSelectedIds.size === selectableVisible.length;
+  const showSelectAllBanner =
+    allPageSelected && selectableVisible.length > selectablePage.length;
+  const allSelectedLinked =
+    selectedUsers.length > 0 && selectedUsers.every((u) => u.isLinkedMember);
+
+  const clearSelection = () => {
+    setSelectedIds((prev) => (prev.size === 0 ? prev : new Set()));
+  };
+
+  const toggleOneSelection = (id: string, checked: boolean) => {
+    if (id === currentUserId) return;
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const togglePageSelection = (checked: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const u of selectablePage) {
+        if (checked) next.add(u.id);
+        else next.delete(u.id);
+      }
+      return next;
+    });
+  };
+
+  const selectAllFiltered = () => {
+    setSelectedIds(new Set(selectableVisible.map((u) => u.id)));
+  };
+
+  const desktopPageSizeItems = useMemo(
+    () => PAGE_SIZE_OPTIONS.map((n) => ({ value: String(n), label: `${n} baris` })),
+    []
+  );
+  const mobilePageSizeItems = useMemo(
+    () => PAGE_SIZE_OPTIONS.map((n) => ({ value: String(n), label: `${n} / hal` })),
+    []
+  );
+  const handlePageSizeChange = (val: string | null) => {
+    if (!val) return;
+    const next = Number(val) as PageSizeOption;
+    if (PAGE_SIZE_OPTIONS.includes(next)) {
+      setPageSize(next);
+      setPage(1);
+    }
+  };
 
   const completeProfileCount = useMemo(
     () =>
@@ -462,14 +590,44 @@ export function UserManagement({
     const target = toDelete;
     setBusyId(target.id);
     startTransition(async () => {
-      const res = await deleteUserAction(target.id);
+      const res = await deleteUserAction(target.id, activeTenant?.id);
       setBusyId(null);
-      finish(res, () => setToDelete(null));
+      finish(res, () => {
+        setToDelete(null);
+        setSelectedIds((prev) => {
+          if (!prev.has(target.id)) return prev;
+          const next = new Set(prev);
+          next.delete(target.id);
+          return next;
+        });
+      });
     });
+  };
+
+  const handleBulkDeleteCompleted = (res: BulkDeleteUsersResult) => {
+    const removed = [...res.deletedIds, ...res.unlinkedIds];
+    if (removed.length > 0) {
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        for (const id of removed) next.delete(id);
+        return next;
+      });
+      toast.success(res.message ?? `${removed.length} akun berhasil diproses.`);
+      router.refresh();
+    }
+    if (res.failed.length > 0) {
+      toast.error(
+        removed.length === 0
+          ? res.error ?? "Gagal memproses akun terpilih."
+          : `${res.failed.length} akun gagal diproses.`
+      );
+    }
   };
 
   const rowActions = (u: UserRow) => ({
     isSelf: u.id === currentUserId,
+    isSuperAdmin,
+    activeTenantName: activeTenant?.nama,
     busy: busyId === u.id && isPending,
     onView: () => setViewing(u),
     onEdit: () => setEditing(u),
@@ -705,6 +863,7 @@ export function UserManagement({
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
+                clearSelection();
               }}
               placeholder="Cari nama, email, daerah, kamar…"
               title="Cari nama, email, daerah, jabatan, no. WA, nomor kamar"
@@ -719,6 +878,7 @@ export function UserManagement({
               onChange={(v) => {
                 setFilter(v);
                 setPage(1);
+                clearSelection();
               }}
               options={filters.map((f) => ({ ...f, count: counts[f.value] }))}
             />
@@ -728,6 +888,7 @@ export function UserManagement({
               onChange={(v) => {
                 setKamar(v);
                 setPage(1);
+                clearSelection();
               }}
               options={kamarFilters.map((f) => ({ ...f, count: kamarCounts[f.value] }))}
             />
@@ -738,6 +899,7 @@ export function UserManagement({
                 onChange={(v) => {
                   setTenantFilter(v);
                   setPage(1);
+                  clearSelection();
                 }}
                 options={tenantFilterOptions}
               />
@@ -745,9 +907,87 @@ export function UserManagement({
           </div>
         </div>
 
+        {validSelectedIds.size > 0 && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-secondary/50 px-4 py-2.5"
+            role="region"
+            aria-label="Aksi massal pengguna terpilih"
+          >
+            <div className="flex items-center gap-2.5 text-xs">
+              <span className="inline-flex items-center rounded-full bg-primary px-2.5 py-0.5 font-semibold text-white tabular-nums">
+                {validSelectedIds.size} dipilih
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={clearSelection}
+                className="h-8 px-2 text-xs font-medium text-ink-muted hover:text-primary"
+              >
+                Batalkan
+              </Button>
+            </div>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => setBulkDeleteOpen(true)}
+              className="h-8 gap-1.5 rounded-lg px-3 text-xs font-semibold"
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              {allSelectedLinked
+                ? `Lepas Terpilih (${validSelectedIds.size})`
+                : `Hapus Terpilih (${validSelectedIds.size})`}
+            </Button>
+          </div>
+        )}
+
+        {showSelectAllBanner && (
+          <div className="border-b border-line bg-secondary/75 px-4 py-2 text-center text-xs text-primary">
+            {allFilteredSelected ? (
+              <>
+                Semua <strong className="tabular-nums">{selectableVisible.length}</strong> pengguna sesuai
+                filter dipilih.{" "}
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  onClick={clearSelection}
+                  className="h-auto p-0 text-xs font-semibold text-primary underline"
+                >
+                  Batalkan pilihan
+                </Button>
+              </>
+            ) : (
+              <>
+                Semua <strong className="tabular-nums">{selectablePage.length}</strong> pengguna di halaman
+                ini dipilih.{" "}
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  onClick={selectAllFiltered}
+                  className="h-auto p-0 text-xs font-semibold text-primary underline"
+                >
+                  Pilih semua {selectableVisible.length} pengguna sesuai filter
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+
         <Table>
           <TableHeader className="bg-surface">
             <TableRow className="border-line hover:bg-surface">
+              <TableHead className="w-10 text-center">
+                <Checkbox
+                  checked={allPageSelected}
+                  indeterminate={!allPageSelected && somePageSelected}
+                  disabled={selectablePage.length === 0}
+                  onCheckedChange={(checked) => togglePageSelection(Boolean(checked))}
+                  aria-label="Pilih semua pengguna di halaman ini"
+                />
+              </TableHead>
               <TableHead className="w-12 text-center text-xs font-bold text-ink-muted">No.</TableHead>
               <TableHead className="text-xs font-bold text-ink-muted">Nama</TableHead>
               <TableHead className="text-xs font-bold text-ink-muted">Perwakilan Daerah</TableHead>
@@ -760,18 +1000,40 @@ export function UserManagement({
           <TableBody>
             {paginatedUsers.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="py-12 text-center text-sm text-ink-muted">
+                <TableCell colSpan={8} className="py-12 text-center text-sm text-ink-muted">
                   {EMPTY_RESULT}
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedUsers.map((u, index) => (
-                <TableRow key={u.id} className="border-line hover:bg-surface/60">
+              paginatedUsers.map((u, index) => {
+                const isSelf = u.id === currentUserId;
+                const isSelected = validSelectedIds.has(u.id);
+                return (
+                <TableRow
+                  key={u.id}
+                  data-state={isSelected ? "selected" : undefined}
+                  className={cn(
+                    "border-line",
+                    isSelected ? "bg-secondary/60 hover:bg-secondary/80" : "hover:bg-surface/60"
+                  )}
+                >
+                  <TableCell className="text-center">
+                    <Checkbox
+                      checked={isSelected}
+                      disabled={isSelf}
+                      onCheckedChange={(checked) => toggleOneSelection(u.id, Boolean(checked))}
+                      aria-label={
+                        isSelf
+                          ? `Tidak dapat memilih akun Anda sendiri (${u.email})`
+                          : `Pilih ${u.profile.nama ?? u.email}`
+                      }
+                    />
+                  </TableCell>
                   <TableCell className="text-center text-xs font-medium text-ink-muted tabular-nums">
-                    {(safePage - 1) * PAGE_SIZE + index + 1}
+                    {(safePage - 1) * pageSize + index + 1}
                   </TableCell>
                   <TableCell className="min-w-52 text-sm whitespace-normal">
-                    <UserName user={u} isSelf={u.id === currentUserId} showEmail />
+                    <UserName user={u} isSelf={isSelf} showEmail />
                   </TableCell>
                   <TableCell
                     className={cn(
@@ -818,17 +1080,40 @@ export function UserManagement({
                     </div>
                   </TableCell>
                 </TableRow>
-              ))
+                );
+              })
             )}
           </TableBody>
         </Table>
 
-        <div className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-ink-muted">
-          <span className="tabular-nums">
-            Menampilkan {startRow}–{endRow} dari {visible.length} pengguna
-          </span>
-          {totalPages > 1 && (
-            <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-xs text-ink-muted">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="tabular-nums">
+              Menampilkan {startRow}–{endRow} dari {visible.length} pengguna
+            </span>
+            <Select
+              items={desktopPageSizeItems}
+              value={String(pageSize)}
+              onValueChange={handlePageSizeChange}
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label="Jumlah baris per halaman"
+                className="w-28 bg-white text-xs text-primary"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="w-(--anchor-width) min-w-0">
+                {desktopPageSizeItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value} className="text-xs">
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {visible.length > 0 && (
+            <nav aria-label="Navigasi halaman tabel" className="flex items-center gap-1">
               <Button
                 type="button"
                 variant="outline"
@@ -840,9 +1125,35 @@ export function UserManagement({
               >
                 <ChevronLeft className="size-4" aria-hidden="true" />
               </Button>
-              <span className="px-2 font-semibold text-primary tabular-nums">
-                {safePage} / {totalPages}
-              </span>
+              {pageNumbers.map((item, idx) =>
+                item === "ellipsis" ? (
+                  <span
+                    key={`ellipsis-${idx}`}
+                    aria-hidden="true"
+                    className="px-1.5 text-xs text-ink-muted select-none"
+                  >
+                    …
+                  </span>
+                ) : (
+                  <Button
+                    key={item}
+                    type="button"
+                    variant={item === safePage ? "default" : "outline"}
+                    size="icon-sm"
+                    onClick={() => setPage(item)}
+                    aria-label={`Halaman ${item}`}
+                    aria-current={item === safePage ? "page" : undefined}
+                    className={cn(
+                      "size-8 rounded-lg text-xs font-semibold tabular-nums",
+                      item === safePage
+                        ? "border-primary bg-primary text-white hover:bg-brand-green-night"
+                        : "border-line bg-white text-ink hover:bg-secondary hover:text-primary"
+                    )}
+                  >
+                    {item}
+                  </Button>
+                )
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -854,7 +1165,7 @@ export function UserManagement({
               >
                 <ChevronRight className="size-4" aria-hidden="true" />
               </Button>
-            </div>
+            </nav>
           )}
         </div>
       </div>
@@ -868,6 +1179,7 @@ export function UserManagement({
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(1);
+              clearSelection();
             }}
             placeholder="Cari nama, daerah, kamar…"
             aria-label="Cari pengguna"
@@ -882,6 +1194,7 @@ export function UserManagement({
             onChange={(v) => {
               setFilter(v);
               setPage(1);
+              clearSelection();
             }}
             options={filters.map((f) => ({ ...f, count: counts[f.value] }))}
           />
@@ -892,6 +1205,7 @@ export function UserManagement({
               onChange={(v) => {
                 setKamar(v);
                 setPage(1);
+                clearSelection();
               }}
               options={kamarFilters.map((f) => ({ ...f, count: kamarCounts[f.value] }))}
             />
@@ -904,6 +1218,7 @@ export function UserManagement({
                 onChange={(v) => {
                   setTenantFilter(v);
                   setPage(1);
+                  clearSelection();
                 }}
                 options={tenantFilterOptions}
               />
@@ -911,20 +1226,85 @@ export function UserManagement({
           )}
         </div>
 
+        {selectablePage.length > 0 && (
+          <div className="space-y-2 rounded-2xl border border-line bg-white px-3.5 py-2.5 shadow-2xs">
+            <div className="flex items-center justify-between gap-2">
+              <label className="flex min-h-8 cursor-pointer items-center gap-2.5 text-xs font-medium text-primary select-none">
+                <Checkbox
+                  checked={allPageSelected}
+                  indeterminate={!allPageSelected && somePageSelected}
+                  disabled={selectablePage.length === 0}
+                  onCheckedChange={(checked) => togglePageSelection(Boolean(checked))}
+                  aria-label="Pilih semua pengguna di halaman ini"
+                />
+                <span>Pilih semua di halaman ini</span>
+              </label>
+              {validSelectedIds.size > 0 && (
+                <span className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-brand-green-deep tabular-nums">
+                  {validSelectedIds.size} dipilih
+                </span>
+              )}
+            </div>
+            {showSelectAllBanner && (
+              <div className="rounded-xl bg-secondary/75 px-3 py-1.5 text-center text-[11px] text-primary">
+                {allFilteredSelected ? (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    onClick={clearSelection}
+                    className="h-auto p-0 text-[11px] font-semibold text-primary underline"
+                  >
+                    Semua {selectableVisible.length} sesuai filter dipilih · Batalkan
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    onClick={selectAllFiltered}
+                    className="h-auto p-0 text-[11px] font-semibold text-primary underline"
+                  >
+                    Pilih semua {selectableVisible.length} pengguna sesuai filter
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         <ul className="space-y-2.5" aria-label="Daftar pengguna">
           {paginatedUsers.length === 0 ? (
             <li className="rounded-2xl border border-line bg-white px-4 py-10 text-center text-sm text-ink-muted shadow-2xs">
               {EMPTY_RESULT}
             </li>
           ) : (
-            paginatedUsers.map((u) => (
+            paginatedUsers.map((u) => {
+              const isSelf = u.id === currentUserId;
+              const isSelected = validSelectedIds.has(u.id);
+              return (
               <li
                 key={u.id}
-                className="flex items-start gap-2 rounded-2xl border border-line bg-white p-3.5 shadow-2xs"
+                className={cn(
+                  "flex items-start gap-2 rounded-2xl border p-3.5 shadow-2xs transition-colors",
+                  isSelected ? "border-primary/40 bg-secondary/40" : "border-line bg-white"
+                )}
               >
+                <div className="flex shrink-0 pt-2">
+                  <Checkbox
+                    checked={isSelected}
+                    disabled={isSelf}
+                    onCheckedChange={(checked) => toggleOneSelection(u.id, Boolean(checked))}
+                    aria-label={
+                      isSelf
+                        ? `Tidak dapat memilih akun Anda sendiri (${u.email})`
+                        : `Pilih ${u.profile.nama ?? u.email}`
+                    }
+                  />
+                </div>
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="text-sm">
-                    <UserName user={u} isSelf={u.id === currentUserId} />
+                    <UserName user={u} isSelf={isSelf} />
                   </div>
                   <p className={cn("pl-[2.75rem] text-xs", u.profile.perwakilan_daerah ? "text-ink-muted" : "text-ink-muted/70")}>
                     {u.profile.perwakilan_daerah ?? "Daerah belum diisi"}
@@ -955,45 +1335,114 @@ export function UserManagement({
                 </div>
                 <UserActionsMenu user={u} {...rowActions(u)} />
               </li>
-            ))
+              );
+            })
           )}
         </ul>
 
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between rounded-2xl border border-line bg-white px-4 py-2.5 text-xs text-ink-muted shadow-2xs">
-            <span className="tabular-nums">
-              {startRow}–{endRow} dari {visible.length}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                disabled={safePage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                aria-label="Halaman sebelumnya"
-                className="size-8 rounded-lg border-line"
+        {visible.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-white px-3.5 py-2.5 text-xs text-ink-muted shadow-2xs">
+            <div className="flex items-center gap-2">
+              <Select
+                items={mobilePageSizeItems}
+                value={String(pageSize)}
+                onValueChange={handlePageSizeChange}
               >
-                <ChevronLeft className="size-4" aria-hidden="true" />
-              </Button>
-              <span className="px-1.5 font-semibold text-primary tabular-nums">
-                {safePage}/{totalPages}
+                <SelectTrigger
+                  size="sm"
+                  aria-label="Jumlah baris per halaman"
+                  className="h-8 w-24 bg-white text-xs text-primary"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="w-(--anchor-width) min-w-0">
+                  {mobilePageSizeItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value} className="text-xs">
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <span className="tabular-nums">
+                {startRow}–{endRow} dari {visible.length}
+              </span>
+            </div>
+            {totalPages > 1 && (
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  aria-label="Halaman sebelumnya"
+                  className="size-8 rounded-lg border-line"
+                >
+                  <ChevronLeft className="size-4" aria-hidden="true" />
+                </Button>
+                <span className="px-1.5 font-semibold text-primary tabular-nums">
+                  {safePage}/{totalPages}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  aria-label="Halaman berikutnya"
+                  className="size-8 rounded-lg border-line"
+                >
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {validSelectedIds.size > 0 && (
+          <div
+            className="sticky bottom-3 z-30 flex items-center justify-between gap-2 rounded-2xl border border-primary/25 bg-white/95 p-3 shadow-lg backdrop-blur-sm"
+            role="region"
+            aria-label="Aksi massal pengguna terpilih"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="shrink-0 text-xs font-semibold text-primary tabular-nums">
+                {validSelectedIds.size} dipilih
               </span>
               <Button
                 type="button"
-                variant="outline"
-                size="icon-sm"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                aria-label="Halaman berikutnya"
-                className="size-8 rounded-lg border-line"
+                variant="ghost"
+                size="sm"
+                onClick={clearSelection}
+                className="h-9 px-2 text-xs text-ink-muted hover:text-primary"
               >
-                <ChevronRight className="size-4" aria-hidden="true" />
+                Batal
               </Button>
             </div>
+            <Button
+              type="button"
+              variant="destructive-solid"
+              size="sm"
+              onClick={() => setBulkDeleteOpen(true)}
+              className="min-h-10 shrink-0 gap-1.5 rounded-xl px-3.5 text-xs font-semibold"
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              {allSelectedLinked
+                ? `Lepas (${validSelectedIds.size})`
+                : `Hapus (${validSelectedIds.size})`}
+            </Button>
           </div>
         )}
       </div>
+
+      <BulkDeleteUsersDialog
+        open={bulkDeleteOpen}
+        users={selectedUsers}
+        activeTenantId={activeTenant?.id}
+        activeTenantName={activeTenant?.nama}
+        onClose={() => setBulkDeleteOpen(false)}
+        onCompleted={handleBulkDeleteCompleted}
+      />
 
       <CreateUserDialog
         open={creating}
@@ -1008,6 +1457,7 @@ export function UserManagement({
         key={editing?.id ?? "none"}
         user={editing}
         isSelf={editing?.id === currentUserId}
+        isSuperAdmin={isSuperAdmin}
         onClose={() => setEditing(null)}
         finish={finish}
         tenants={tenants}
@@ -1038,11 +1488,25 @@ export function UserManagement({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 font-heading text-lg font-bold text-danger">
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-              Hapus akun?
+              {toDelete?.isLinkedMember
+                ? `Lepas dari ${activeTenant?.nama ?? "wilayah ini"}?`
+                : "Hapus akun?"}
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-ink-muted">
-              Akun <strong className="text-ink">{toDelete?.email}</strong> akan dihapus permanen dan tidak bisa login lagi.
-              Tindakan ini tidak dapat dibatalkan.
+              {toDelete?.isLinkedMember ? (
+                <>
+                  Keanggotaan <strong className="text-ink">{toDelete.email}</strong> di{" "}
+                  <strong className="text-ink">{activeTenant?.nama ?? "wilayah ini"}</strong> akan dicabut
+                  (termasuk kamar hotel di wilayah ini bila ada). Akun dan data asal di{" "}
+                  <strong className="text-ink">{toDelete.primaryTenantNama ?? "wilayah asal"}</strong> tetap
+                  aktif dan tidak terhapus.
+                </>
+              ) : (
+                <>
+                  Akun <strong className="text-ink">{toDelete?.email}</strong> akan dihapus permanen dan tidak bisa login lagi.
+                  Tindakan ini tidak dapat dibatalkan.
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className={dialogFooterClassName}>
@@ -1056,7 +1520,7 @@ export function UserManagement({
               disabled={isPending}
             >
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
-              Ya, hapus
+              {toDelete?.isLinkedMember ? "Ya, lepas" : "Ya, hapus"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1295,6 +1759,10 @@ function CreateUserDialog({
     perwakilan_daerah: activeTenant && !activeTenant.isPusat ? activeTenant.nama : "",
   });
   const [profile, setProfile] = useState<ProfileDraft>(initialRegionDraft);
+  const [linkQuery, setLinkQuery] = useState("");
+  const [linkResults, setLinkResults] = useState<LinkableUserCandidate[]>([]);
+  const [linkSearching, setLinkSearching] = useState(false);
+  const [linkedCandidate, setLinkedCandidate] = useState<LinkableUserCandidate | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const targetTenant = isAllScope
@@ -1302,16 +1770,53 @@ function CreateUserDialog({
     : activeTenant;
   const roles = allowedRolesForTenant(targetTenant?.isPusat ?? true);
 
+  const trimmedLinkQuery = linkQuery.trim();
+  const visibleLinkResults =
+    open && targetTenant && trimmedLinkQuery.length >= 2 && !linkedCandidate ? linkResults : [];
+  const isLinkSearching =
+    open && targetTenant && trimmedLinkQuery.length >= 2 && !linkedCandidate ? linkSearching : false;
+
+  useEffect(() => {
+    if (!open || !targetTenant || trimmedLinkQuery.length < 2 || linkedCandidate) {
+      return;
+    }
+    let alive = true;
+    const timer = window.setTimeout(async () => {
+      setLinkSearching(true);
+      try {
+        const res = await searchLinkableUsersAction(trimmedLinkQuery, targetTenant.id);
+        if (alive && res.success) setLinkResults(res.users);
+      } finally {
+        if (alive) setLinkSearching(false);
+      }
+    }, 300);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [open, trimmedLinkQuery, targetTenant, linkedCandidate]);
+
   const reset = () => {
     setSelectedTenantId(defaultTenantId);
     setEmail("");
     setPassword("");
     setRole(DEFAULT_ROLE);
     setProfile(initialRegionDraft());
+    setLinkQuery("");
+    setLinkResults([]);
+    setLinkedCandidate(null);
   };
   const close = () => {
     reset();
     onClose();
+  };
+
+  const selectCandidate = (candidate: LinkableUserCandidate) => {
+    setLinkedCandidate(candidate);
+    setEmail(candidate.email);
+    setPassword("");
+    setLinkQuery("");
+    setLinkResults([]);
   };
 
   const submit = (e: React.FormEvent) => {
@@ -1320,11 +1825,11 @@ function CreateUserDialog({
       const res = await createUserAction(
         {
           email,
-          password,
+          password: linkedCandidate ? "" : password,
           role: roles.includes(role) ? role : DEFAULT_ROLE,
           ...(isSuperAdmin && targetTenant ? { tenantId: targetTenant.id } : {}),
         },
-        profileChanges(profile, EMPTY_DRAFT)
+        linkedCandidate ? undefined : profileChanges(profile, EMPTY_DRAFT)
       );
       finish(res, close);
     });
@@ -1336,51 +1841,152 @@ function CreateUserDialog({
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
             <DialogTitle className="font-heading text-lg font-bold text-primary">
-              Tambah User {targetTenant && !isAllScope ? `(${targetTenant.nama})` : ""}
+              {linkedCandidate ? "Tautkan Akun ke " : "Tambah User "}
+              {targetTenant && (linkedCandidate || !isAllScope)
+                ? linkedCandidate
+                  ? targetTenant.nama
+                  : `(${targetTenant.nama})`
+                : ""}
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-ink-muted">
-              Buat akun baru. Bagikan kata sandi kepada pengguna secara aman; akun langsung aktif tanpa verifikasi email.
-              Data profil boleh dikosongkan dan dilengkapi peserta sendiri di halaman Profil.
+              Buat akun baru atau tautkan akun yang sudah terdaftar di BMH Pusat / daerah lain.
+              Jika email yang dimasukkan sudah ada di sistem, akun akan otomatis ditautkan tanpa mengubah kata sandi lama.
             </DialogDescription>
           </DialogHeader>
+
+          {isSuperAdmin && isAllScope && tenants.length > 0 && (
+            <div className="space-y-1.5">
+              <Label htmlFor="new-user-tenant" className="text-xs font-semibold text-primary">Wilayah</Label>
+              <Select
+                items={tenants.map((t) => ({ value: t.id, label: `${t.nama}${!t.isActive ? " (Nonaktif)" : ""}` }))}
+                value={targetTenant?.id ?? ""}
+                onValueChange={(nextId) => {
+                  if (!nextId) return;
+                  setSelectedTenantId(nextId);
+                  setLinkedCandidate(null);
+                  setLinkResults([]);
+                  const nextTenant = tenants.find((t) => t.id === nextId);
+                  if (nextTenant && !nextTenant.isPusat) {
+                    if (role !== "admin" && role !== "peserta") setRole(DEFAULT_ROLE);
+                    setProfile((prev) => ({ ...prev, perwakilan_daerah: nextTenant.nama }));
+                  }
+                }}
+              >
+                <SelectTrigger id="new-user-tenant" size="lg" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="w-(--anchor-width)">
+                  {tenants.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.nama}{!t.isActive ? " (Nonaktif)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {/* Pencarian akun yang sudah ada */}
+          <div className="space-y-2 rounded-2xl border border-line bg-surface/60 p-3.5">
+            <Label htmlFor="link-user-search" className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+              <Link2 className="size-3.5 text-brand-green-text" aria-hidden="true" />
+              Cari akun yang sudah ada (Nasional / daerah lain)
+            </Label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+              <Input
+                id="link-user-search"
+                value={linkQuery}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setLinkQuery(next);
+                  if (linkedCandidate) setLinkedCandidate(null);
+                  if (next.trim().length < 2) {
+                    setLinkResults([]);
+                    setLinkSearching(false);
+                  }
+                }}
+                placeholder="Ketik nama atau email akun yang sudah terdaftar…"
+                autoComplete="off"
+                className="h-10 rounded-xl border-line bg-white pl-9 text-xs focus-visible:ring-ring"
+              />
+              {isLinkSearching && (
+                <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-ink-muted" aria-hidden="true" />
+              )}
+            </div>
+            {visibleLinkResults.length > 0 && (
+              <ul className="max-h-44 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white">
+                {visibleLinkResults.map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => selectCandidate(c)}
+                      className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left text-xs transition-colors hover:bg-secondary/70"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold text-primary">
+                          {c.nama ?? c.email}
+                        </span>
+                        <span className="block truncate text-[11px] text-ink-muted">
+                          {c.email}{c.perwakilanDaerah ? ` · ${c.perwakilanDaerah}` : ""}
+                        </span>
+                      </span>
+                      <span className="shrink-0 rounded-full border border-brand-gold/40 bg-gold-50 px-2 py-0.5 text-[10px] font-semibold text-brand-gold-text">
+                        {c.originTenantName}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {trimmedLinkQuery.length >= 2 && !isLinkSearching && visibleLinkResults.length === 0 && !linkedCandidate && (
+              <p className="text-[11px] text-ink-muted">
+                Tidak ditemukan akun lain yang cocok. Isi form di bawah untuk membuat akun baru.
+              </p>
+            )}
+          </div>
+
+          {linkedCandidate && (
+            <div className="flex items-start justify-between gap-3 rounded-2xl border border-brand-green/30 bg-green-100/50 p-3.5 text-xs text-brand-green-deep">
+              <div className="space-y-0.5">
+                <p className="font-semibold">
+                  Mode Tautkan Akun · {linkedCandidate.nama ?? linkedCandidate.email}
+                </p>
+                <p className="text-[11px] leading-relaxed">
+                  Akun dari <strong>{linkedCandidate.originTenantName}</strong> akan ditautkan ke{" "}
+                  <strong>{targetTenant?.nama ?? "wilayah ini"}</strong>. Kata sandi lama &amp; data profil asal tetap berlaku.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 shrink-0 rounded-lg border-brand-green/30 bg-white text-[11px]"
+                onClick={() => {
+                  setLinkedCandidate(null);
+                  setEmail("");
+                }}
+              >
+                Ganti
+              </Button>
+            </div>
+          )}
+
           <SectionTitle>Akun</SectionTitle>
           <div className="grid gap-4">
-            {isSuperAdmin && isAllScope && tenants.length > 0 && (
-              <div className="space-y-1.5">
-                <Label htmlFor="new-user-tenant" className="text-xs font-semibold text-primary">Wilayah</Label>
-                <Select
-                  items={tenants.map((t) => ({ value: t.id, label: `${t.nama}${!t.isActive ? " (Nonaktif)" : ""}` }))}
-                  value={targetTenant?.id ?? ""}
-                  onValueChange={(nextId) => {
-                    if (!nextId) return;
-                    setSelectedTenantId(nextId);
-                    const nextTenant = tenants.find((t) => t.id === nextId);
-                    if (nextTenant && !nextTenant.isPusat) {
-                      if (role !== "admin" && role !== "peserta") setRole(DEFAULT_ROLE);
-                      setProfile((prev) => ({ ...prev, perwakilan_daerah: nextTenant.nama }));
-                    }
-                  }}
-                >
-                  <SelectTrigger id="new-user-tenant" size="lg" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="w-(--anchor-width)">
-                    {tenants.map((t) => (
-                      <SelectItem key={t.id} value={t.id}>
-                        {t.nama}{!t.isActive ? " (Nonaktif)" : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
             <div className="space-y-1.5">
               <Label htmlFor="new-user-email" className="text-xs font-semibold text-primary">Email</Label>
               <Input
                 id="new-user-email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setEmail(v);
+                  if (linkedCandidate && v.trim().toLowerCase() !== linkedCandidate.email.toLowerCase()) {
+                    setLinkedCandidate(null);
+                  }
+                }}
                 autoComplete="off"
                 placeholder="nama@bmh.or.id"
                 required
@@ -1388,23 +1994,29 @@ function CreateUserDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-primary">Peran</Label>
+              <Label className="text-xs font-semibold text-primary">Peran di {targetTenant?.nama ?? "wilayah ini"}</Label>
               <RoleChoice value={roles.includes(role) ? role : DEFAULT_ROLE} onChange={setRole} roles={roles} />
             </div>
           </div>
-          <PasswordField
-            id="new-user-password"
-            value={password}
-            onChange={setPassword}
-            regionalDefault={targetTenant?.isPusat === false && role === "peserta"}
-          />
-          <SectionTitle>Data Profil</SectionTitle>
-          <ProfileFields idPrefix="new-user" value={profile} onChange={setProfile} disabled={isPending} isDaerah={targetTenant?.isPusat === false} />
+
+          {!linkedCandidate && (
+            <>
+              <PasswordField
+                id="new-user-password"
+                value={password}
+                onChange={setPassword}
+                regionalDefault={targetTenant?.isPusat === false && role === "peserta"}
+              />
+              <SectionTitle>Data Profil</SectionTitle>
+              <ProfileFields idPrefix="new-user" value={profile} onChange={setProfile} disabled={isPending} isDaerah={targetTenant?.isPusat === false} />
+            </>
+          )}
+
           <DialogFooter className={dialogFooterClassName}>
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={close}>Batal</Button>
             <Button type="submit" className="h-11 gap-2 rounded-xl bg-primary text-primary-foreground hover:bg-brand-green-night" disabled={isPending}>
               {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              Buat akun
+              {linkedCandidate ? "Tautkan Akun" : "Buat akun"}
             </Button>
           </DialogFooter>
         </form>
@@ -1416,6 +2028,7 @@ function CreateUserDialog({
 function EditUserDialog({
   user,
   isSelf,
+  isSuperAdmin,
   onClose,
   finish,
   tenants,
@@ -1423,6 +2036,7 @@ function EditUserDialog({
 }: {
   user: UserRow | null;
   isSelf: boolean;
+  isSuperAdmin: boolean;
   onClose: () => void;
   finish: FinishFn;
   tenants: TenantInfo[];
@@ -1438,21 +2052,22 @@ function EditUserDialog({
   const userTenant =
     (user?.tenantId ? tenants.find((t) => t.id === user.tenantId) : undefined) ?? activeTenant;
   const roles = allowedRolesForTenant(userTenant?.isPusat ?? true);
+  const lockGlobalFields = Boolean(user?.isLinkedMember && !isSuperAdmin);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
     const changes: { email?: string; role?: UserRole; password?: string } = {};
-    if (email.trim().toLowerCase() !== user.email) changes.email = email;
+    if (!lockGlobalFields && email.trim().toLowerCase() !== user.email) changes.email = email;
     if (role !== user.role) changes.role = role;
-    if (password) changes.password = password;
-    const profileDiff = profileChanges(profile, initialProfile);
+    if (!lockGlobalFields && password) changes.password = password;
+    const profileDiff = lockGlobalFields ? {} : profileChanges(profile, initialProfile);
     if (Object.keys(changes).length === 0 && Object.keys(profileDiff).length === 0) {
       toast.info("Tidak ada perubahan.");
       return;
     }
     startTransition(async () => {
-      const res = await updateUserAction(user.id, changes, profileDiff);
+      const res = await updateUserAction(user.id, changes, profileDiff, activeTenant?.id);
       finish(res, onClose);
     });
   };
@@ -1464,9 +2079,16 @@ function EditUserDialog({
           <DialogHeader>
             <DialogTitle className="font-heading text-lg font-bold text-primary">Edit pengguna</DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-ink-muted">
-              Ubah akun dan data profil. Kosongkan kata sandi bila tidak ingin mengubahnya; kosongkan field profil untuk menghapus isinya.
+              {lockGlobalFields
+                ? `Akun ini berasal dari ${user?.primaryTenantNama ?? "wilayah lain"}. Anda hanya dapat mengubah perannya di ${userTenant?.nama ?? "wilayah ini"}.`
+                : "Ubah akun dan data profil. Kosongkan kata sandi bila tidak ingin mengubahnya; kosongkan field profil untuk menghapus isinya."}
             </DialogDescription>
           </DialogHeader>
+          {lockGlobalFields && (
+            <div className="rounded-xl border border-brand-gold/40 bg-gold-50 p-3 text-xs leading-relaxed text-brand-gold-text">
+              Email, kata sandi, dan data profil dikelola dari wilayah asal (<strong>{user?.primaryTenantNama ?? "wilayah lain"}</strong>).
+            </div>
+          )}
           <SectionTitle>Akun</SectionTitle>
           <div className="grid gap-4">
             <div className="space-y-1.5">
@@ -1477,18 +2099,23 @@ function EditUserDialog({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                disabled={lockGlobalFields}
                 className={fieldInputClassName}
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-primary">Peran</Label>
+              <Label className="text-xs font-semibold text-primary">
+                Peran {userTenant ? `di ${userTenant.nama}` : ""}
+              </Label>
               <RoleChoice value={role} onChange={setRole} disabled={isSelf} roles={roles} />
               {isSelf && <p className="text-[11px] text-ink-muted">Anda tidak dapat mengubah peran akun Anda sendiri.</p>}
             </div>
           </div>
-          <PasswordField id="edit-user-password" value={password} onChange={setPassword} optional />
+          {!lockGlobalFields && (
+            <PasswordField id="edit-user-password" value={password} onChange={setPassword} optional />
+          )}
           <SectionTitle>Data Profil</SectionTitle>
-          <ProfileFields idPrefix="edit-user" value={profile} onChange={setProfile} disabled={isPending} isDaerah={userTenant?.isPusat === false} />
+          <ProfileFields idPrefix="edit-user" value={profile} onChange={setProfile} disabled={isPending || lockGlobalFields} isDaerah={userTenant?.isPusat === false} />
           <DialogFooter className={dialogFooterClassName}>
             <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onClose}>Batal</Button>
             <Button type="submit" className="h-11 gap-2 rounded-xl bg-primary text-primary-foreground hover:bg-brand-green-night" disabled={isPending}>
@@ -1563,6 +2190,27 @@ function ProfileDetailDialog({
                 <DetailItem label="Profil diperbarui">{p.updated_at ? formatUserDate(p.updated_at) : EMPTY_VALUE}</DetailItem>
               </dl>
             </section>
+            {user.memberships && user.memberships.length > 0 && (
+              <section className="space-y-3">
+                <SectionTitle>Keanggotaan Wilayah ({user.memberships.length})</SectionTitle>
+                <ul className="flex flex-wrap gap-2">
+                  {user.memberships.map((m) => (
+                    <li
+                      key={m.tenantId}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs"
+                    >
+                      <span className="font-semibold text-primary">{m.tenantNama}</span>
+                      <span className="text-ink-muted">· {ROLE_LABEL[m.role]}</span>
+                      {user.primaryTenantId === m.tenantId && (
+                        <span className="rounded-full bg-gold-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-gold-text">
+                          Asal
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <section className="space-y-3">
               <SectionTitle>Data Profil</SectionTitle>
               <dl className="grid gap-3 sm:grid-cols-2">
@@ -1674,8 +2322,11 @@ function ImportUsersDialog({
         return;
       }
       setResult(res);
-      if (res.created > 0) {
-        toast.success(`${res.created} user berhasil diimpor.`);
+      if (res.created > 0 || res.linked > 0) {
+        const parts: string[] = [];
+        if (res.created > 0) parts.push(`${res.created} akun baru dibuat`);
+        if (res.linked > 0) parts.push(`${res.linked} akun ditautkan`);
+        toast.success(`${parts.join(", ")}.`);
         onImported();
       }
       if (res.failed.length > 0) toast.error(`${res.failed.length} baris gagal diimpor.`);
@@ -1695,7 +2346,7 @@ function ImportUsersDialog({
               {resolvedTenant?.isPusat === false
                 ? "Email wajib. Kosongkan Password peserta untuk memakai kata sandi bawaan Rakerwil. Password admin wajib diisi."
                 : "Email dan Password wajib diisi."}{" "}
-              Baris yang gagal tidak membatalkan baris lain.
+              Email yang sudah terdaftar di wilayah lain akan otomatis ditautkan tanpa mengubah kata sandi lama. Baris yang gagal tidak membatalkan baris lain.
             </DialogDescription>
           </DialogHeader>
           {isSuperAdmin && isAllScope && tenants.length > 0 && (
@@ -1746,7 +2397,7 @@ function ImportUsersDialog({
           {result && (
             <div className="space-y-2 rounded-2xl border border-line p-3 text-xs" aria-live="polite">
               <p className="font-semibold text-primary">
-                {result.created} berhasil, {result.failed.length} gagal.
+                {result.created} dibuat baru, {result.linked} ditautkan, {result.failed.length} gagal.
               </p>
               {result.failed.length > 0 && (
                 <div className="max-h-60 overflow-auto">

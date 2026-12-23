@@ -346,29 +346,32 @@ export async function setRoomOccupants(input: { roomId: number; profileIds: stri
 
   if (unique.length) {
     const { data: ok } = await db
-      .from("profiles")
-      .select("id")
-      .in("id", unique)
+      .from("user_tenant_memberships")
+      .select("user_id, profiles!inner(id, nama)")
+      .in("user_id", unique)
       .eq("tenant_id", activeTenant.id)
       .neq("role", "user")
-      .not("nama", "is", null);
+      .not("profiles.nama", "is", null);
     if ((ok ?? []).length !== unique.length) {
       return { success: false, error: "Penghuni harus akun non-user di wilayah yang sama dan sudah punya nama." };
     }
     const { data: taken } = await db
       .from("hotel_room_occupants")
       .select("profile_id")
+      .eq("tenant_id", activeTenant.id)
       .in("profile_id", unique)
       .neq("room_id", roomId);
     if ((taken ?? []).length) {
-      return { success: false, error: "Ada peserta yang sudah menempati kamar lain. Lepaskan dulu dari kamar tersebut." };
+      return { success: false, error: "Ada peserta yang sudah menempati kamar lain di wilayah ini. Lepaskan dulu dari kamar tersebut." };
     }
   }
 
   const del = await db.from("hotel_room_occupants").delete().eq("room_id", roomId);
   if (del.error) return { success: false, error: dbError(del.error) };
   if (unique.length) {
-    const ins = await db.from("hotel_room_occupants").insert(unique.map((profile_id) => ({ room_id: roomId, profile_id })));
+    const ins = await db
+      .from("hotel_room_occupants")
+      .insert(unique.map((profile_id) => ({ room_id: roomId, profile_id, tenant_id: activeTenant.id })));
     if (ins.error) return { success: false, error: dbError(ins.error) };
   }
 

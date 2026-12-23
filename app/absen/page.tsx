@@ -116,11 +116,10 @@ async function SessionPickerLoader({
         .order("hari", { ascending: true })
         .order("id", { ascending: true }),
       db
-        .from("profiles")
-        .select("id, nama, perwakilan_daerah, jabatan, kategori")
+        .from("user_tenant_memberships")
+        .select("profiles!inner(id, nama, perwakilan_daerah, jabatan, kategori)")
         .eq("tenant_id", tenant.id)
-        .not("nama", "is", null)
-        .order("nama", { ascending: true }),
+        .not("profiles.nama", "is", null),
     ]);
 
     if (settingsRes.data?.event_name) {
@@ -131,8 +130,16 @@ async function SessionPickerLoader({
       sessions = sessRes.data as SessionItem[];
     }
 
-    if (guestsRes.data && guestsRes.data.length > 0) {
-      guests = guestsRes.data as GuestItem[];
+    const mappedGuests = (guestsRes.data ?? [])
+      .map((m) => {
+        const raw = (m as { profiles?: unknown }).profiles;
+        return (Array.isArray(raw) ? raw[0] : raw) as GuestItem | null;
+      })
+      .filter((g): g is GuestItem => Boolean(g?.id && g?.nama))
+      .sort((a, b) => a.nama.localeCompare(b.nama, "id"));
+
+    if (mappedGuests.length > 0) {
+      guests = mappedGuests;
       const uniqueDaerah = Array.from(
         new Set(guests.map((g) => (g.perwakilan_daerah ?? "").trim()))
       ).filter(Boolean);

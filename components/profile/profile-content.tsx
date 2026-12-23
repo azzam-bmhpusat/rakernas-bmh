@@ -4,8 +4,9 @@ import { BadgeCheck, CalendarClock, ChevronRight, QrCode, CircleAlert, Phone, Lo
 import { cn } from "cn";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkMemberAccess } from "@/lib/auth/member-access";
+import { MemberTenantSwitcher } from "@/components/rakernas/member-tenant-switcher";
 import { ProfileForm } from "@/components/profile/profile-form";
-import { getTenantById } from "@/lib/tenant-server";
 import { ProfileBody, ProfileHero, ArrivalsLink, ProfileParticipantLayout, ProfileSummaryCard } from "@/components/profile/profile-layout";
 import { formatArrival, isoToWibLocal, isProfileComplete, profileStatus } from "@/lib/profile-contact";
 import { AvatarUpload } from "@/components/profile/avatar-upload";
@@ -42,20 +43,22 @@ export async function ProfileContent() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=%2Fprofile");
 
-  // Kolom no_whatsapp / rencana_kedatangan privat: dibaca server-side untuk akun sendiri saja.
-  const admin = createAdminClient();
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("role, tenant_id, nama, nama_google, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan, avatar_url")
-    .eq("id", user.id)
-    .maybeSingle();
+  // Kolom no_whatsapp / rencana_kedatangan / nama_google privat: dibaca server-side untuk akun sendiri saja.
+  const [access, { data: profile }] = await Promise.all([
+    checkMemberAccess(),
+    createAdminClient()
+      .from("profiles")
+      .select("role, tenant_id, nama, nama_google, perwakilan_daerah, jabatan, ukuran_baju, no_whatsapp, rencana_kedatangan, avatar_url")
+      .eq("id", user.id)
+      .maybeSingle(),
+  ]);
 
   // Role `user` (akun Google baru) belum peserta: tanpa form, hanya ajakan menghubungi panitia.
   const role = toUserRole(profile?.role);
-  const isApplicant = role === "user";
-  // Akun daerah tidak mengisi rencana kedatangan & ukuran baju, dan tanpa kartu ringkasan.
-  const tenant = profile?.tenant_id ? await getTenantById(profile.tenant_id) : null;
-  const isDaerah = tenant?.isPusat === false;
+  const isApplicant = role === "user" && access.memberships.every((m) => m.role === "user");
+  // Akun yang HANYA terdaftar di daerah tidak mengisi rencana kedatangan & ukuran baju.
+  // Akun Nasional yang juga tertaut di daerah tetap melihat & dapat mengisi kolom Nasionalnya.
+  const isDaerah = !access.hasPusatMembership;
   const complete = isProfileComplete(profile, { daerah: isDaerah });
   const { filled, total } = profileStatus(profile, { daerah: isDaerah });
   const percent = Math.round((filled / total) * 100);
@@ -132,6 +135,14 @@ export async function ProfileContent() {
       />
 
       <ProfileBody>
+        {access.tenant && access.memberships.length > 1 && (
+          <MemberTenantSwitcher
+            activeTenant={access.tenant}
+            memberships={access.memberships}
+            variant="profile-cards"
+            className="mb-6"
+          />
+        )}
         {isApplicant ? (
           <ApplyParticipantCard />
         ) : (

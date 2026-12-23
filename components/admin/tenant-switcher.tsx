@@ -83,7 +83,7 @@ export function TenantSwitcher({
   };
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
+    <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
         render={
           <Button
@@ -118,6 +118,7 @@ export function TenantSwitcher({
       <DropdownMenuContent
         align="end"
         sideOffset={8}
+        positionMethod="fixed"
         className="w-72 p-2"
       >
         <InputGroup className="mb-2 h-9 rounded-lg border-line">

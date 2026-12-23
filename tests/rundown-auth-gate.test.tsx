@@ -126,6 +126,9 @@ describe("RundownSlot auth gate & regional scoping", () => {
       profile: null,
       tenantId: null,
       tenant: null,
+      memberships: [],
+      primaryTenantId: null,
+      hasPusatMembership: false,
     });
 
     const element = await RundownSlot(BASE_SETTINGS);
@@ -148,6 +151,9 @@ describe("RundownSlot auth gate & regional scoping", () => {
       profile: null,
       tenantId: PUSAT_TENANT.id,
       tenant: PUSAT_TENANT,
+      memberships: [{ tenant: PUSAT_TENANT, role: "peserta", isPrimary: true }],
+      primaryTenantId: PUSAT_TENANT.id,
+      hasPusatMembership: true,
     });
     mocks.getRundownDays.mockResolvedValue(PUSAT_RUNDOWN);
 
@@ -168,6 +174,9 @@ describe("RundownSlot auth gate & regional scoping", () => {
       profile: null,
       tenantId: JATIM_TENANT.id,
       tenant: JATIM_TENANT,
+      memberships: [{ tenant: JATIM_TENANT, role: "peserta", isPrimary: true }],
+      primaryTenantId: JATIM_TENANT.id,
+      hasPusatMembership: false,
     });
     mocks.getEventSettings.mockResolvedValue({
       ...BASE_SETTINGS,
@@ -198,6 +207,9 @@ describe("RundownSlot auth gate & regional scoping", () => {
       profile: null,
       tenantId: JATIM_TENANT.id,
       tenant: JATIM_TENANT,
+      memberships: [{ tenant: JATIM_TENANT, role: "peserta", isPrimary: true }],
+      primaryTenantId: JATIM_TENANT.id,
+      hasPusatMembership: false,
     });
     mocks.getRundownDays.mockResolvedValue([]);
 
@@ -218,6 +230,9 @@ describe("RundownSlot auth gate & regional scoping", () => {
       profile: null,
       tenantId: JATIM_TENANT.id,
       tenant: { ...JATIM_TENANT, isActive: false },
+      memberships: [],
+      primaryTenantId: JATIM_TENANT.id,
+      hasPusatMembership: false,
     });
 
     const element = await RundownSlot(BASE_SETTINGS);

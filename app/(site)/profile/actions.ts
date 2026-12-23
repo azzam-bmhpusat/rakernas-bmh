@@ -1,18 +1,60 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkMemberAccess } from "@/lib/auth/member-access";
 import { selfProfileSchemaFor } from "@/lib/profile-contact";
 import { AVATAR_BUCKET, avatarFileError, avatarObjectPath } from "@/lib/avatar";
 import { CONTENT_TAGS } from "@/lib/content/schema";
 import { toUserRole } from "@/lib/user-schema";
-import { getTenantById } from "@/lib/tenant-server";
+import { MEMBER_TENANT_COOKIE, tenantHomePath } from "@/lib/tenant";
+import { getTenantById, getTenantBySlug } from "@/lib/tenant-server";
 
 export interface ProfileActionResult {
   success: boolean;
   error?: string;
   message?: string;
+}
+
+export interface SwitchMemberTenantResult {
+  success: boolean;
+  error?: string;
+  slug?: string;
+  homePath?: string;
+}
+
+/** Mengubah wilayah aktif anggota yang memiliki akses ke lebih dari satu tenant. */
+export async function switchMemberTenantAction(slug: string): Promise<SwitchMemberTenantResult> {
+  const cleanSlug = slug.trim().toLowerCase();
+  if (!cleanSlug) return { success: false, error: "Wilayah tidak valid." };
+
+  const access = await checkMemberAccess();
+  if (!access.user) {
+    return { success: false, error: "Sesi berakhir. Silakan masuk kembali." };
+  }
+
+  let allowed = access.memberships.some((m) => m.tenant.slug === cleanSlug);
+  if (!allowed && access.isSuperAdmin) {
+    const found = await getTenantBySlug(cleanSlug);
+    allowed = Boolean(found && (found.isPusat || found.isActive));
+  }
+  if (!allowed) {
+    return { success: false, error: "Anda tidak terdaftar pada wilayah tersebut." };
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.set(MEMBER_TENANT_COOKIE, cleanSlug, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  });
+
+  revalidatePath("/", "layout");
+  return { success: true, slug: cleanSlug, homePath: tenantHomePath(cleanSlug) };
 }
 
 /** Field yang boleh diubah peserta. Email sengaja tidak dibaca dari form (akun login, diatur admin). */
@@ -36,8 +78,9 @@ export async function updateProfile(
   } = await supabase.auth.getUser();
   if (!user) return { success: false, error: "Sesi berakhir. Silakan masuk kembali." };
 
+  const db = createAdminClient();
   // Role `user` (belum peserta) tidak boleh mengisi data peserta: `nama` membuat profil tampil publik.
-  const { data: account, error: roleError } = await createAdminClient()
+  const { data: account, error: roleError } = await db
     .from("profiles")
     .select("role, tenant_id")
     .eq("id", user.id)
@@ -50,9 +93,30 @@ export async function updateProfile(
     };
   }
 
-  // Akun daerah tidak mengisi rencana kedatangan & ukuran baju (tidak dibaca dan tidak ditimpa).
+  // Akun yang hanya terdaftar di daerah tidak mengisi rencana kedatangan & ukuran baju.
+  // Akun Nasional yang juga tertaut di daerah tetap dapat memperbarui kolom Nasionalnya.
   const tenant = account?.tenant_id ? await getTenantById(account.tenant_id) : null;
-  const isPusat = tenant?.isPusat !== false;
+  let hasPusatMembership = tenant?.isPusat !== false;
+  if (!hasPusatMembership) {
+    try {
+      const utmTable = db.from("user_tenant_memberships");
+      if (typeof utmTable?.select === "function") {
+        const { data: utmRows } = await utmTable
+          .select("tenants(is_pusat)")
+          .eq("user_id", user.id);
+        if (Array.isArray(utmRows)) {
+          hasPusatMembership = utmRows.some((r) => {
+            const t = (r as { tenants?: { is_pusat?: boolean } | { is_pusat?: boolean }[] | null }).tenants;
+            const info = Array.isArray(t) ? t[0] : t;
+            return info?.is_pusat === true;
+          });
+        }
+      }
+    } catch {
+      // Fallback ke primary tenant.
+    }
+  }
+  const isPusat = hasPusatMembership;
   const fields = FIELDS.filter((f) => isPusat || (f !== "ukuran_baju" && f !== "rencana_kedatangan"));
   const parsed = selfProfileSchemaFor(isPusat).safeParse(
     Object.fromEntries(fields.map((f) => [f, formData.get(f)?.toString() ?? ""]))

@@ -107,17 +107,25 @@ export async function submitAttendance(
 
   const sesiLabel = sessionData.nama || getSessionLabel(sessionId);
 
-  // 5. Tentukan tamu (guestId atau exact match) HANYA di dalam tenant terkait
+  // 5. Tentukan tamu (guestId atau exact match) HANYA di dalam keanggotaan tenant terkait
   if (guestId) {
-    const { data: guest } = await supabase
-      .from("profiles")
-      .select("id, nama, perwakilan_daerah, jabatan, kategori")
-      .eq("id", guestId)
+    const { data: guestMembership } = await supabase
+      .from("user_tenant_memberships")
+      .select("profiles(id, nama, perwakilan_daerah, jabatan, kategori)")
+      .eq("user_id", guestId)
       .eq("tenant_id", tenant.id)
-      .not("nama", "is", null)
       .maybeSingle();
 
-    if (guest) {
+    const rawGuest = (guestMembership as { profiles?: unknown } | null)?.profiles;
+    const guest = (Array.isArray(rawGuest) ? rawGuest[0] : rawGuest) as {
+      id: string;
+      nama: string | null;
+      perwakilan_daerah: string;
+      jabatan: string | null;
+      kategori: string | null;
+    } | null;
+
+    if (guest?.nama) {
       finalNama = guest.nama;
       finalDaerah = guest.perwakilan_daerah;
       finalJabatan = guest.jabatan ?? finalJabatan;
@@ -131,21 +139,33 @@ export async function submitAttendance(
     const normNama = normalizeCompare(nama);
     const normDaerah = normalizeCompare(perwakilanDaerah);
 
-    const { data: matchedGuests } = await supabase
-      .from("profiles")
-      .select("id, nama, perwakilan_daerah, jabatan, kategori")
-      .eq("tenant_id", tenant.id)
-      .not("nama", "is", null);
+    const { data: matchedMemberships } = await supabase
+      .from("user_tenant_memberships")
+      .select("profiles(id, nama, perwakilan_daerah, jabatan, kategori)")
+      .eq("tenant_id", tenant.id);
 
-    const matched = (matchedGuests || []).find(
+    const matchedGuests = (matchedMemberships ?? [])
+      .map((m) => {
+        const raw = (m as { profiles?: unknown }).profiles;
+        return (Array.isArray(raw) ? raw[0] : raw) as {
+          id: string;
+          nama: string | null;
+          perwakilan_daerah: string;
+          jabatan: string | null;
+          kategori: string | null;
+        } | null;
+      })
+      .filter((g): g is NonNullable<typeof g> => Boolean(g?.nama));
+
+    const matched = matchedGuests.find(
       (g) =>
-        normalizeCompare(g.nama) === normNama &&
+        normalizeCompare(g.nama!) === normNama &&
         normalizeCompare(g.perwakilan_daerah) === normDaerah
     );
 
     if (matched) {
       guestId = matched.id;
-      finalNama = matched.nama;
+      finalNama = matched.nama!;
       finalDaerah = matched.perwakilan_daerah;
       finalJabatan = matched.jabatan ?? finalJabatan;
       finalKategori = matched.kategori ?? finalKategori;

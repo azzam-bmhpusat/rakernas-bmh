@@ -22,7 +22,11 @@ export async function DisplayPageContent({
 }) {
   const [tenant, access] = await Promise.all([getTenantBySlug(daerahSlug), checkMemberAccess()]);
   if (!tenant) notFound();
-  if (access.user && !access.isSuperAdmin && access.tenant && access.tenant.slug !== tenant.slug) {
+  const canViewDisplay =
+    !access.user ||
+    access.isSuperAdmin ||
+    access.memberships.some((m) => m.tenant.slug === tenant.slug);
+  if (!canViewDisplay && access.tenant) {
     redirect(tenantDisplayPath(access.tenant.slug, "display"));
   }
 

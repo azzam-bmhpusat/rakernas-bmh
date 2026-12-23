@@ -127,7 +127,7 @@ export async function migrateVerifiedRegionalAccount(
   const { id, tenantId } = verified;
   const { data: profile, error } = await db
     .from("profiles")
-    .select("id, tenants!inner(is_pusat)")
+    .select("id, tenants!profiles_tenant_id_fkey!inner(is_pusat)")
     .eq("id", id)
     .eq("role", "peserta")
     .eq("tenant_id", tenantId)

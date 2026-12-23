@@ -252,6 +252,22 @@ describe("resolveTenantPublicRedirect", () => {
     expect(resolveTenantPublicRedirect("/display", new URLSearchParams("daerah=aceh"), pusatPeserta)).toBe("/display");
     expect(resolveTenantPublicRedirect("/aceh/display-absen", undefined, pusatPeserta)).toBe("/display-absen");
   });
+
+  it("mengizinkan akun multi-tenant mengakses seluruh wilayah keanggotaannya dan tetap memblokir wilayah lain", () => {
+    const multiUser = {
+      user: { id: "u-multi" },
+      isSuperAdmin: false,
+      tenantSlug: "pusat",
+      allowedTenantSlugs: ["pusat", "aceh"],
+    };
+
+    expect(resolveTenantPublicRedirect("/", undefined, multiUser)).toBeNull();
+    expect(resolveTenantPublicRedirect("/aceh", undefined, multiUser)).toBeNull();
+    expect(resolveTenantPublicRedirect("/aceh/form", undefined, multiUser)).toBeNull();
+    expect(resolveTenantPublicRedirect("/aceh/display", undefined, multiUser)).toBeNull();
+    expect(resolveTenantPublicRedirect("/bali", undefined, multiUser)).toBe("/");
+    expect(resolveTenantPublicRedirect("/bali/form", undefined, multiUser)).toBe("/form");
+  });
 });
 
 describe("sanitizeTenantNextPath", () => {
@@ -295,6 +311,28 @@ describe("GET /api/guests/search tenant isolation", () => {
       })
     );
     expect(res.status).toBe(200);
+  });
+
+  it("mengizinkan user multi-tenant mencari peserta di seluruh wilayah keanggotaannya dan menolak wilayah lain", async () => {
+    mocks.authUser = { id: "u-multi", email: "multi@bmh.or.id" };
+    mocks.scopeData = {
+      is_admin: false,
+      is_super_admin: false,
+      tenant_slug: "pusat",
+      tenant_active: true,
+      allowed_tenant_slugs: ["pusat", "aceh"],
+    } as typeof mocks.scopeData;
+    const authHeaders = { cookie: "sb-test-auth-token=abc" };
+
+    expect(
+      (await guestSearchGET(new Request("http://localhost/api/guests/search?q=Ahmad&daerah=aceh", { headers: authHeaders }))).status
+    ).toBe(200);
+    expect(
+      (await guestSearchGET(new Request("http://localhost/api/guests/search?q=Ahmad", { headers: authHeaders }))).status
+    ).toBe(200);
+    expect(
+      (await guestSearchGET(new Request("http://localhost/api/guests/search?q=Ahmad&daerah=bali", { headers: authHeaders }))).status
+    ).toBe(403);
   });
 });
 

@@ -19,23 +19,41 @@ export const metadata: Metadata = {
 async function FormContent() {
   await connection();
   const [access, pusat] = await Promise.all([checkMemberAccess(), getPusatTenant()]);
-  if (access.user && !access.isSuperAdmin && access.tenant && !access.tenant.isPusat) {
+  if (
+    access.user &&
+    !access.isSuperAdmin &&
+    !access.hasPusatMembership &&
+    access.tenant &&
+    !access.tenant.isPusat
+  ) {
     redirect(tenantFormPath(access.tenant.slug));
   }
 
   const { data } = await createAdminClient()
-    .from("profiles")
-    .select(`id, ${PROFILE_COMPLETE_COLUMNS}`)
+    .from("user_tenant_memberships")
+    .select(`profiles!inner(id, ${PROFILE_COMPLETE_COLUMNS})`)
     .eq("tenant_id", pusat.id)
     .eq("role", "peserta")
-    .not("nama", "is", null)
-    .order("nama", { ascending: true });
-  const participants: ParticipantOption[] = (data ?? []).map((p) => ({
-    id: p.id,
-    nama: p.nama,
-    perwakilan_daerah: p.perwakilan_daerah,
-    complete: isProfileComplete(p),
-  }));
+    .not("profiles.nama", "is", null);
+  type FormProfileRow = {
+    id: string;
+    nama: string | null;
+    perwakilan_daerah: string | null;
+    jabatan: string | null;
+    ukuran_baju: string | null;
+    no_whatsapp: string | null;
+    rencana_kedatangan: string | null;
+  };
+  const participants: ParticipantOption[] = ((data ?? []) as unknown as { profiles: FormProfileRow | FormProfileRow[] | null }[])
+    .map((m) => (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles))
+    .filter((p): p is FormProfileRow => Boolean(p?.id))
+    .map((p) => ({
+      id: p.id,
+      nama: p.nama ?? "",
+      perwakilan_daerah: p.perwakilan_daerah ?? "",
+      complete: isProfileComplete(p),
+    }))
+    .sort((a, b) => a.nama.localeCompare(b.nama, "id"));
 
   return (
     <ParticipantForm

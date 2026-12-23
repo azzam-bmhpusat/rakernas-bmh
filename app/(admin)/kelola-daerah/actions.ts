@@ -215,17 +215,19 @@ export async function deleteTenantAction(id: string): Promise<TenantActionResult
   if (existing.isPusat) return { success: false, error: "BMH Pusat tidak dapat dihapus." };
 
   const db = createAdminClient();
-  const [profilesRes, attendancesRes, sessionsRes] = await Promise.all([
+  const [profilesRes, membershipsRes, attendancesRes, sessionsRes] = await Promise.all([
     db.from("profiles").select("id", { count: "exact", head: true }).eq("tenant_id", idParsed.data),
+    db.from("user_tenant_memberships").select("user_id", { count: "exact", head: true }).eq("tenant_id", idParsed.data),
     db.from("attendances").select("id", { count: "exact", head: true }).eq("tenant_id", idParsed.data),
     db.from("sessions").select("id", { count: "exact", head: true }).eq("tenant_id", idParsed.data),
   ]);
 
-  const totalData = (profilesRes.count ?? 0) + (attendancesRes.count ?? 0) + (sessionsRes.count ?? 0);
+  const accountCount = Math.max(profilesRes.count ?? 0, membershipsRes.count ?? 0);
+  const totalData = accountCount + (attendancesRes.count ?? 0) + (sessionsRes.count ?? 0);
   if (totalData > 0) {
     return {
       success: false,
-      error: `${existing.nama} sudah memiliki data (${profilesRes.count ?? 0} akun, ${sessionsRes.count ?? 0} sesi, ${attendancesRes.count ?? 0} absensi). Nonaktifkan saja agar histori tetap aman.`,
+      error: `${existing.nama} sudah memiliki data (${accountCount} akun, ${sessionsRes.count ?? 0} sesi, ${attendancesRes.count ?? 0} absensi). Nonaktifkan saja agar histori tetap aman.`,
     };
   }
 

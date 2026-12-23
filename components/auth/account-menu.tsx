@@ -3,8 +3,10 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkAdmin } from "@/lib/auth/admin";
+import { checkMemberAccess } from "@/lib/auth/member-access";
 import { LogIn } from "lucide-react";
 import { avatarPublicUrl } from "@/lib/avatar";
+import { NavbarTenantBadge } from "@/components/rakernas/member-tenant-switcher";
 import { AccountDropdown } from "./account-dropdown";
 
 /** Tombol Masuk (belum login) — juga dipakai sebagai fallback Suspense. */
@@ -26,7 +28,7 @@ export function LoginLink() {
   );
 }
 
-/** Slot akun di navbar: Masuk bila belum login, dropdown profil bila sudah. */
+/** Slot akun di navbar: Masuk bila belum login, dropdown profil (+ switcher wilayah bila >1) bila sudah. */
 export async function AccountMenu() {
   await connection();
   const supabase = await createClient();
@@ -35,12 +37,34 @@ export async function AccountMenu() {
 
   let nama = "";
   let avatarUrl: string | null = null;
+  let activeTenant = null;
+  let memberships: Awaited<ReturnType<typeof checkMemberAccess>>["memberships"] = [];
   try {
-    const { data } = await createAdminClient().from("profiles").select("nama, avatar_url").eq("id", user.id).maybeSingle();
-    nama = data?.nama ?? "";
-    avatarUrl = avatarPublicUrl(data?.avatar_url);
+    const [profileRes, access] = await Promise.all([
+      createAdminClient().from("profiles").select("nama, avatar_url").eq("id", user.id).maybeSingle(),
+      checkMemberAccess(),
+    ]);
+    nama = profileRes.data?.nama ?? "";
+    avatarUrl = avatarPublicUrl(profileRes.data?.avatar_url);
+    activeTenant = access.tenant;
+    memberships = access.memberships;
   } catch {
-    // nama & foto opsional; inisial email tetap ditampilkan
+    // nama, foto & switcher opsional; inisial email tetap ditampilkan
   }
-  return <AccountDropdown name={nama} email={user.email ?? ""} avatarUrl={avatarUrl} isAdmin={isAdmin} />;
+
+  return (
+    <div className="flex items-center gap-2">
+      {activeTenant && memberships.length > 1 && (
+        <NavbarTenantBadge activeTenant={activeTenant} memberships={memberships} />
+      )}
+      <AccountDropdown
+        name={nama}
+        email={user.email ?? ""}
+        avatarUrl={avatarUrl}
+        isAdmin={isAdmin}
+        activeTenant={activeTenant}
+        memberships={memberships}
+      />
+    </div>
+  );
 }

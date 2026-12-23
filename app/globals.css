@@ -250,6 +250,14 @@
   scrollbar-width: none;
 }
 
+/* Saat Base UI mengunci scroll via body (overflow: hidden) sementara Lenis berhenti
+   (.lenis-stopped menyetel overflow: clip pada <html>), pertahankan overflow: visible
+   pada <html> agar overflow body tetap terpropagasi ke viewport dan position: sticky
+   (AdminHeader) tidak lepas atau terpotong saat scroll. */
+html.lenis:not(.lenis-autoToggle).lenis-stopped:has(> body[style*="overflow"]) {
+  overflow: visible;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

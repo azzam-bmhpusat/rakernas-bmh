@@ -53,16 +53,22 @@ async function RekapContent() {
       "id, session_id, guest_id, nama, perwakilan_daerah, jabatan, kategori, is_walk_in, checked_in_at"
     )
     .order("checked_in_at", { ascending: false });
-  let partQuery = db
-    .from("profiles")
-    .select("id, nama, nama_google, email, perwakilan_daerah, jabatan")
-    .eq("role", "peserta")
-    .not("nama", "is", null);
+  const partQuery = tenantId
+    ? db
+        .from("user_tenant_memberships")
+        .select("profiles!inner(id, nama, nama_google, email, perwakilan_daerah, jabatan)")
+        .eq("tenant_id", tenantId)
+        .eq("role", "peserta")
+        .not("profiles.nama", "is", null)
+    : db
+        .from("profiles")
+        .select("id, nama, nama_google, email, perwakilan_daerah, jabatan")
+        .eq("role", "peserta")
+        .not("nama", "is", null);
 
   if (tenantId) {
     sessQuery = sessQuery.eq("tenant_id", tenantId);
     attQuery = attQuery.eq("tenant_id", tenantId);
-    partQuery = partQuery.eq("tenant_id", tenantId);
   }
 
   const [sessRes, attendancesRes, participantsRes] = await Promise.all([
@@ -92,7 +98,21 @@ async function RekapContent() {
     checked_in_at: a.checked_in_at,
   }));
 
-  const participants: ParticipantItem[] = (participantsRes.data ?? []).map((p) => ({
+  type RawPart = {
+    id: string;
+    nama: string | null;
+    nama_google: string | null;
+    email: string | null;
+    perwakilan_daerah: string | null;
+    jabatan: string | null;
+  };
+  const partRows: RawPart[] = tenantId
+    ? ((participantsRes.data ?? []) as unknown as { profiles: RawPart | RawPart[] | null }[])
+        .map((m) => (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles))
+        .filter((p): p is RawPart => Boolean(p))
+    : ((participantsRes.data ?? []) as unknown as RawPart[]);
+
+  const participants: ParticipantItem[] = partRows.map((p) => ({
     id: p.id,
     nama: p.nama?.trim() || p.nama_google?.trim() || p.email || "Tanpa nama",
     perwakilan_daerah: p.perwakilan_daerah?.trim() || "-",

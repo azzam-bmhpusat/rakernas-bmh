@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const PUSAT_SLUG = "pusat";
 export const ADMIN_TENANT_COOKIE = "admin_active_tenant";
+export const MEMBER_TENANT_COOKIE = "member_active_tenant";
 export const ALL_TENANTS_SCOPE = "all";
 
 export const RESERVED_TENANT_SLUGS = new Set([

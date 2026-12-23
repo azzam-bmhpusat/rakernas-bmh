@@ -28,12 +28,11 @@ export async function loadDisplayAnatomyData(
 ): Promise<DisplayAnatomyData> {
   const [tenant, access] = await Promise.all([getTenantBySlug(daerahSlug), checkMemberAccess()]);
   if (!tenant) notFound();
-  if (
-    access.user &&
-    !access.isSuperAdmin &&
-    access.tenant &&
-    (access.tenant.slug !== tenant.slug || !access.tenant.isPusat)
-  ) {
+  const canViewDisplayAbsen =
+    !access.user ||
+    access.isSuperAdmin ||
+    (tenant.isPusat && access.memberships.some((m) => m.tenant.slug === tenant.slug));
+  if (!canViewDisplayAbsen && access.tenant) {
     redirect(tenantDisplayPath(access.tenant.slug, "display"));
   }
 
@@ -58,10 +57,9 @@ export async function loadDisplayAnatomyData(
         .order("hari", { ascending: true })
         .order("id", { ascending: true }),
       supabase
-        .from("profiles")
+        .from("tenant_public_profiles")
         .select(GUEST_COLUMNS)
         .eq("tenant_id", tenant.id)
-        .not("nama", "is", null)
         .order("perwakilan_daerah", { ascending: true })
         .order("nama", { ascending: true }),
     ]);

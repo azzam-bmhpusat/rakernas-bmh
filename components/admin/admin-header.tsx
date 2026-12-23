@@ -121,18 +121,18 @@ export function AdminHeader({
             href={siteHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden h-10 items-center gap-1.5 rounded-xl px-2.5 text-[13px] font-medium text-ink-muted transition-colors hover:bg-white/70 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex"
+            className="hidden h-10 items-center gap-1.5 rounded-xl px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-muted transition-colors hover:bg-white/70 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:inline-flex"
           >
             Lihat situs
             <ArrowUpRight aria-hidden="true" className="size-3.5" />
           </Link>
-          <DropdownMenu>
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger
               render={
                 <button
                   type="button"
                   aria-label="Menu administrator"
-                  className="group/admin flex size-9 cursor-pointer items-center justify-center rounded-[10px] border border-line/80 bg-green-100/60 text-left transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-white/90 sm:h-[42px] sm:w-auto sm:gap-2 sm:rounded-xl sm:bg-white/65 sm:px-2.5"
+                  className="group/admin flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-line/80 bg-green-100/60 text-left transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-white/90 sm:h-[42px] sm:w-auto sm:gap-2 sm:rounded-xl sm:bg-white/65 sm:px-2.5"
                 />
               }
             >
@@ -146,12 +146,13 @@ export function AdminHeader({
               </span>
               <ChevronDown
                 aria-hidden="true"
-                className="hidden size-3.5 text-ink-muted transition-transform group-data-popup-open/admin:rotate-180 sm:block"
+                className="hidden size-3.5 shrink-0 text-ink-muted transition-transform group-data-popup-open/admin:rotate-180 sm:block"
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
               sideOffset={8}
+              positionMethod="fixed"
               className="w-56 shadow-brand-green-deep/10"
             >
               <DropdownMenuGroup>

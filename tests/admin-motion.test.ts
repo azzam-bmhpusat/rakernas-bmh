@@ -47,4 +47,21 @@ describe("gerak seragam dashboard admin", () => {
       expect(read(file), file).not.toContain("admin-motion");
     }
   });
+
+  it("dropdown header admin tidak memicu kolisi scroll-lock dengan Lenis dan sticky header", () => {
+    const adminHeader = read("components/admin/admin-header.tsx");
+    expect(adminHeader).toContain("<DropdownMenu modal={false}>");
+    expect(adminHeader).toContain('positionMethod="fixed"');
+
+    const tenantSwitcher = read("components/admin/tenant-switcher.tsx");
+    expect(tenantSwitcher).toContain("modal={false}");
+    expect(tenantSwitcher).toContain('positionMethod="fixed"');
+
+    const dropdownMenu = read("components/ui/dropdown-menu.tsx");
+    expect(dropdownMenu).toContain("positionMethod={positionMethod}");
+
+    const globalsCss = read("app/globals.css");
+    expect(globalsCss).toContain('html.lenis:not(.lenis-autoToggle).lenis-stopped:has(> body[style*="overflow"])');
+    expect(globalsCss).toContain("overflow: visible;");
+  });
 });

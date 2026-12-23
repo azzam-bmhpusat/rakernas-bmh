@@ -19,6 +19,7 @@ export interface TenantAuthScope {
   isSuperAdmin: boolean;
   tenantSlug: string | null;
   tenantActive?: boolean;
+  allowedTenantSlugs?: string[];
 }
 
 const PUSAT_ONLY_PATHS = new Set([
@@ -99,7 +100,7 @@ export function extractPublicRouteTenant(
 
 /**
  * Menentukan URL redirect bila user yang login (non-Super Admin) mencoba mengakses
- * halaman publik milik tenant lain (atau halaman khusus Pusat seperti display-absen).
+ * halaman publik milik tenant yang bukan bagian dari keanggotaannya (atau display-absen tanpa Pusat).
  * Mengembalikan `null` jika akses diizinkan.
  */
 export function resolveTenantPublicRedirect(
@@ -109,33 +110,44 @@ export function resolveTenantPublicRedirect(
 ): string | null {
   if (!auth.user || auth.isSuperAdmin) return null;
   const ownSlug = normalizeSlug(auth.tenantSlug);
-  if (!ownSlug) return null;
+  const allowedList = (
+    auth.allowedTenantSlugs && auth.allowedTenantSlugs.length > 0
+      ? auth.allowedTenantSlugs
+      : ownSlug
+        ? [ownSlug]
+        : []
+  )
+    .map((s) => normalizeSlug(s))
+    .filter((s): s is string => s !== null);
+  const allowed = new Set(allowedList);
+  if (allowed.size === 0) return null;
+
+  const fallbackSlug = ownSlug && allowed.has(ownSlug) ? ownSlug : allowedList[0];
+  const hasPusat = allowed.has(PUSAT_SLUG);
 
   const route = extractPublicRouteTenant(pathname, searchParams);
   if (!route) return null;
 
-  if (route.kind === "display-absen" && ownSlug !== PUSAT_SLUG) {
-    return buildDisplayRedirect(ownSlug, "display", searchParams);
+  if (route.kind === "display-absen") {
+    if (route.targetSlug === PUSAT_SLUG && hasPusat) {
+      return null;
+    }
+    return hasPusat
+      ? buildDisplayRedirect(PUSAT_SLUG, "display-absen", searchParams)
+      : buildDisplayRedirect(fallbackSlug, "display", searchParams);
   }
 
-  if (route.targetSlug === ownSlug) {
+  if (allowed.has(route.targetSlug)) {
     return null;
   }
 
   if (route.kind === "form") {
-    return tenantFormPath(ownSlug);
+    return tenantFormPath(fallbackSlug);
   }
   if (route.kind === "display") {
-    return buildDisplayRedirect(ownSlug, "display", searchParams);
+    return buildDisplayRedirect(fallbackSlug, "display", searchParams);
   }
-  if (route.kind === "display-absen") {
-    return buildDisplayRedirect(
-      ownSlug,
-      ownSlug === PUSAT_SLUG ? "display-absen" : "display",
-      searchParams
-    );
-  }
-  return tenantHomePath(ownSlug);
+  return tenantHomePath(fallbackSlug);
 }
 
 /**

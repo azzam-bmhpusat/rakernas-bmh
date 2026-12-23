@@ -49,9 +49,8 @@ describe("GET /api/guests/search", () => {
       avatarUrl: "https://test.supabase.co/storage/v1/object/public/avatars/guest-1/avatar?v=42",
     }], total: 23, page: 2, pageSize: 10 });
     expect(mock.avatars.in).toHaveBeenCalledWith("id", ["guest-1"]);
-    expect(mock.query.from).toHaveBeenCalledWith("profiles");
-    // hanya profil peserta (punya nama), bukan akun admin
-    expect(mock.query.not).toHaveBeenCalledWith("nama", "is", null);
+    expect(mock.query.from).toHaveBeenCalledWith("tenant_public_profiles");
+    // hanya profil peserta (punya nama), difilter di view tenant_public_profiles
     expect(mock.query.select).toHaveBeenCalledWith("id, nama, perwakilan_daerah, jabatan", { count: "exact" });
     expect(mock.query.or).toHaveBeenCalledWith(buildGuestSearchFilter("Jawa Barat"));
     expect(mock.query.order.mock.calls).toEqual([["nama", { ascending: true }], ["id", { ascending: true }]]);

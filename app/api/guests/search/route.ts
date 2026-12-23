@@ -62,7 +62,13 @@ export async function GET(request: Request) {
     if (hasAuthCookie(request) && typeof supabaseServer.createClient === "function") {
       const authClient = await supabaseServer.createClient();
       const scope = await checkAdminScope(authClient);
-      if (scope.user && !scope.isSuperAdmin && scope.tenantSlug && scope.tenantSlug !== tenant.slug) {
+      const allowed =
+        scope.allowedTenantSlugs && scope.allowedTenantSlugs.length > 0
+          ? scope.allowedTenantSlugs
+          : scope.tenantSlug
+            ? [scope.tenantSlug]
+            : [];
+      if (scope.user && !scope.isSuperAdmin && allowed.length > 0 && !allowed.includes(tenant.slug)) {
         return Response.json(
           { message: "Akses ditolak. Anda hanya dapat melihat peserta di wilayah Anda sendiri." },
           { status: 403, headers }
@@ -73,10 +79,9 @@ export async function GET(request: Request) {
     const supabase = supabaseServer.createPublicServerClient();
     const start = (params.page - 1) * GUEST_SEARCH_PAGE_SIZE;
     const { data, count, error } = await supabase
-      .from("profiles")
+      .from("tenant_public_profiles")
       .select("id, nama, perwakilan_daerah, jabatan", { count: "exact" })
       .eq("tenant_id", tenant.id)
-      .not("nama", "is", null)
       .or(buildGuestSearchFilter(params.query))
       .order("nama", { ascending: true })
       .order("id", { ascending: true })

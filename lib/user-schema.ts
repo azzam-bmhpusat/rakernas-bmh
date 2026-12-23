@@ -74,6 +74,35 @@ export const updateUserSchema = z
 export type CreateUserInput = z.input<typeof createUserSchema>;
 export type UpdateUserInput = z.input<typeof updateUserSchema>;
 
+export const BULK_DELETE_MAX_IDS = 500;
+export const BULK_DELETE_CONFIRM_THRESHOLD = 10;
+export const BULK_DELETE_CONFIRM_PHRASE = "HAPUS";
+
+export const bulkDeleteUsersSchema = z
+  .object({
+    ids: z
+      .array(userIdSchema)
+      .min(1, "Pilih minimal satu pengguna.")
+      .max(BULK_DELETE_MAX_IDS, `Maksimal ${BULK_DELETE_MAX_IDS} pengguna dalam satu penghapusan massal.`),
+    confirmPhrase: z.string().optional(),
+    tenantId: userIdSchema.optional(),
+  })
+  .superRefine((val, ctx) => {
+    const uniqueCount = new Set(val.ids).size;
+    if (
+      uniqueCount >= BULK_DELETE_CONFIRM_THRESHOLD &&
+      val.confirmPhrase?.trim() !== BULK_DELETE_CONFIRM_PHRASE
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["confirmPhrase"],
+        message: `Ketik ${BULK_DELETE_CONFIRM_PHRASE} untuk mengonfirmasi penghapusan ${uniqueCount} pengguna.`,
+      });
+    }
+  });
+
+export type BulkDeleteUsersInput = z.input<typeof bulkDeleteUsersSchema>;
+
 /** Membuat kata sandi acak (tanpa karakter yang mudah tertukar) untuk dibagikan admin ke pengguna baru. */
 export function generatePassword(length = 14): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";

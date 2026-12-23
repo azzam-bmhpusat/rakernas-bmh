@@ -7,7 +7,7 @@ import { AccountMenu, LoginLink } from "@/components/auth/account-menu";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { getPanitiaUrlMap } from "@/lib/event-settings-server";
 import { getMyQrToken } from "@/lib/my-qr-token";
-import { getMyTenantSlug } from "@/lib/tenant-session";
+import { getMyMemberTenantContext, getMyTenantSlug } from "@/lib/tenant-session";
 
 /**
  * Shared layout untuk situs publik (Beranda "/").
@@ -29,6 +29,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             qrToken={getMyQrToken()}
             panitiaUrl={getPanitiaUrlMap()}
             tenantSlug={getMyTenantSlug()}
+            memberContext={getMyMemberTenantContext()}
             sheetFooter={
               <Suspense fallback={null}>
                 <DrawerEventCard />

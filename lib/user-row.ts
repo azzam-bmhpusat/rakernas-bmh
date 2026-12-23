@@ -23,15 +23,30 @@ export const EMPTY_PROFILE: UserProfile = Object.fromEntries(
   USER_PROFILE_COLUMNS.map((c) => [c, null])
 ) as UserProfile;
 
-/** Satu baris pada tabel Manajemen User (gabungan auth.users + profiles). */
+/** Ringkasan keanggotaan wilayah untuk satu akun. */
+export interface UserMembershipSummary {
+  tenantId: string;
+  tenantSlug: string;
+  tenantNama: string;
+  role: UserRole;
+}
+
+/** Satu baris pada tabel Manajemen User (gabungan auth.users + profiles + memberships). */
 export interface UserRow {
   id: string;
   email: string;
   role: UserRole;
-  /** Tenant wilayah pengguna (opsional di mock unit test lama). */
+  /** Tenant wilayah yang sedang dilihat (opsional di mock unit test lama). */
   tenantId?: string;
   tenantSlug?: string;
   tenantNama?: string;
+  /** Tenant asal (origin) akun di profiles.tenant_id. */
+  primaryTenantId?: string;
+  primaryTenantNama?: string;
+  /** True bila akun ini adalah anggota tautan (bukan berasal dari tenant yang sedang dilihat). */
+  isLinkedMember?: boolean;
+  /** Daftar seluruh wilayah keanggotaan akun. */
+  memberships?: UserMembershipSummary[];
   /** Data peserta dari tabel profiles; kolom kosong bernilai null. */
   profile: UserProfile;
   /** Nomor kamar hotel (hotel_room_occupants); null bila belum mendapat kamar. */
@@ -93,7 +108,10 @@ const SEARCH_FIELDS = [
   "no_whatsapp",
 ] as const satisfies readonly (keyof UserProfile)[];
 
-type SearchableUser = Pick<UserRow, "email" | "role" | "banned" | "profile" | "kamar" | "tenantId" | "tenantNama">;
+type SearchableUser = Pick<
+  UserRow,
+  "email" | "role" | "banned" | "profile" | "kamar" | "tenantId" | "tenantNama" | "primaryTenantNama" | "memberships"
+>;
 
 /** Cocokkan teks bebas ke email, peran, status, nomor kamar, dan data profil (tidak peka huruf besar/kecil). */
 function matchesSearch(u: SearchableUser, needle: string): boolean {
@@ -101,6 +119,8 @@ function matchesSearch(u: SearchableUser, needle: string): boolean {
     u.email,
     u.kamar ?? "",
     u.tenantNama ?? "",
+    u.primaryTenantNama ?? "",
+    ...(u.memberships?.map((m) => m.tenantNama) ?? []),
     ROLE_LABEL[u.role],
     u.banned ? "nonaktif" : "aktif",
     PROFILE_STATUS_LABEL[profileStatus(u.profile).status],
@@ -121,7 +141,13 @@ export function filterUsers<T extends SearchableUser>(
 ): T[] {
   const needle = q.trim().toLowerCase();
   return users.filter((u) => {
-    if (tenant !== "all" && u.tenantId !== tenant) return false;
+    if (
+      tenant !== "all" &&
+      u.tenantId !== tenant &&
+      !u.memberships?.some((m) => m.tenantId === tenant)
+    ) {
+      return false;
+    }
     if (status === "inactive" ? !u.banned : status !== "all" && u.role !== status) return false;
     if (jabatan === NO_JABATAN ? u.profile.jabatan : jabatan !== ALL_JABATAN && u.profile.jabatan !== jabatan) return false;
     if (kamar !== "all" && (u.kamar !== null) !== (kamar === "ada")) return false;

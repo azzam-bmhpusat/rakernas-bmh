@@ -140,7 +140,7 @@ describe("tampilan untuk role user", () => {
     const gate = read("components/rakernas/profile-gate.tsx");
     expect(gate).toContain('if (status === "not_participant") redirect("/khusus-peserta");');
     const access = read("lib/auth/member-access.ts");
-    expect(access).toMatch(/if \(role === "user"\)[\s\S]*?status: "not_participant"/);
+    expect(access).toMatch(/if \((?:effectiveRole|role) === "user"\)[\s\S]*?status: "not_participant"/);
     const page = read("app/(site)/khusus-peserta/page.tsx");
     expect(page).toContain("Khusus Peserta Rakernas 2027");
     const card = read("components/auth/participant-access-card.tsx");

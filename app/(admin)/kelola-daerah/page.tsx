@@ -28,7 +28,7 @@ async function KelolaDaerahContent() {
 
   const db = createAdminClient();
   const [profilesRes, sessionsRes, attendancesRes] = await Promise.all([
-    db.from("profiles").select("tenant_id, role"),
+    db.from("user_tenant_memberships").select("tenant_id, role"),
     db.from("sessions").select("tenant_id, is_active"),
     db.from("attendances").select("tenant_id"),
   ]);

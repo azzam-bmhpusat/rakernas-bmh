@@ -138,12 +138,13 @@ describe("migrasi 0010 & 0011 dan pemasangan di aplikasi", () => {
   });
 
   it("daftar peserta selalu dibatasi pada profil yang punya nama (akun admin tidak ikut)", () => {
-    for (const f of [
-      ["app", "absen", "page.tsx"],
-      ["app", "api", "guests", "search", "route.ts"],
-    ]) {
-      expect(read(...f), f.join("/")).toContain('.not("nama", "is", null)');
-    }
+    expect(read("app", "absen", "page.tsx"), "app/absen/page.tsx").toContain('.not("profiles.nama", "is", null)');
+    expect(read("app", "api", "guests", "search", "route.ts"), "app/api/guests/search/route.ts").toContain(
+      '.from("tenant_public_profiles")'
+    );
+    expect(read("supabase", "migrations", "20261223000000_multi_tenant_memberships.sql")).toContain(
+      "create or replace view public.tenant_public_profiles"
+    );
     // Videotron membaca view display_peserta (0029) yang sudah memfilter nama & role peserta.
     expect(read("supabase", "migrations", "0029_display_peserta_view.sql")).toContain("nama is not null");
     for (const f of [

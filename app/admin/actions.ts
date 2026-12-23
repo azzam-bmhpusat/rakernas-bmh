@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertTenantAccess, getAdminContext } from "@/lib/auth/admin-context";
-import { ADMIN_TENANT_COOKIE, normalizeTenantSlug } from "@/lib/tenant";
+import { ADMIN_TENANT_COOKIE, MEMBER_TENANT_COOKIE, normalizeTenantSlug } from "@/lib/tenant";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -31,6 +31,7 @@ export async function logoutAdmin(): Promise<void> {
   await supabase.auth.signOut();
   const cookieStore = await cookies();
   cookieStore.delete(ADMIN_TENANT_COOKIE);
+  cookieStore.delete(MEMBER_TENANT_COOKIE);
   redirect("/login");
 }
 

@@ -92,9 +92,13 @@ async function DashboardContent() {
   const db = createAdminClient();
 
   if (ctx.isAllScope) {
-    const [sessRes, guestsRes, attendancesRes, monitoring] = await Promise.all([
+    const [sessRes, guestsRes, membershipsRes, attendancesRes, monitoring] = await Promise.all([
       db.from("sessions").select("id, tenant_id, is_active"),
       db.from("profiles").select("id, tenant_id, role").not("nama", "is", null),
+      db
+        .from("user_tenant_memberships")
+        .select("user_id, tenant_id, profiles!inner(id, nama)")
+        .not("profiles.nama", "is", null),
       db
         .from("attendances")
         .select("id, tenant_id, session_id, nama, perwakilan_daerah, is_walk_in, checked_in_at")
@@ -110,9 +114,16 @@ async function DashboardContent() {
 
     const tenantById = new Map(ctx.allTenants.map((t) => [t.id, t]));
     const guestCountByTenant = new Map<string, number>();
-    for (const g of rawGuests) {
-      const tid = g.tenant_id as string;
-      guestCountByTenant.set(tid, (guestCountByTenant.get(tid) ?? 0) + 1);
+    if (!membershipsRes.error && Array.isArray(membershipsRes.data)) {
+      for (const m of membershipsRes.data) {
+        const tid = m.tenant_id as string;
+        guestCountByTenant.set(tid, (guestCountByTenant.get(tid) ?? 0) + 1);
+      }
+    } else {
+      for (const g of rawGuests) {
+        const tid = g.tenant_id as string;
+        guestCountByTenant.set(tid, (guestCountByTenant.get(tid) ?? 0) + 1);
+      }
     }
 
     const sessionCountByTenant = new Map<string, { total: number; active: number }>();
@@ -288,10 +299,10 @@ async function DashboardContent() {
       .order("hari", { ascending: true })
       .order("id", { ascending: true }),
     db
-      .from("profiles")
-      .select("id, nama, perwakilan_daerah")
+      .from("user_tenant_memberships")
+      .select("profiles!inner(id, nama, perwakilan_daerah)")
       .eq("tenant_id", tenantId)
-      .not("nama", "is", null),
+      .not("profiles.nama", "is", null),
     db
       .from("attendances")
       .select("id, session_id, guest_id, nama, perwakilan_daerah, is_walk_in, checked_in_at")
@@ -303,7 +314,12 @@ async function DashboardContent() {
   ]);
 
   const rawSessions = sessRes.data || [];
-  const rawGuests = guestsRes.data || [];
+  const rawGuests = (guestsRes.data || [])
+    .map((m) => {
+      const raw = (m as { profiles?: unknown }).profiles;
+      return (Array.isArray(raw) ? raw[0] : raw) as { id: string; nama: string; perwakilan_daerah: string | null } | null;
+    })
+    .filter((g): g is { id: string; nama: string; perwakilan_daerah: string | null } => Boolean(g));
   const rawAttendances = attendancesRes.data || [];
 
   const sessions = rawSessions.map((s) => ({

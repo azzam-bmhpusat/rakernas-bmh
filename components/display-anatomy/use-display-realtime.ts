@@ -64,7 +64,7 @@ export function useDisplayRealtime({
   const loadSessionData = useCallback(
     (sessionId: number) => {
       let attQ = supabase.from("attendances").select(ATTENDANCE_COLUMNS).eq("session_id", sessionId);
-      let guestQ = supabase.from("profiles").select(GUEST_COLUMNS).not("nama", "is", null);
+      let guestQ = supabase.from("tenant_public_profiles").select(GUEST_COLUMNS);
       if (tenantId) {
         attQ = attQ.eq("tenant_id", tenantId);
         guestQ = guestQ.eq("tenant_id", tenantId);

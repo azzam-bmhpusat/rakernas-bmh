@@ -5,6 +5,8 @@ import { ArrowLeft, CircleCheck, CircleDashed, ChevronRight } from "lucide-react
 import { cn } from "cn";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkMemberAccess } from "@/lib/auth/member-access";
+import { MemberTenantSwitcher } from "@/components/rakernas/member-tenant-switcher";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { ATTENDANCE_HISTORY_PATH, buildAttendanceHistory, type HistoryAttendance, type HistorySession } from "@/lib/attendance-history";
@@ -53,20 +55,22 @@ export async function AttendanceHistory() {
   } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(ATTENDANCE_HISTORY_PATH)}`);
 
-  const admin = createAdminClient();
-  const { data: profileRow } = await admin
-    .from("profiles")
-    .select("tenant_id")
-    .eq("id", user.id)
-    .maybeSingle();
-  const tenantId = (profileRow?.tenant_id as string | undefined) ?? null;
+  const [access, admin] = await Promise.all([checkMemberAccess(), Promise.resolve(createAdminClient())]);
+  const tenantId = access.tenantId;
+  const tenantName = access.tenant?.nama ?? "Rakernas";
 
   let sessionsQuery = admin.from("sessions").select("id, nama, hari").order("hari").order("id");
   if (tenantId) sessionsQuery = sessionsQuery.eq("tenant_id", tenantId);
 
+  let attendancesQuery = supabase
+    .from("attendances")
+    .select("session_id, checked_in_at")
+    .eq("guest_id", user.id);
+  if (tenantId) attendancesQuery = attendancesQuery.eq("tenant_id", tenantId);
+
   const [{ data: sessions }, { data: attendances }] = await Promise.all([
     sessionsQuery,
-    supabase.from("attendances").select("session_id, checked_in_at").eq("guest_id", user.id),
+    attendancesQuery,
   ]);
 
   const { days, attended, total } = buildAttendanceHistory(
@@ -76,12 +80,19 @@ export async function AttendanceHistory() {
 
   return (
     <div className="space-y-5">
+      {access.tenant && access.memberships.length > 1 && (
+        <MemberTenantSwitcher
+          activeTenant={access.tenant}
+          memberships={access.memberships}
+          variant="compact-tabs"
+        />
+      )}
       <p className="text-sm text-ink-muted">
         {attended === 0 ? (
-          "Belum ada riwayat absensi."
+          <>Belum ada riwayat absensi di <strong className="font-semibold text-primary">{tenantName}</strong>.</>
         ) : (
           <>
-            Hadir di <strong className="font-semibold text-primary">{attended}</strong> dari {total} sesi.
+            Hadir di <strong className="font-semibold text-primary">{attended}</strong> dari {total} sesi ({tenantName}).
           </>
         )}
       </p>

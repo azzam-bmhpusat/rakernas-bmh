@@ -19,10 +19,19 @@ const mocks = vi.hoisted(() => ({
     isPusat: boolean;
     isActive: boolean;
   }>,
-  targetUserProfile: null as { role: string; tenant_id: string } | null,
+  targetUserProfile: null as { role: string; tenant_id: string; email?: string; tenants?: { nama: string } } | null,
   targetAuthUser: { id: "00000000-0000-4000-8000-000000000099", email: "user@daerah.bmh.or.id" },
+  memberships: [] as Array<{ user_id: string; tenant_id: string; role: string }>,
+  insertedMemberships: [] as Array<{ user_id: string; tenant_id: string; role: string }>,
+  updatedMemberships: [] as Array<{ user_id: string; tenant_id: string; values: Record<string, unknown> }>,
+  deletedMemberships: [] as Array<{ user_id: string; tenant_id: string }>,
+  deletedRoomOccupants: [] as Array<{ profile_id: string; tenant_id: string }>,
+  existingEmailProfile: null as { id: string; email: string; tenant_id: string; tenants: { nama: string } } | null,
   scanProfile: null as unknown,
   scanSession: null as unknown,
+  createUser: vi.fn().mockResolvedValue({ data: { user: { id: "00000000-0000-4000-8000-000000000088" } }, error: null }),
+  deleteUser: vi.fn().mockResolvedValue({ error: null }),
+  updateUserById: vi.fn().mockResolvedValue({ error: null }),
   deleteAttendancesEq: vi.fn(),
   broadcastSend: vi.fn().mockResolvedValue("ok"),
   revalidatePath: vi.fn(),
@@ -79,8 +88,12 @@ vi.mock("@/lib/supabase/admin", () => ({
         getUserById: async (id: string) =>
           id === mocks.targetAuthUser.id
             ? { data: { user: mocks.targetAuthUser }, error: null }
-            : { data: { user: null }, error: null },
-        deleteUser: vi.fn().mockResolvedValue({ error: null }),
+            : id === mocks.authUser?.id
+              ? { data: { user: mocks.authUser }, error: null }
+              : { data: { user: null }, error: null },
+        createUser: mocks.createUser,
+        updateUserById: mocks.updateUserById,
+        deleteUser: mocks.deleteUser,
       },
     },
     channel: () => ({
@@ -90,27 +103,127 @@ vi.mock("@/lib/supabase/admin", () => ({
     }),
     from: (table: string) => {
       if (table === "profiles") {
-        return {
-          select: (cols: string) => ({
-            eq: (_col: string, val: string) => ({
-              maybeSingle: async () => {
-                // getAdminContext selects role, tenant_id, tenants(...)
-                if (cols.includes("tenants(") && !cols.includes("avatar_url")) {
-                  return { data: mocks.profileRow, error: null };
-                }
-                // scan() in scan-absen/actions.ts selects avatar_url + tenants(nama)
-                if (cols.includes("avatar_url")) {
-                  return { data: mocks.scanProfile, error: null };
-                }
-                // getProfileRoleAndTenant in manajemen-user/actions.ts
-                if (val === mocks.targetAuthUser.id) {
-                  return { data: mocks.targetUserProfile, error: null };
-                }
-                return { data: mocks.targetUserProfile, error: null };
-              },
-            }),
-          }),
+        const filters: Record<string, unknown> = {};
+        let ilikeEmail: string | null = null;
+        const builder: Record<string, unknown> = {
+          select: (cols: string) => {
+            filters.__cols = cols;
+            return builder;
+          },
+          eq: (col: string, val: unknown) => {
+            filters[col] = val;
+            return builder;
+          },
+          ilike: (col: string, val: unknown) => {
+            if (col === "email") ilikeEmail = String(val).toLowerCase();
+            return builder;
+          },
+          maybeSingle: async () => {
+            if (ilikeEmail) {
+              if (
+                mocks.existingEmailProfile &&
+                mocks.existingEmailProfile.email.toLowerCase() === ilikeEmail
+              ) {
+                return { data: mocks.existingEmailProfile, error: null };
+              }
+              return { data: null, error: null };
+            }
+            const cols = String(filters.__cols ?? "");
+            const val = String(filters.id ?? "");
+            if (cols.includes("avatar_url")) {
+              return { data: mocks.scanProfile, error: null };
+            }
+            if (cols.includes("is_pusat") || (val === mocks.authUser?.id && cols.includes("tenants"))) {
+              return { data: mocks.profileRow, error: null };
+            }
+            if (val === mocks.targetAuthUser.id) {
+              return { data: mocks.targetUserProfile, error: null };
+            }
+            return { data: mocks.targetUserProfile, error: null };
+          },
         };
+        return builder;
+      }
+      if (table === "user_tenant_memberships") {
+        let mode: "select" | "insert" | "update" | "delete" = "select";
+        let payload: Record<string, unknown> = {};
+        const filters: Array<{ op: "eq" | "neq"; col: string; val: unknown }> = [];
+        const match = () =>
+          mocks.memberships.filter((m) =>
+            filters.every((f) => {
+              const v = (m as Record<string, unknown>)[f.col];
+              return f.op === "eq" ? v === f.val : v !== f.val;
+            })
+          );
+        const builder: Record<string, unknown> = {
+          select: () => builder,
+          insert: (row: Record<string, unknown>) => {
+            mode = "insert";
+            payload = row;
+            return builder;
+          },
+          update: (vals: Record<string, unknown>) => {
+            mode = "update";
+            payload = vals;
+            return builder;
+          },
+          delete: () => {
+            mode = "delete";
+            return builder;
+          },
+          eq: (col: string, val: unknown) => {
+            filters.push({ op: "eq", col, val });
+            return builder;
+          },
+          neq: (col: string, val: unknown) => {
+            filters.push({ op: "neq", col, val });
+            return builder;
+          },
+          maybeSingle: async () => ({ data: match()[0] ?? null, error: null }),
+          then: (resolve: (v: unknown) => unknown) => {
+            if (mode === "insert") {
+              mocks.insertedMemberships.push(payload as { user_id: string; tenant_id: string; role: string });
+              mocks.memberships.push(payload as { user_id: string; tenant_id: string; role: string });
+              return resolve({ data: payload, error: null });
+            }
+            if (mode === "update") {
+              const uid = String(filters.find((f) => f.col === "user_id")?.val ?? "");
+              const tid = String(filters.find((f) => f.col === "tenant_id")?.val ?? "");
+              mocks.updatedMemberships.push({ user_id: uid, tenant_id: tid, values: payload });
+              for (const m of match()) {
+                if (typeof payload.role === "string") m.role = payload.role;
+              }
+              return resolve({ data: null, error: null });
+            }
+            if (mode === "delete") {
+              const uid = String(filters.find((f) => f.col === "user_id")?.val ?? "");
+              const tid = String(filters.find((f) => f.col === "tenant_id")?.val ?? "");
+              mocks.deletedMemberships.push({ user_id: uid, tenant_id: tid });
+              mocks.memberships = mocks.memberships.filter((m) => !(m.user_id === uid && m.tenant_id === tid));
+              return resolve({ data: null, error: null });
+            }
+            return resolve({ data: match(), error: null });
+          },
+        };
+        return builder;
+      }
+      if (table === "hotel_room_occupants") {
+        const filters: Record<string, unknown> = {};
+        const builder: Record<string, unknown> = {
+          delete: () => builder,
+          eq: (col: string, val: unknown) => {
+            filters[col] = val;
+            return builder;
+          },
+          then: (resolve: (v: unknown) => unknown) => {
+            mocks.deletedRoomOccupants.push({
+              profile_id: String(filters.profile_id ?? ""),
+              tenant_id: String(filters.tenant_id ?? ""),
+            });
+            return resolve({ data: null, error: null });
+          },
+        };
+        return builder;
       }
       if (table === "sessions") {
         return {
@@ -123,6 +236,7 @@ vi.mock("@/lib/supabase/admin", () => ({
       }
       if (table === "attendances") {
         return {
+          insert: () => Promise.resolve({ error: null }),
           delete: () => ({
             eq: (...args: unknown[]) => {
               mocks.deleteAttendancesEq(...args);
@@ -156,7 +270,12 @@ import {
   verifyTicket,
 } from "@/lib/absen-token";
 import { assertTenantAccess, getAdminContext } from "@/lib/auth/admin-context";
-import { deleteUserAction, updateUserAction } from "@/app/(admin)/manajemen-user/actions";
+import {
+  createUserAction,
+  deleteUserAction,
+  setUserActiveAction,
+  updateUserAction,
+} from "@/app/(admin)/manajemen-user/actions";
 import { deleteAllAttendancesAction } from "@/app/admin/actions";
 import { DELETE_ALL_CONFIRM_PHRASE } from "@/lib/attendance-export";
 import { recordScan } from "@/app/(admin)/scan-absen/actions";
@@ -198,8 +317,17 @@ beforeEach(() => {
   mocks.allTenants = [PUSAT_TENANT, SURABAYA_TENANT, BANDUNG_TENANT];
   mocks.profileRow = null;
   mocks.targetUserProfile = null;
+  mocks.memberships = [];
+  mocks.insertedMemberships = [];
+  mocks.updatedMemberships = [];
+  mocks.deletedMemberships = [];
+  mocks.deletedRoomOccupants = [];
+  mocks.existingEmailProfile = null;
   mocks.scanProfile = null;
   mocks.scanSession = null;
+  mocks.createUser.mockClear();
+  mocks.deleteUser.mockClear();
+  mocks.updateUserById.mockClear();
   mocks.deleteAttendancesEq.mockClear();
   mocks.broadcastSend.mockClear();
   mocks.revalidatePath.mockClear();
@@ -408,6 +536,143 @@ describe("getAdminContext & cross-tenant access guards", () => {
       expect(result.message).toContain("BMH Jawa Barat");
     }
   });
+
+  it("mengizinkan recordScan untuk peserta asal Pusat yang sudah tertaut ke wilayah sesi", async () => {
+    mocks.profileRow = {
+      role: "admin",
+      tenant_id: SURABAYA_TENANT.id,
+      tenants: {
+        id: SURABAYA_TENANT.id,
+        slug: SURABAYA_TENANT.slug,
+        nama: SURABAYA_TENANT.nama,
+        kota: SURABAYA_TENANT.kota,
+        is_pusat: false,
+        is_active: true,
+      },
+    };
+    const userId = "00000000-0000-4000-8000-000000000055";
+    mocks.scanProfile = {
+      id: userId,
+      tenant_id: PUSAT_TENANT.id,
+      nama: "Pimpinan Pusat",
+      nama_google: null,
+      email: "pimpinan@bmh.or.id",
+      perwakilan_daerah: "BMH Pusat",
+      jabatan: "Direktur",
+      kategori: "pusat",
+      avatar_url: null,
+      tenants: { nama: PUSAT_TENANT.nama },
+    };
+    mocks.scanSession = {
+      id: 21,
+      tenant_id: SURABAYA_TENANT.id,
+      nama: "Sesi Pembukaan Jatim",
+      hari: 1,
+      is_active: true,
+    };
+    mocks.memberships = [
+      { user_id: userId, tenant_id: PUSAT_TENANT.id, role: "direksi_pengurus" },
+      { user_id: userId, tenant_id: SURABAYA_TENANT.id, role: "peserta" },
+    ];
+
+    const qr = createUserQrToken(userId);
+    const result = await recordScan(qr, 21);
+    expect(result.status).toBe("ok");
+  });
+
+  it("auto-link akun asal Pusat ke BMH Jawa Timur tanpa memanggil createUser & menolak duplikat link", async () => {
+    mocks.profileRow = {
+      role: "admin",
+      tenant_id: SURABAYA_TENANT.id,
+      tenants: {
+        id: SURABAYA_TENANT.id,
+        slug: SURABAYA_TENANT.slug,
+        nama: SURABAYA_TENANT.nama,
+        kota: SURABAYA_TENANT.kota,
+        is_pusat: false,
+        is_active: true,
+      },
+    };
+    mocks.existingEmailProfile = {
+      id: mocks.targetAuthUser.id,
+      email: "pimpinan@bmh.or.id",
+      tenant_id: PUSAT_TENANT.id,
+      tenants: { nama: PUSAT_TENANT.nama },
+    };
+
+    const linked = await createUserAction({
+      email: "pimpinan@bmh.or.id",
+      password: "",
+      role: "peserta",
+    });
+    expect(linked.success).toBe(true);
+    expect(linked.linked).toBe(true);
+    expect(mocks.createUser).not.toHaveBeenCalled();
+    expect(mocks.insertedMemberships).toEqual([
+      { user_id: mocks.targetAuthUser.id, tenant_id: SURABAYA_TENANT.id, role: "peserta" },
+    ]);
+
+    const dup = await createUserAction({
+      email: "pimpinan@bmh.or.id",
+      password: "",
+      role: "peserta",
+    });
+    expect(dup.success).toBe(false);
+    expect(dup.error).toContain("sudah terdaftar");
+  });
+
+  it("membatasi wewenang Admin Daerah pada akun tautan asal Pusat (hanya ubah peran & lepas keanggotaan)", async () => {
+    mocks.profileRow = {
+      role: "admin",
+      tenant_id: SURABAYA_TENANT.id,
+      tenants: {
+        id: SURABAYA_TENANT.id,
+        slug: SURABAYA_TENANT.slug,
+        nama: SURABAYA_TENANT.nama,
+        kota: SURABAYA_TENANT.kota,
+        is_pusat: false,
+        is_active: true,
+      },
+    };
+    mocks.targetUserProfile = {
+      role: "direksi_pengurus",
+      tenant_id: PUSAT_TENANT.id,
+      tenants: { nama: PUSAT_TENANT.nama },
+    };
+    mocks.memberships = [
+      { user_id: mocks.authUser!.id, tenant_id: SURABAYA_TENANT.id, role: "admin" },
+      { user_id: mocks.targetAuthUser.id, tenant_id: PUSAT_TENANT.id, role: "direksi_pengurus" },
+      { user_id: mocks.targetAuthUser.id, tenant_id: SURABAYA_TENANT.id, role: "peserta" },
+    ];
+
+    const blockedPassword = await updateUserAction(mocks.targetAuthUser.id, { password: "PasswordBaru123" });
+    expect(blockedPassword.success).toBe(false);
+    expect(mocks.updateUserById).not.toHaveBeenCalled();
+
+    const blockedProfile = await updateUserAction(mocks.targetAuthUser.id, {}, { nama: "Diubah" });
+    expect(blockedProfile.success).toBe(false);
+
+    const blockedBan = await setUserActiveAction(mocks.targetAuthUser.id, false);
+    expect(blockedBan.success).toBe(false);
+    expect(blockedBan.error).toContain("Lepas dari BMH Jawa Timur");
+
+    const allowedRole = await updateUserAction(mocks.targetAuthUser.id, { role: "admin" });
+    expect(allowedRole.success).toBe(true);
+    expect(mocks.updatedMemberships).toEqual([
+      { user_id: mocks.targetAuthUser.id, tenant_id: SURABAYA_TENANT.id, values: { role: "admin" } },
+    ]);
+
+    const unlinked = await deleteUserAction(mocks.targetAuthUser.id, SURABAYA_TENANT.id);
+    expect(unlinked.success).toBe(true);
+    expect(unlinked.message).toContain("dicabut");
+    expect(mocks.deleteUser).not.toHaveBeenCalled();
+    expect(mocks.deletedMemberships).toEqual([
+      { user_id: mocks.targetAuthUser.id, tenant_id: SURABAYA_TENANT.id },
+    ]);
+    expect(mocks.deletedRoomOccupants).toEqual([
+      { profile_id: mocks.targetAuthUser.id, tenant_id: SURABAYA_TENANT.id },
+    ]);
+  });
 });
 
 describe("Cache Components SSR guardrails", () => {
@@ -479,5 +744,25 @@ describe("Rundown dinamis, halaman notula baru, dan pembatasan dashboard/QR", ()
     );
     expect(mwSrc).toContain('"/admin/qr"');
     expect(mwSrc).toContain("!isSuperAdmin");
+  });
+
+  it("semua embed tenants pada query profiles memakai FK eksplisit profiles_tenant_id_fkey", () => {
+    const roots = ["app", "lib", "components"];
+    const offenders: string[] = [];
+    const ambiguousProfilesEmbed = /\.from\("profiles"\)\s*\.select\((?:(?!\.from\()[\s\S]){0,300}?\btenants(?:!inner)?\(/;
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.(ts|tsx)$/.test(entry.name)) {
+          const src = fs.readFileSync(full, "utf-8");
+          if (ambiguousProfilesEmbed.test(src)) {
+            offenders.push(path.relative(process.cwd(), full));
+          }
+        }
+      }
+    };
+    for (const r of roots) walk(path.join(process.cwd(), r));
+    expect(offenders).toEqual([]);
   });
 });

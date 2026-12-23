@@ -50,7 +50,8 @@ describe("loginUser: satu pintu login untuk peserta dan admin", () => {
     mocks.checkAdmin.mockResolvedValue({ user: {}, isAdmin: false });
     const res = await loginUser(null, form({ email: "p@bmh.or.id", password: "x" }));
     expect(res).toEqual({ success: true, next: "/profile" });
-    expect(mocks.deleteCookie).not.toHaveBeenCalled();
+    expect(mocks.deleteCookie).toHaveBeenCalledWith("member_active_tenant");
+    expect(mocks.deleteCookie).not.toHaveBeenCalledWith("admin_active_tenant");
   });
 
   it("?next= relatif dipertahankan; ?next= eksternal ditolak", async () => {

@@ -98,7 +98,14 @@ function profilesTable() {
       filters.push({ op: "neq", col, val });
       return builder;
     },
-    maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
+    ilike: (col: string, val: unknown) => {
+      filters.push({ op: "ilike", col, val });
+      return builder;
+    },
+    maybeSingle: async () => ({
+      data: filters.some((f) => f.op === "ilike") ? null : (rows()[0] ?? null),
+      error: null,
+    }),
     then: (resolve: (v: unknown) => unknown) => {
       if (updateValues) {
         const idFilter = filters.find((f) => f.col === "id");
@@ -107,6 +114,33 @@ function profilesTable() {
       }
       return resolve({ data: rows(), error: null });
     },
+  };
+  return builder;
+}
+
+function membershipsTable() {
+  const filters: { op: string; col: string; val: unknown }[] = [];
+  const rows = () =>
+    (state.profiles as Profile[])
+      .map((p) => ({ user_id: p.id, role: p.role, tenant_id: p.tenant_id ?? TENANT_PUSAT_ID }))
+      .filter((m) =>
+        filters.every((f) => {
+          const v = (m as unknown as Record<string, unknown>)[f.col];
+          return f.op === "eq" ? v === f.val : v !== f.val;
+        })
+      );
+  const builder: Record<string, unknown> = {
+    select: () => builder,
+    eq: (col: string, val: unknown) => {
+      filters.push({ op: "eq", col, val });
+      return builder;
+    },
+    neq: (col: string, val: unknown) => {
+      filters.push({ op: "neq", col, val });
+      return builder;
+    },
+    maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
+    then: (resolve: (v: unknown) => unknown) => resolve({ data: rows(), error: null }),
   };
   return builder;
 }
@@ -145,8 +179,9 @@ beforeEach(() => {
       },
     },
     from: (table: string) => {
-      if (table !== "profiles") throw new Error("tabel tak terduga: " + table);
-      return profilesTable();
+      if (table === "profiles") return profilesTable();
+      if (table === "user_tenant_memberships") return membershipsTable();
+      throw new Error("tabel tak terduga: " + table);
     },
   }));
 });

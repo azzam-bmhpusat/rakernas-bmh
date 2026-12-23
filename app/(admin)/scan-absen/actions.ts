@@ -72,7 +72,7 @@ async function scan(token: string, sessionId: number, ctx: AdminContext): Promis
   const [profileRes, sessionRes] = await Promise.all([
     db
       .from("profiles")
-      .select("id, tenant_id, nama, nama_google, email, perwakilan_daerah, jabatan, kategori, avatar_url, tenants(nama)")
+      .select("id, tenant_id, nama, nama_google, email, perwakilan_daerah, jabatan, kategori, avatar_url, tenants!profiles_tenant_id_fkey(nama)")
       .eq("id", profileId)
       .maybeSingle(),
     db.from("sessions").select("id, tenant_id, nama, hari, is_active").eq("id", sessionId).maybeSingle(),
@@ -93,7 +93,24 @@ async function scan(token: string, sessionId: number, ctx: AdminContext): Promis
     return fail("Sesi ini bukan milik wilayah yang sedang Anda kelola.");
   }
 
-  if (profile.tenant_id !== session.tenant_id) {
+  let hasMembershipInSession = profile.tenant_id === session.tenant_id;
+  if (!hasMembershipInSession) {
+    try {
+      const utmTable = db.from("user_tenant_memberships");
+      if (typeof utmTable?.select === "function") {
+        const { data: membershipRow } = await utmTable
+          .select("role")
+          .eq("user_id", profileId)
+          .eq("tenant_id", session.tenant_id as string)
+          .maybeSingle();
+        hasMembershipInSession = Boolean(membershipRow);
+      }
+    } catch {
+      // Fallback ke cek profile.tenant_id saja.
+    }
+  }
+
+  if (!hasMembershipInSession) {
     const rawOrigin = (profile as { tenants?: { nama?: string } | { nama?: string }[] | null }).tenants;
     const originName = (Array.isArray(rawOrigin) ? rawOrigin[0]?.nama : rawOrigin?.nama) ?? "wilayah lain";
     return fail(`Peserta ini terdaftar di ${originName}, bukan di ${activeTenant.nama}.`);

@@ -82,7 +82,11 @@ async function RegionalHomeContent({ params }: DaerahPageProps) {
     getVenueShowcaseContent(tenant.id),
   ]);
 
-  if (access.user && !access.isSuperAdmin && access.tenant && access.tenant.slug !== tenant.slug) {
+  const canAccessDaerah =
+    !access.user ||
+    access.isSuperAdmin ||
+    access.memberships.some((m) => m.tenant.slug === tenant.slug);
+  if (!canAccessDaerah && access.tenant) {
     redirect(tenantHomePath(access.tenant.slug));
   }
 
