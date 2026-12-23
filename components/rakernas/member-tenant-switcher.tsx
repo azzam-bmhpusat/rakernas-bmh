@@ -9,6 +9,7 @@ import { cn } from "cn";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -86,36 +87,38 @@ export function MemberTenantSwitcher({
   if (variant === "dropdown-section") {
     return (
       <div className={cn("px-1 py-1", className)}>
-        <DropdownMenuLabel className="flex items-center gap-1.5 px-2 py-1 text-[10px] font-bold tracking-wider text-ink-muted uppercase">
-          <Building2 className="size-3 text-brand-green-text" aria-hidden="true" />
-          Wilayah Aktif
-        </DropdownMenuLabel>
-        <div className="mt-0.5 space-y-0.5">
-          {memberships.map((m) => {
-            const active = m.tenant.slug === activeTenant.slug;
-            const busy = isPending && pendingSlug === m.tenant.slug;
-            return (
-              <DropdownMenuItem
-                key={m.tenant.id}
-                disabled={isPending}
-                onClick={() => handleSelect(m)}
-                className={cn(
-                  "flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-[10px] px-2.5 py-1.5 text-xs",
-                  active && "bg-secondary/80 font-semibold text-primary"
-                )}
-              >
-                <span className="min-w-0 flex-1 truncate">{m.tenant.nama}</span>
-                {busy ? (
-                  <Loader2 className="size-3.5 shrink-0 animate-spin text-primary" aria-hidden="true" />
-                ) : active ? (
-                  <Check className="size-3.5 shrink-0 text-brand-green-text" aria-hidden="true" />
-                ) : (
-                  <span className="shrink-0 text-[10px] text-ink-muted">{ROLE_LABEL[m.role]}</span>
-                )}
-              </DropdownMenuItem>
-            );
-          })}
-        </div>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex items-center gap-1.5 px-2 py-1 text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+            <Building2 className="size-3 text-brand-green-text" aria-hidden="true" />
+            Wilayah Aktif
+          </DropdownMenuLabel>
+          <div className="mt-0.5 space-y-0.5">
+            {memberships.map((m) => {
+              const active = m.tenant.slug === activeTenant.slug;
+              const busy = isPending && pendingSlug === m.tenant.slug;
+              return (
+                <DropdownMenuItem
+                  key={m.tenant.id}
+                  disabled={isPending}
+                  onClick={() => handleSelect(m)}
+                  className={cn(
+                    "flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-[10px] px-2.5 py-1.5 text-xs",
+                    active && "bg-secondary/80 font-semibold text-primary"
+                  )}
+                >
+                  <span className="min-w-0 flex-1 truncate">{m.tenant.nama}</span>
+                  {busy ? (
+                    <Loader2 className="size-3.5 shrink-0 animate-spin text-primary" aria-hidden="true" />
+                  ) : active ? (
+                    <Check className="size-3.5 shrink-0 text-brand-green-text" aria-hidden="true" />
+                  ) : (
+                    <span className="shrink-0 text-[10px] text-ink-muted">{ROLE_LABEL[m.role]}</span>
+                  )}
+                </DropdownMenuItem>
+              );
+            })}
+          </div>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator className="mx-0 my-1 bg-line" />
       </div>
     );
@@ -353,34 +356,36 @@ export function NavbarTenantBadge({
         <ChevronDown className="size-3 text-ink-muted" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-60 rounded-2xl border border-line bg-popover p-1.5 shadow-lg">
-        <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-semibold text-ink-muted">
-          Pilih Wilayah Acara
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {memberships.map((m) => {
-          const active = m.tenant.slug === activeTenant.slug;
-          const busy = isPending && pendingSlug === m.tenant.slug;
-          return (
-            <DropdownMenuItem
-              key={m.tenant.id}
-              disabled={isPending}
-              onClick={() => handleSelect(m)}
-              className={cn(
-                "flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs",
-                active && "bg-secondary/80 font-semibold text-primary"
-              )}
-            >
-              <span className="min-w-0 flex-1 truncate">{m.tenant.nama}</span>
-              {busy ? (
-                <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
-              ) : active ? (
-                <Check className="size-3.5 shrink-0 text-brand-green-text" aria-hidden="true" />
-              ) : (
-                <span className="shrink-0 text-[10px] text-ink-muted">{ROLE_LABEL[m.role]}</span>
-              )}
-            </DropdownMenuItem>
-          );
-        })}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-semibold text-ink-muted">
+            Pilih Wilayah Acara
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {memberships.map((m) => {
+            const active = m.tenant.slug === activeTenant.slug;
+            const busy = isPending && pendingSlug === m.tenant.slug;
+            return (
+              <DropdownMenuItem
+                key={m.tenant.id}
+                disabled={isPending}
+                onClick={() => handleSelect(m)}
+                className={cn(
+                  "flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs",
+                  active && "bg-secondary/80 font-semibold text-primary"
+                )}
+              >
+                <span className="min-w-0 flex-1 truncate">{m.tenant.nama}</span>
+                {busy ? (
+                  <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                ) : active ? (
+                  <Check className="size-3.5 shrink-0 text-brand-green-text" aria-hidden="true" />
+                ) : (
+                  <span className="shrink-0 text-[10px] text-ink-muted">{ROLE_LABEL[m.role]}</span>
+                )}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

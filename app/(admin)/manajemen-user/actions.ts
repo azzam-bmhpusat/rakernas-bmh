@@ -408,9 +408,76 @@ export async function importUsersAction(
   return { success: true, created, linked, failed };
 }
 
+interface AuthUserLookupRow {
+  id: string;
+  email: string;
+  last_sign_in_at: string | null;
+  raw_app_meta_data: Record<string, unknown> | null;
+}
+
+async function findAuthUserByEmail(
+  db: AdminDb,
+  normalizedEmail: string
+): Promise<AuthUserLookupRow | null> {
+  try {
+    if (typeof db.rpc !== "function") return null;
+    const { data, error } = await db.rpc("find_auth_user_by_email", {
+      target_email: normalizedEmail,
+    });
+    if (error || !Array.isArray(data) || data.length === 0) return null;
+    return data[0] as AuthUserLookupRow;
+  } catch {
+    return null;
+  }
+}
+
+async function linkExistingProfileToTenant(
+  db: AdminDb,
+  existingId: string,
+  originTenantId: string | null,
+  originName: string,
+  normalizedEmail: string,
+  requestedRole: UserRole,
+  targetTenant: TenantInfo
+): Promise<UserActionResult> {
+  const existingMembershipRole = await getMembershipRole(db, existingId, targetTenant.id);
+  if (existingMembershipRole !== null || originTenantId === targetTenant.id) {
+    return {
+      success: false,
+      error: `Akun ${normalizedEmail} sudah terdaftar di ${targetTenant.nama}.`,
+    };
+  }
+
+  const { error: linkError } = await db
+    .from("user_tenant_memberships")
+    .insert({
+      user_id: existingId,
+      tenant_id: targetTenant.id,
+      role: requestedRole,
+    });
+
+  if (linkError) {
+    if (linkError.code === "23505") {
+      return {
+        success: false,
+        error: `Akun ${normalizedEmail} sudah terdaftar di ${targetTenant.nama}.`,
+      };
+    }
+    console.error("createUserAction link membership gagal:", linkError.code, linkError.message);
+    return { success: false, error: "Gagal menautkan akun ke wilayah ini." };
+  }
+
+  return {
+    success: true,
+    linked: true,
+    message: `Akun ${normalizedEmail} (asal ${originName}) berhasil ditautkan sebagai ${ROLE_LABEL[requestedRole]} di ${targetTenant.nama}. Kata sandi lama tetap berlaku.`,
+  };
+}
+
 /**
- * Membuat satu akun + profil pada `targetTenant`, ATAU menautkan akun yang sudah terdaftar
- * di wilayah lain (tanpa menimpa kata sandi lama maupun data profil asal).
+ * Membuat satu akun + profil pada `targetTenant`, menautkan akun yang sudah terdaftar
+ * di wilayah lain (tanpa menimpa kata sandi lama maupun data profil asal), atau memulihkan
+ * akun yatim di `auth.users` yang belum memiliki baris `public.profiles`.
  * Pemanggil wajib sudah memvalidasi otorisasi.
  */
 async function createOne(
@@ -445,46 +512,108 @@ async function createOne(
         .maybeSingle();
 
       if (existingProfile?.id) {
-        const existingId = existingProfile.id as string;
-        const originTenantId = (existingProfile.tenant_id as string | undefined) ?? null;
-        const originName = unwrapTenantName((existingProfile as { tenants?: unknown }).tenants);
-
-        const existingMembershipRole = await getMembershipRole(db, existingId, targetTenant.id);
-        if (existingMembershipRole !== null || originTenantId === targetTenant.id) {
-          return {
-            success: false,
-            error: `Akun ${normalizedEmail} sudah terdaftar di ${targetTenant.nama}.`,
-          };
-        }
-
-        const { error: linkError } = await db
-          .from("user_tenant_memberships")
-          .insert({
-            user_id: existingId,
-            tenant_id: targetTenant.id,
-            role: requestedRole,
-          });
-
-        if (linkError) {
-          if (linkError.code === "23505") {
-            return {
-              success: false,
-              error: `Akun ${normalizedEmail} sudah terdaftar di ${targetTenant.nama}.`,
-            };
-          }
-          console.error("createUserAction link membership gagal:", linkError.code, linkError.message);
-          return { success: false, error: "Gagal menautkan akun ke wilayah ini." };
-        }
-
-        return {
-          success: true,
-          linked: true,
-          message: `Akun ${normalizedEmail} (asal ${originName}) berhasil ditautkan sebagai ${ROLE_LABEL[requestedRole]} di ${targetTenant.nama}. Kata sandi lama tetap berlaku.`,
-        };
+        return linkExistingProfileToTenant(
+          db,
+          existingProfile.id as string,
+          (existingProfile.tenant_id as string | undefined) ?? null,
+          unwrapTenantName((existingProfile as { tenants?: unknown }).tenants),
+          normalizedEmail,
+          requestedRole,
+          targetTenant
+        );
       }
     }
   } catch {
-    // Fallback ke alur createUser biasa bila mock test lama tidak mengimplementasikan .ilike().
+    // Fallback ke alur berikutnya bila mock test lama tidak mengimplementasikan .ilike().
+  }
+
+  // Cek apakah akun sudah ada di auth.users (mis. akun yatim tanpa baris profiles atau email out-of-sync).
+  const existingAuth = await findAuthUserByEmail(db, normalizedEmail);
+  if (existingAuth?.id) {
+    const { data: profById } = await db
+      .from("profiles")
+      .select("id, email, tenant_id, tenants!profiles_tenant_id_fkey(nama)")
+      .eq("id", existingAuth.id)
+      .maybeSingle();
+
+    if (profById?.id) {
+      if (!profById.email) {
+        await db.from("profiles").update({ email: normalizedEmail }).eq("id", existingAuth.id);
+      }
+      return linkExistingProfileToTenant(
+        db,
+        profById.id as string,
+        (profById.tenant_id as string | undefined) ?? null,
+        unwrapTenantName((profById as { tenants?: unknown }).tenants),
+        normalizedEmail,
+        requestedRole,
+        targetTenant
+      );
+    }
+
+    // Kasus B: akun yatim di auth.users tanpa baris di public.profiles.
+    const profileParsed = parseProfile(profile);
+    if (!profileParsed.ok) return { success: false, error: profileParsed.error };
+
+    const explicitPassword = input?.password?.trim() ?? "";
+    const shouldSetPassword = !existingAuth.last_sign_in_at || explicitPassword.length > 0;
+    let passwordToSet: string | undefined;
+
+    if (shouldSetPassword) {
+      const resolvedPassword = resolveInitialPassword(
+        input?.password,
+        requestedRole,
+        targetTenant.isPusat
+      );
+      const parsed = createUserSchema.safeParse({
+        ...input,
+        email: normalizedEmail,
+        role: requestedRole,
+        password: resolvedPassword,
+      });
+      if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
+      passwordToSet = parsed.data.password;
+    }
+
+    const { error: authUpdateError } = await db.auth.admin.updateUserById(existingAuth.id, {
+      email_confirm: true,
+      ...(passwordToSet !== undefined ? { password: passwordToSet } : {}),
+      app_metadata: {
+        ...(existingAuth.raw_app_meta_data ?? {}),
+        tenant_id: targetTenant.id,
+        ...(!targetTenant.isPusat && requestedRole === "peserta" && passwordToSet !== undefined
+          ? regionalPasswordMetadata(passwordToSet)
+          : {}),
+      },
+    });
+    if (authUpdateError) {
+      console.error("createUserAction pulihkan auth gagal:", authUpdateError.code, authUpdateError.message);
+      return { success: false, error: mapAuthError(authUpdateError) };
+    }
+
+    const { error: insertProfileError } = await db.from("profiles").insert({
+      id: existingAuth.id,
+      email: normalizedEmail,
+      ...(profileParsed.data ?? {}),
+      role: requestedRole,
+      tenant_id: targetTenant.id,
+    });
+    if (insertProfileError) {
+      console.error("createUserAction pulihkan profil gagal:", insertProfileError.code, insertProfileError.message);
+      // Jangan menghapus akun auth.users yang sudah ada sebelumnya.
+      return {
+        success: false,
+        error:
+          insertProfileError.code === "23505"
+            ? `${DUPLICATE_PARTICIPANT} Akun tidak dihapus.`
+            : "Gagal memulihkan data profil akun. Coba lagi.",
+      };
+    }
+
+    return {
+      success: true,
+      message: `Akun ${normalizedEmail} berhasil dipulihkan dan didaftarkan sebagai ${ROLE_LABEL[requestedRole]} (${targetTenant.nama}).`,
+    };
   }
 
   const parsed = createUserSchema.safeParse({

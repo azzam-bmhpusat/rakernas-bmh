@@ -27,6 +27,9 @@ const mocks = vi.hoisted(() => ({
   deletedMemberships: [] as Array<{ user_id: string; tenant_id: string }>,
   deletedRoomOccupants: [] as Array<{ profile_id: string; tenant_id: string }>,
   existingEmailProfile: null as { id: string; email: string; tenant_id: string; tenants: { nama: string } } | null,
+  existingAuthLookup: null as { id: string; email: string; last_sign_in_at: string | null; raw_app_meta_data: Record<string, unknown> | null } | null,
+  insertedProfiles: [] as Array<Record<string, unknown>>,
+  insertProfileError: null as { code: string; message: string } | null,
   scanProfile: null as unknown,
   scanSession: null as unknown,
   createUser: vi.fn().mockResolvedValue({ data: { user: { id: "00000000-0000-4000-8000-000000000088" } }, error: null }),
@@ -101,13 +104,33 @@ vi.mock("@/lib/supabase/admin", () => ({
       httpSend: mocks.broadcastSend,
       unsubscribe: vi.fn().mockResolvedValue("ok"),
     }),
+    rpc: async (fn: string) => {
+      if (fn === "find_auth_user_by_email") {
+        return {
+          data: mocks.existingAuthLookup ? [mocks.existingAuthLookup] : [],
+          error: null,
+        };
+      }
+      return { data: null, error: null };
+    },
     from: (table: string) => {
       if (table === "profiles") {
+        let mode: "select" | "insert" | "update" = "select";
+        let insertRow: Record<string, unknown> = {};
         const filters: Record<string, unknown> = {};
         let ilikeEmail: string | null = null;
         const builder: Record<string, unknown> = {
           select: (cols: string) => {
             filters.__cols = cols;
+            return builder;
+          },
+          insert: (row: Record<string, unknown>) => {
+            mode = "insert";
+            insertRow = row;
+            return builder;
+          },
+          update: () => {
+            mode = "update";
             return builder;
           },
           eq: (col: string, val: unknown) => {
@@ -140,6 +163,16 @@ vi.mock("@/lib/supabase/admin", () => ({
               return { data: mocks.targetUserProfile, error: null };
             }
             return { data: mocks.targetUserProfile, error: null };
+          },
+          then: (resolve: (v: unknown) => unknown) => {
+            if (mode === "insert") {
+              if (mocks.insertProfileError) {
+                return resolve({ error: mocks.insertProfileError });
+              }
+              mocks.insertedProfiles.push(insertRow);
+              return resolve({ data: insertRow, error: null });
+            }
+            return resolve({ data: null, error: null });
           },
         };
         return builder;
@@ -323,6 +356,9 @@ beforeEach(() => {
   mocks.deletedMemberships = [];
   mocks.deletedRoomOccupants = [];
   mocks.existingEmailProfile = null;
+  mocks.existingAuthLookup = null;
+  mocks.insertedProfiles = [];
+  mocks.insertProfileError = null;
   mocks.scanProfile = null;
   mocks.scanSession = null;
   mocks.createUser.mockClear();
@@ -764,5 +800,73 @@ describe("Rundown dinamis, halaman notula baru, dan pembatasan dashboard/QR", ()
     };
     for (const r of roots) walk(path.join(process.cwd(), r));
     expect(offenders).toEqual([]);
+  });
+
+  it("memulihkan akun yatim auth.users tanpa menghapusnya saat insert profiles gagal", async () => {
+    mocks.profileRow = {
+      role: "admin",
+      tenant_id: SURABAYA_TENANT.id,
+      tenants: {
+        id: SURABAYA_TENANT.id,
+        slug: SURABAYA_TENANT.slug,
+        nama: SURABAYA_TENANT.nama,
+        kota: SURABAYA_TENANT.kota,
+        is_pusat: false,
+        is_active: true,
+      },
+    };
+    mocks.existingAuthLookup = {
+      id: "00000000-0000-4000-8000-000000000077",
+      email: "yatim@bmh.or.id",
+      last_sign_in_at: null,
+      raw_app_meta_data: { provider: "email" },
+    };
+    mocks.targetUserProfile = null;
+
+    const ok = await createUserAction(
+      { email: "yatim@bmh.or.id", password: "", role: "peserta" },
+      { nama: "Peserta Yatim", perwakilan_daerah: "BMH Jawa Timur" }
+    );
+    expect(ok.success).toBe(true);
+    expect(ok.message).toContain("dipulihkan");
+    expect(mocks.createUser).not.toHaveBeenCalled();
+    expect(mocks.updateUserById).toHaveBeenCalledWith(
+      "00000000-0000-4000-8000-000000000077",
+      expect.objectContaining({
+        email_confirm: true,
+        password: expect.any(String),
+        app_metadata: expect.objectContaining({ tenant_id: SURABAYA_TENANT.id }),
+      })
+    );
+    expect(mocks.insertedProfiles).toEqual([
+      expect.objectContaining({
+        id: "00000000-0000-4000-8000-000000000077",
+        email: "yatim@bmh.or.id",
+        role: "peserta",
+        tenant_id: SURABAYA_TENANT.id,
+      }),
+    ]);
+
+    mocks.insertProfileError = { code: "23505", message: "duplicate participant" };
+    const dup = await createUserAction(
+      { email: "yatim@bmh.or.id", password: "", role: "peserta" },
+      { nama: "Peserta Yatim", perwakilan_daerah: "BMH Jawa Timur" }
+    );
+    expect(dup.success).toBe(false);
+    expect(dup.error).toContain("tidak dihapus");
+    expect(mocks.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("member-tenant-switcher membungkus setiap DropdownMenuLabel di dalam DropdownMenuGroup (anti Base UI error #31)", () => {
+    const src = fs.readFileSync(
+      path.join(process.cwd(), "components", "rakernas", "member-tenant-switcher.tsx"),
+      "utf-8"
+    );
+    const labelCount = (src.match(/<DropdownMenuLabel\b/g) ?? []).length;
+    const groupWrappedCount = (
+      src.match(/<DropdownMenuGroup>\s*<DropdownMenuLabel\b/g) ?? []
+    ).length;
+    expect(labelCount).toBeGreaterThan(0);
+    expect(groupWrappedCount).toBe(labelCount);
   });
 });
