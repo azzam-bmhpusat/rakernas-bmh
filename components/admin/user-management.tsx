@@ -82,7 +82,8 @@ import {
   ALL_JABATAN,
   filterUsers,
   formatUserDate,
-  type KamarFilter,
+  isUserProfileComplete,
+  type ProfilFilter,
   type UserFilter,
   type UserProfile,
   type UserRow,
@@ -117,7 +118,7 @@ function buildUserExportUrl(mode: "all" | "filter", filter: UserFilter, format: 
   if (mode === "filter") {
     params.set("status", filter.status);
     params.set("jabatan", filter.jabatan);
-    params.set("kamar", filter.kamar ?? "all");
+    params.set("profil", filter.profil ?? "all");
     if (filter.q.trim()) params.set("q", filter.q.trim());
   }
   return `${EXPORT_ENDPOINT}?${params.toString()}`;
@@ -128,7 +129,7 @@ function buildUserQrBulkUrl(mode: "all" | "filter", filter: UserFilter, format: 
   if (mode === "filter") {
     params.set("status", filter.status);
     params.set("jabatan", filter.jabatan);
-    params.set("kamar", filter.kamar ?? "all");
+    params.set("profil", filter.profil ?? "all");
     if (filter.tenant && filter.tenant !== "all") params.set("tenant", filter.tenant);
     if (filter.q.trim()) params.set("q", filter.q.trim());
   }
@@ -327,7 +328,7 @@ function FilterSelect<T extends string>({
       <SelectTrigger aria-label={label} className="w-full min-w-0 bg-white text-xs lg:w-48">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent className="w-(--anchor-width) min-w-0">
+      <SelectContent className="min-w-(--anchor-width)">
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value}>
             {o.label}
@@ -361,7 +362,7 @@ export function UserManagement({
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [kamar, setKamar] = useState<KamarFilter>("all");
+  const [profil, setProfil] = useState<ProfilFilter>("all");
   const [tenantFilter, setTenantFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<PageSizeOption>(15);
@@ -384,16 +385,25 @@ export function UserManagement({
     [users]
   );
 
+  const profileContext = useMemo(
+    () => ({ tenants, activeTenant }),
+    [tenants, activeTenant]
+  );
+
   const visible = useMemo(
     () =>
-      filterUsers(users, {
-        status: filter,
-        jabatan: ALL_JABATAN,
-        q: search,
-        kamar,
-        tenant: isAllScope ? tenantFilter : "all",
-      }),
-    [users, filter, search, kamar, isAllScope, tenantFilter]
+      filterUsers(
+        users,
+        {
+          status: filter,
+          jabatan: ALL_JABATAN,
+          q: search,
+          profil,
+          tenant: isAllScope ? tenantFilter : "all",
+        },
+        profileContext
+      ),
+    [users, filter, search, profil, isAllScope, tenantFilter, profileContext]
   );
 
   const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
@@ -483,14 +493,15 @@ export function UserManagement({
     }
   };
 
-  const completeProfileCount = useMemo(
-    () =>
-      users.filter((u) => {
-        const t = (u.tenantId ? tenants.find((x) => x.id === u.tenantId) : undefined) ?? activeTenant;
-        return isProfileComplete(u.profile, { daerah: t?.isPusat === false });
-      }).length,
-    [users, tenants, activeTenant]
-  );
+  const profilCounts = useMemo(() => {
+    const lengkap = users.filter((u) => isUserProfileComplete(u, profileContext)).length;
+    return {
+      all: users.length,
+      lengkap,
+      tidak_lengkap: users.length - lengkap,
+    } satisfies Record<ProfilFilter, number>;
+  }, [users, profileContext]);
+  const completeProfileCount = profilCounts.lengkap;
 
   const tenantFilterOptions = useMemo(() => {
     const countsByTenant = new Map<string, number>();
@@ -505,7 +516,7 @@ export function UserManagement({
 
   const kamarCounts = useMemo(() => {
     const ada = users.filter((u) => u.kamar !== null).length;
-    return { all: users.length, ada, belum: users.length - ada } satisfies Record<KamarFilter, number>;
+    return { ada, belum: users.length - ada };
   }, [users]);
 
   const [exporting, setExporting] = useState<UserExportFormat | null>(null);
@@ -518,7 +529,7 @@ export function UserManagement({
     const label = format === "pdf" ? "PDF" : "Excel";
     try {
       await downloadFromEndpoint(
-        buildUserExportUrl(mode, { status: filter, jabatan: ALL_JABATAN, q: search, kamar }, format),
+        buildUserExportUrl(mode, { status: filter, jabatan: ALL_JABATAN, q: search, profil }, format),
         `manajemen-user-bmh.${format}`
       );
       toast.success(`${label} ${mode === "all" ? "semua user" : "sesuai filter"} berhasil diunduh.`);
@@ -537,7 +548,7 @@ export function UserManagement({
       await downloadFromEndpoint(
         buildUserQrBulkUrl(
           mode,
-          { status: filter, jabatan: ALL_JABATAN, q: search, kamar, tenant: isAllScope ? tenantFilter : "all" },
+          { status: filter, jabatan: ALL_JABATAN, q: search, profil, tenant: isAllScope ? tenantFilter : "all" },
           format,
         ),
         `qr-user-bmh.${format}`
@@ -641,10 +652,10 @@ export function UserManagement({
     { value: "inactive", label: "Nonaktif" },
   ];
 
-  const kamarFilters: { value: KamarFilter; label: string }[] = [
-    { value: "all", label: "Semua kamar" },
-    { value: "ada", label: "Sudah ada kamar" },
-    { value: "belum", label: "Belum ada kamar" },
+  const profilFilters: { value: ProfilFilter; label: string }[] = [
+    { value: "all", label: "Semua user" },
+    { value: "lengkap", label: "Profil lengkap" },
+    { value: "tidak_lengkap", label: "Profil tidak lengkap" },
   ];
 
   const scopeLabel = isAllScope ? "Semua Daerah" : activeTenant?.nama ?? "BMH Pusat";
@@ -883,14 +894,14 @@ export function UserManagement({
               options={filters.map((f) => ({ ...f, count: counts[f.value] }))}
             />
             <FilterSelect
-              label="Filter kamar"
-              value={kamar}
+              label="Filter kelengkapan profil"
+              value={profil}
               onChange={(v) => {
-                setKamar(v);
+                setProfil(v);
                 setPage(1);
                 clearSelection();
               }}
-              options={kamarFilters.map((f) => ({ ...f, count: kamarCounts[f.value] }))}
+              options={profilFilters.map((f) => ({ ...f, count: profilCounts[f.value] }))}
             />
             {isAllScope && tenants.length > 0 && (
               <FilterSelect
@@ -1200,14 +1211,14 @@ export function UserManagement({
           />
           <div>
             <FilterSelect
-              label="Filter kamar"
-              value={kamar}
+              label="Filter kelengkapan profil"
+              value={profil}
               onChange={(v) => {
-                setKamar(v);
+                setProfil(v);
                 setPage(1);
                 clearSelection();
               }}
-              options={kamarFilters.map((f) => ({ ...f, count: kamarCounts[f.value] }))}
+              options={profilFilters.map((f) => ({ ...f, count: profilCounts[f.value] }))}
             />
           </div>
           {isAllScope && tenants.length > 0 && (

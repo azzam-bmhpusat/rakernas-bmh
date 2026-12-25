@@ -1,6 +1,6 @@
 import { wibDateStamp } from "./attendance-export";
 import { ROLE_LABEL } from "./user-schema";
-import { ALL_JABATAN, NO_JABATAN, type KamarFilter, type UserFilter, type UserRow } from "./user-row";
+import { ALL_JABATAN, NO_JABATAN, type ProfilFilter, type UserFilter, type UserRow } from "./user-row";
 
 export type UserExportFormat = "xlsx" | "pdf";
 export type UserExportScope = { kind: "all" } | { kind: "filter"; filter: UserFilter };
@@ -15,8 +15,10 @@ export const USER_EXPORT_COLUMNS = [
 const STATUS_FILTER_LABEL: Record<UserFilter["status"], string> = {
   all: "Semua", ...ROLE_LABEL, inactive: "Nonaktif",
 };
-const KAMAR_FILTER_LABEL: Record<KamarFilter, string> = {
-  all: "Semua", ada: "Sudah ada kamar", belum: "Belum ada kamar",
+const PROFIL_FILTER_LABEL: Record<ProfilFilter, string> = {
+  all: "Semua",
+  lengkap: "Lengkap",
+  tidak_lengkap: "Tidak lengkap",
 };
 
 export function userExportRows(users: UserRow[]) {
@@ -34,7 +36,7 @@ export function userExportScopeInfo(scope: UserExportScope): { k: string; v: str
     ...(scope.kind === "filter" ? [
       { k: "Status", v: STATUS_FILTER_LABEL[scope.filter.status] },
       { k: "Jabatan", v: scope.filter.jabatan === ALL_JABATAN ? "Semua Jabatan" : scope.filter.jabatan === NO_JABATAN ? "Tanpa jabatan" : scope.filter.jabatan },
-      { k: "Kamar", v: KAMAR_FILTER_LABEL[scope.filter.kamar ?? "all"] },
+      { k: "Profil", v: PROFIL_FILTER_LABEL[scope.filter.profil ?? "all"] },
       { k: "Pencarian", v: scope.filter.q.trim() || "-" },
     ] : []),
   ];

@@ -37,7 +37,22 @@ const user = (id: string, over: Partial<UserRow> = {}, jabatan: string | null = 
 });
 
 const users: UserRow[] = [
-  user("andi", { kamar: "305" }, "Ketua"),
+  user(
+    "andi",
+    {
+      kamar: "305",
+      profile: {
+        ...EMPTY_PROFILE,
+        nama: "ANDI",
+        perwakilan_daerah: "Jabar",
+        jabatan: "Ketua",
+        ukuran_baju: "L",
+        no_whatsapp: "08123",
+        rencana_kedatangan: "2026-12-07T08:00:00Z",
+      },
+    },
+    "Ketua"
+  ),
   user("budi", { role: "admin" }),
   user("cici", { banned: true }, "Ketua"),
 ];
@@ -68,12 +83,42 @@ describe("filterUsers", () => {
     expect(ids("tidak-ada")).toEqual([]);
   });
 
-  it("filter kamar memisahkan user yang sudah dan belum punya kamar; nomor kamar bisa dicari", () => {
-    const ids = (kamar: "all" | "ada" | "belum", q = "") => filterUsers(users, { status: "all", jabatan: "all", q, kamar }).map((u) => u.id);
+  it("filter profil memisahkan profil lengkap dan tidak lengkap sesuai aturan pusat/daerah; nomor kamar tetap bisa dicari", () => {
+    const ids = (profil: "all" | "lengkap" | "tidak_lengkap", q = "") =>
+      filterUsers(users, { status: "all", jabatan: "all", q, profil }).map((u) => u.id);
     expect(ids("all")).toEqual(["andi", "budi", "cici"]);
-    expect(ids("ada")).toEqual(["andi"]);
-    expect(ids("belum")).toEqual(["budi", "cici"]);
+    expect(ids("lengkap")).toEqual(["andi"]);
+    expect(ids("tidak_lengkap")).toEqual(["budi", "cici"]);
     expect(ids("all", "305")).toEqual(["andi"]);
+
+    const daerahUser = user("dina", {
+      tenantId: "t-aceh",
+      tenantSlug: "aceh",
+      profile: {
+        ...EMPTY_PROFILE,
+        nama: "DINA",
+        perwakilan_daerah: "Aceh",
+        jabatan: "Ketua",
+        no_whatsapp: "08123456789",
+      },
+    });
+    expect(
+      filterUsers([daerahUser], { status: "all", jabatan: "all", q: "", profil: "lengkap" }).map((u) => u.id)
+    ).toEqual(["dina"]);
+    expect(
+      filterUsers(
+        [daerahUser],
+        { status: "all", jabatan: "all", q: "", profil: "lengkap" },
+        { tenants: [{ id: "t-aceh", isPusat: false }] }
+      ).map((u) => u.id)
+    ).toEqual(["dina"]);
+    expect(
+      filterUsers(
+        [daerahUser],
+        { status: "all", jabatan: "all", q: "", profil: "tidak_lengkap" },
+        { tenants: [{ id: "t-aceh", isPusat: true }] }
+      ).map((u) => u.id)
+    ).toEqual(["dina"]);
   });
 });
 
@@ -103,13 +148,28 @@ describe("GET /api/admin/manajemen-user/export", () => {
     expect((await GET(req("mode=filter&format=html"))).status).toBe(400);
     expect((await GET(req("mode=x"))).status).toBe(400);
     expect((await GET(req("mode=filter&status=superadmin"))).status).toBe(400);
-    expect((await GET(req("mode=filter&kamar=xyz"))).status).toBe(400);
+    expect((await GET(req("mode=filter&profil=xyz"))).status).toBe(400);
   });
 
-  it("mode=filter&kamar=belum hanya mengekspor user tanpa kamar", async () => {
-    const res = await GET(req("mode=filter&kamar=belum"));
+  it("mode=filter&profil hanya mengekspor user sesuai kelengkapan profil", async () => {
+    const lengkapRes = await GET(req("mode=filter&profil=lengkap"));
+    expect(lengkapRes.status).toBe(200);
+    expect(await readSheet(lengkapRes)).toEqual(["ANDI"]);
+
+    const tidakLengkapRes = await GET(req("mode=filter&profil=tidak_lengkap"));
+    expect(tidakLengkapRes.status).toBe(200);
+    expect(await readSheet(tidakLengkapRes)).toEqual(["BUDI", "CICI"]);
+  });
+
+  it("PDF mengikuti filter profil lengkap", async () => {
+    const res = await GET(req("mode=filter&format=pdf&profil=lengkap"));
     expect(res.status).toBe(200);
-    expect(await readSheet(res)).toEqual(["BUDI", "CICI"]);
+    expect(res.headers.get("Content-Disposition")).toContain("sesuai-filter");
+    const pdf = Buffer.from(await res.arrayBuffer()).toString("latin1");
+    expect(pdf).toContain("(ANDI)");
+    expect(pdf).not.toContain("(BUDI)");
+    expect(pdf).not.toContain("(CICI)");
+    expect(pdf).toContain("Profil: Lengkap");
   });
 
   it("mode=all mengekspor semua user sebagai xlsx", async () => {

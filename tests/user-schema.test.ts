@@ -130,4 +130,16 @@ describe("pembantu baris pengguna", () => {
     expect(ui).toContain('u.profile.jabatan ?? "—"');
     expect(ui).toContain("colSpan={8}");
   });
+
+  it("filter kelengkapan profil menggantikan filter semua kamar dengan default Semua user", () => {
+    const ui = fs.readFileSync(path.join(__dirname, "..", "components", "admin", "user-management.tsx"), "utf-8");
+    expect(ui).toContain('label="Filter kelengkapan profil"');
+    expect(ui).toContain('"Semua user"');
+    expect(ui).toContain('"Profil lengkap"');
+    expect(ui).toContain('"Profil tidak lengkap"');
+    expect(ui).not.toContain('label="Filter kamar"');
+    expect(ui).not.toContain('"Semua kamar"');
+    expect(ui).not.toContain('"Sudah ada kamar"');
+    expect(ui).not.toContain('"Belum ada kamar"');
+  });
 });

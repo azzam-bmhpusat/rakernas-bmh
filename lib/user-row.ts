@@ -1,5 +1,6 @@
 import { ROLE_LABEL, type UserRole } from "@/lib/user-schema";
-import { PROFILE_STATUS_LABEL, profileStatus } from "@/lib/profile-contact";
+import { isProfileComplete, PROFILE_STATUS_LABEL, profileStatus } from "@/lib/profile-contact";
+import { PUSAT_SLUG, type TenantInfo } from "@/lib/tenant";
 
 /** Kolom profiles yang dimuat untuk Manajemen User (email & role ada di UserRow). */
 export const USER_PROFILE_COLUMNS = [
@@ -83,18 +84,48 @@ export type UserStatusFilter = "all" | UserRole | "inactive";
 export const ALL_JABATAN = "all";
 export const NO_JABATAN = "__none__";
 
-/** Filter kamar hotel: semua, sudah ada kamar, atau belum ada kamar. */
-export const KAMAR_FILTERS = ["all", "ada", "belum"] as const;
-export type KamarFilter = (typeof KAMAR_FILTERS)[number];
+/** Filter kelengkapan profil: semua user, profil lengkap, atau profil tidak lengkap. */
+export const PROFIL_FILTERS = ["all", "lengkap", "tidak_lengkap"] as const;
+export type ProfilFilter = (typeof PROFIL_FILTERS)[number];
 
 export interface UserFilter {
   status: UserStatusFilter;
   jabatan: string;
   q: string;
   /** Default "all". */
-  kamar?: KamarFilter;
+  profil?: ProfilFilter;
   /** Filter tenantId (dipakai mode Semua Daerah). Default "all". */
   tenant?: string;
+}
+
+export interface ProfileCompletenessContext {
+  tenants?: readonly Pick<TenantInfo, "id" | "isPusat">[];
+  activeTenant?: Pick<TenantInfo, "isPusat"> | null;
+}
+
+/**
+ * Menentukan apakah user dinilai memakai aturan kelengkapan profil akun daerah
+ * (4 field: tanpa ukuran baju & rencana kedatangan) atau pusat (6 field).
+ */
+export function isUserDaerah(
+  u: Pick<UserRow, "tenantId" | "tenantSlug">,
+  context?: ProfileCompletenessContext
+): boolean {
+  if (context) {
+    const t =
+      (u.tenantId ? context.tenants?.find((x) => x.id === u.tenantId) : undefined) ??
+      context.activeTenant;
+    if (t) return !t.isPusat;
+  }
+  return Boolean(u.tenantSlug && u.tenantSlug !== PUSAT_SLUG);
+}
+
+/** Cek kelengkapan profil satu user sesuai aturan wilayahnya (pusat 6 field, daerah 4 field). */
+export function isUserProfileComplete(
+  u: Pick<UserRow, "profile" | "tenantId" | "tenantSlug">,
+  context?: ProfileCompletenessContext
+): boolean {
+  return isProfileComplete(u.profile, { daerah: isUserDaerah(u, context) });
 }
 
 /** Field profil yang ikut dicari oleh kotak pencarian. */
@@ -110,7 +141,7 @@ const SEARCH_FIELDS = [
 
 type SearchableUser = Pick<
   UserRow,
-  "email" | "role" | "banned" | "profile" | "kamar" | "tenantId" | "tenantNama" | "primaryTenantNama" | "memberships"
+  "email" | "role" | "banned" | "profile" | "kamar" | "tenantId" | "tenantSlug" | "tenantNama" | "primaryTenantNama" | "memberships"
 >;
 
 /** Cocokkan teks bebas ke email, peran, status, nomor kamar, dan data profil (tidak peka huruf besar/kecil). */
@@ -137,7 +168,8 @@ function matchesSearch(u: SearchableUser, needle: string): boolean {
 /** Filter yang sama dipakai tabel (client) dan ekspor Excel/PDF (server). */
 export function filterUsers<T extends SearchableUser>(
   users: T[],
-  { status, jabatan, q, kamar = "all", tenant = "all" }: UserFilter
+  { status, jabatan, q, profil = "all", tenant = "all" }: UserFilter,
+  context?: ProfileCompletenessContext
 ): T[] {
   const needle = q.trim().toLowerCase();
   return users.filter((u) => {
@@ -150,7 +182,7 @@ export function filterUsers<T extends SearchableUser>(
     }
     if (status === "inactive" ? !u.banned : status !== "all" && u.role !== status) return false;
     if (jabatan === NO_JABATAN ? u.profile.jabatan : jabatan !== ALL_JABATAN && u.profile.jabatan !== jabatan) return false;
-    if (kamar !== "all" && (u.kamar !== null) !== (kamar === "ada")) return false;
+    if (profil !== "all" && isUserProfileComplete(u, context) !== (profil === "lengkap")) return false;
     return !needle || matchesSearch(u, needle);
   });
 }
